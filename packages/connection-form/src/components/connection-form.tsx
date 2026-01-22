@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, { useCallback, useId, useMemo } from 'react';
 import type {
   ConnectionInfo,
   ConnectionFavoriteOptions,
@@ -437,13 +437,11 @@ function ConnectionForm({
   onAdvancedOptionsToggle,
   openSettingsModal,
 }: ConnectionFormPropsWithoutSettings): React.ReactElement {
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const isDarkMode = useDarkMode();
   const isAtlas = !!initialConnectionInfo.atlasMetadata;
 
   const onAdvancedChange = useCallback(
     (newState: boolean) => {
-      setAdvancedOpen(newState);
       onAdvancedOptionsToggle?.(newState);
     },
     [onAdvancedOptionsToggle]
@@ -721,8 +719,7 @@ function ConnectionForm({
                   protectConnectionStrings || disableEditingConnectedConnection
                 ) && (
                   <AdvancedConnectionOptions
-                    open={advancedOpen}
-                    setOpen={onAdvancedChange}
+                    onOpenToggle={onAdvancedChange}
                     errors={connectionStringInvalidError ? [] : errors}
                     disabled={
                       !!(
