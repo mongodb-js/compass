@@ -7,10 +7,7 @@ export type {
 } from './user-data';
 export type { UserDataRequest, UserDataResponse } from './bridge';
 export {
-  IUserData,
   UserData,
-  FileUserData,
-  AtlasUserData,
   UserDataRequestError,
   LOCAL_USER_DATA_BASE_URL,
   createUserDataFetch,
@@ -19,4 +16,3 @@ export {
   isUserScopedUserDataType,
 } from './user-data';
 export { z } from 'zod';
-export { getStoragePath } from './storage-path';

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import Sinon from 'sinon';
 import { expect } from 'chai';
-import { type IUserData } from '@mongodb-js/compass-user-data';
+import { type UserData } from '@mongodb-js/compass-user-data';
 
 import {
   initCompassMainFolderStorage,
@@ -23,12 +23,12 @@ function createFakeUserData(
   // schema, which this fake has no way to name from outside the module --
   // `any` here stands in for "whatever schema the class under test expects".
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): IUserData<any> {
+): UserData<any> {
   return {
     write: overrides.write ?? (() => Promise.resolve(true)),
     readOne: overrides.readOne ?? (() => Promise.resolve(undefined)),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as unknown as IUserData<any>;
+  } as unknown as UserData<any>;
 }
 
 function createFakeIpcMain(): FolderStorageIPCMain {

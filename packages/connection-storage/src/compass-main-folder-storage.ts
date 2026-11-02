@@ -1,7 +1,7 @@
 import { type HadronIpcMain, ipcMain } from '@mongodb-js/hadron-ipc';
 import { createLogger } from '@mongodb-js/compass-logging';
-import { FileUserData, z } from '@mongodb-js/compass-user-data';
-import type { IUserData } from '@mongodb-js/compass-user-data';
+import { UserData, z } from '@mongodb-js/compass-user-data';
+import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
 import type { FolderOrganization, FolderStorage } from './folder-storage';
 import { reconcileFolderOrganization } from './folder-recovery';
 
@@ -31,7 +31,7 @@ const FolderOrganizationSchema: z.Schema<FolderOrganization> = z
 // The folder organization document is a singleton: there's one per user, so
 // it's always read and written under this same fixed id rather than one per
 // folder. The id is qualified with "folder" because this value reaches
-// FileUserData, where a bare "organization" would read as an Atlas org id.
+// user data, where a bare "organization" would read as an Atlas org id.
 const FOLDER_ORGANIZATION_ID = 'folder-organization';
 
 const EMPTY_FOLDER_ORGANIZATION: FolderOrganization = {
@@ -40,10 +40,10 @@ const EMPTY_FOLDER_ORGANIZATION: FolderOrganization = {
 };
 
 class CompassMainFolderStorage implements FolderStorage {
-  private readonly userData: IUserData<typeof FolderOrganizationSchema>;
+  private readonly userData: UserData<typeof FolderOrganizationSchema>;
 
   constructor(
-    userData: IUserData<typeof FolderOrganizationSchema>,
+    userData: UserData<typeof FolderOrganizationSchema>,
     ipcMain: FolderStorageIPCMain
   ) {
     this.userData = userData;
@@ -137,7 +137,10 @@ export const initCompassMainFolderStorage = (
 
   if (!mainFolderStorage || __TEST_IGNORE_SINGLETON) {
     mainFolderStorage = new CompassMainFolderStorage(
-      new FileUserData(FolderOrganizationSchema, 'Folders', { basePath }),
+      new UserData(FolderOrganizationSchema, 'Folders', {
+        kind: 'local',
+        fetch: createLocalUserDataFetch({ basePath }),
+      }),
       ipcMainToBeUsed
     );
   }

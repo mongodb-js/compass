@@ -53,7 +53,6 @@
     "reformat": "npm run eslint . -- --fix && npm run prettier -- --write ."
   },
   "dependencies": {
-    "@electron/remote": "^2.1.4",
     "@mongodb-js/compass-logging": "^1.19.2",
     "electron": "^45.6.0",
     "write-file-atomic": "^5.0.1",
