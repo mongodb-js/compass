@@ -3,9 +3,9 @@ export type {
   UserDataType,
   AtlasServiceLike,
   UserDataEnvironment,
-  UserDataRequest,
-  UserDataResponse,
+  AuthenticatedFetch,
 } from './user-data';
+export type { UserDataRequest, UserDataResponse } from './bridge';
 export {
   IUserData,
   UserData,
@@ -14,6 +14,7 @@ export {
   UserDataRequestError,
   LOCAL_USER_DATA_BASE_URL,
   createUserDataFetch,
+  createBridgeUserDataFetch,
   assertsUserDataType,
   isUserScopedUserDataType,
 } from './user-data';

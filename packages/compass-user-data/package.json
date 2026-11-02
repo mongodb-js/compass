@@ -26,11 +26,13 @@
       "import": "./dist/.esm-wrapper.mjs",
       "require": "./dist/index.js"
     },
-    "./local": "./dist/local.js"
+    "./local": "./dist/local.js",
+    "./bridge": "./dist/bridge.js"
   },
   "compass:exports": {
     ".": "./src/index.ts",
-    "./local": "./src/local.ts"
+    "./local": "./src/local.ts",
+    "./bridge": "./src/bridge.ts"
   },
   "types": "./dist/index.d.ts",
   "scripts": {
@@ -51,8 +53,8 @@
     "reformat": "npm run eslint . -- --fix && npm run prettier -- --write ."
   },
   "dependencies": {
-    "@mongodb-js/compass-logging": "^1.19.2",
     "@electron/remote": "^2.1.4",
+    "@mongodb-js/compass-logging": "^1.19.2",
     "electron": "^45.6.0",
     "write-file-atomic": "^5.0.1",
     "zod": "^4.6.7"
