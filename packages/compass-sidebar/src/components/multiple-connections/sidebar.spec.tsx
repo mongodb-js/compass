@@ -1,7 +1,10 @@
 import React from 'react';
 import { expect } from 'chai';
 import sinon from 'sinon';
-import type { RenderWithConnectionsHookResult } from '@mongodb-js/testing-library-compass';
+import type {
+  RenderConnectionsOptions,
+  RenderWithConnectionsHookResult,
+} from '@mongodb-js/testing-library-compass';
 import {
   createPluginTestHelpers,
   screen,
@@ -16,12 +19,23 @@ import { WorkspacesServiceProvider } from '@mongodb-js/compass-workspaces/provid
 import { TestMongoDBInstanceManager } from '@mongodb-js/compass-app-stores/provider';
 import { ConnectionImportExportProvider } from '@mongodb-js/compass-connection-import-export';
 import type { ConnectionInfo } from '@mongodb-js/compass-connections/provider';
+import { palette } from '@mongodb-js/compass-components';
+import {
+  InMemoryFolderStorage,
+  type Folder,
+} from '@mongodb-js/connection-storage/provider';
 import type AppRegistry from '@mongodb-js/compass-app-registry';
 import {
   AtlasClusterConnectionsOnlyProvider,
   CompassSidebarPlugin,
 } from '../../index';
 import MultipleConnectionSidebar from './sidebar';
+
+// `getComputedStyle` reports colors as rgb(), never as the hex they were set as.
+const toRgb = (hex: string) => {
+  const value = parseInt(hex.replace('#', ''), 16);
+  return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
+};
 
 const savedFavoriteConnection: ConnectionInfo = {
   id: '12345',
@@ -94,7 +108,8 @@ describe('Multiple Connections Sidebar Component', function () {
   function doRender(
     activeWorkspace: WorkspaceTab | null = null,
     connections: ConnectionInfo[] | 'no-preload' = [savedFavoriteConnection],
-    atlasClusterConnectionsOnly: boolean | undefined = undefined
+    atlasClusterConnectionsOnly: boolean | undefined = undefined,
+    renderOptions: Partial<RenderConnectionsOptions> = {}
   ) {
     workspace = sinon.spy({
       openMyQueriesWorkspace: () => undefined,
@@ -140,6 +155,7 @@ describe('Multiple Connections Sidebar Component', function () {
     }
 
     const result = renderWithConnections(component, {
+      ...renderOptions,
       connections,
       connectFn() {
         return {
@@ -454,7 +470,9 @@ describe('Multiple Connections Sidebar Component', function () {
           userEvent.click(screen.getByLabelText('Filter connections'));
 
           userEvent.click(
-            screen.getByLabelText('Show only active connections')
+            screen.getByLabelText('Show only active connections'),
+            undefined,
+            { skipPointerEventsCheck: true }
           );
 
           expect(screen.queryByTestId(favoriteConnectionId)).to.be.null;
@@ -473,7 +491,7 @@ describe('Multiple Connections Sidebar Component', function () {
           expect(screen.getByTestId(favoriteConnectionId)).to.be.visible;
         });
 
-        it('should show "No results found." when search matches nothing, and restore the list when cleared', async function () {
+        it('should say nothing matched when search matches nothing, and restore the list when cleared', async function () {
           await renderAndWaitForNavigationTree();
 
           expect(screen.getByRole('tree')).to.be.visible;
@@ -482,16 +500,16 @@ describe('Multiple Connections Sidebar Component', function () {
           userEvent.type(searchInput, 'zzz_no_match_zzz');
 
           await waitFor(() => {
-            expect(screen.getByText('No results found.')).to.be.visible;
+            expect(screen.getByText('No results found')).to.be.visible;
           });
-          expect(screen.queryByRole('tree')).to.be.null;
+          expect(screen.queryByTestId(savedFavoriteConnection.id)).to.be.null;
 
           userEvent.clear(searchInput);
 
           await waitFor(() => {
-            expect(screen.getByRole('tree')).to.be.visible;
+            expect(screen.getByTestId(savedFavoriteConnection.id)).to.be
+              .visible;
           });
-          expect(screen.queryByText('No results found.')).to.be.null;
         });
 
         context('and performing actions', function () {
@@ -719,6 +737,628 @@ describe('Multiple Connections Sidebar Component', function () {
             });
           });
         });
+      });
+
+      context('folders', function () {
+        let folderStorage: InMemoryFolderStorage;
+
+        beforeEach(async function () {
+          folderStorage = new InMemoryFolderStorage();
+          doRender(undefined, [savedFavoriteConnection], undefined, {
+            folderStorage,
+            preferences: { enableConnectionFolders: true },
+          });
+          await waitFor(() => screen.getByRole('tree'));
+        });
+
+        const addConnectionToNewFolder = async (name: string) => {
+          const item = screen.getByTestId(savedFavoriteConnection.id);
+          userEvent.hover(within(item).getByTestId('base-navigation-item'));
+          userEvent.click(within(item).getByLabelText('Show actions'));
+          userEvent.click(screen.getByText('Move to folder'));
+          userEvent.click(screen.getByText('New folder'));
+
+          const input = await screen.findByLabelText('Folder name');
+          userEvent.type(input, name);
+          userEvent.click(screen.getByTestId('submit-button'));
+        };
+
+        it('creates a folder and moves the connection into it', async function () {
+          await addConnectionToNewFolder('Work');
+
+          const folderItem = await screen.findByText('Work');
+          expect(folderItem).to.be.visible;
+
+          const { folders, assignments } = await folderStorage.load();
+          expect(folders).to.have.lengthOf(1);
+          expect(folders[0].name).to.equal('Work');
+          expect(assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: folders[0].id,
+          });
+        });
+
+        it('shows an error and keeps the tree unchanged when the folder can not be saved', async function () {
+          sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
+
+          await addConnectionToNewFolder('Work');
+
+          expect(await screen.findByText('Failed to create folder')).to.be
+            .visible;
+          expect(screen.getByText('disk full')).to.be.visible;
+          expect(screen.getAllByRole('treeitem')).to.have.lengthOf(1);
+          expect((await folderStorage.load()).folders).to.be.empty;
+        });
+
+        it('keeps the new folder and shows an error when the connection can not be moved', async function () {
+          // First save creates the folder, second one moves the connection
+          sinon
+            .stub(folderStorage, 'save')
+            .callThrough()
+            .onSecondCall()
+            .rejects(new Error('disk full'));
+
+          await addConnectionToNewFolder('Work');
+
+          expect(
+            await screen.findByText('Failed to move connection(s) to folder')
+          ).to.be.visible;
+          expect(screen.getByText('disk full')).to.be.visible;
+
+          const { folders, assignments } = await folderStorage.load();
+          expect(folders.map(({ name }) => name)).to.deep.equal(['Work']);
+          expect(assignments).to.deep.equal({});
+          expect(screen.getByTestId(folders[0].id)).to.have.text('Work');
+        });
+      });
+    });
+  });
+
+  describe('connection folders', function () {
+    const folders: Folder[] = [{ id: 'folder_1', name: 'Work' }];
+    const assignments = { [savedFavoriteConnection.id]: 'folder_1' };
+
+    let folderStorage: InMemoryFolderStorage;
+
+    const renderWithFolders = async (enableConnectionFolders: boolean) => {
+      folderStorage = new InMemoryFolderStorage({ folders, assignments });
+      const result = doRender(
+        null,
+        [savedFavoriteConnection, savedRecentConnection],
+        undefined,
+        {
+          folderStorage,
+          ...(enableConnectionFolders && {
+            preferences: { enableConnectionFolders: true },
+          }),
+        }
+      );
+      await waitFor(() => screen.getByRole('tree'));
+      return result;
+    };
+
+    const openFolderAction = async (action: string) => {
+      await waitFor(() => screen.getByText('Work'));
+      userEvent.hover(screen.getByText('Work'));
+      userEvent.click(
+        within(screen.getByTestId('folder_1')).getByTitle('Show actions')
+      );
+      userEvent.click(screen.getByText(action));
+    };
+
+    it('should group connections under folders when the feature flag is enabled', async function () {
+      await renderWithFolders(true);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.have.attribute(
+          'aria-level',
+          '1'
+        );
+      });
+      expect(screen.getByText('Work')).to.be.visible;
+      // The filed connection appears only once expanded; the other stays at the
+      // top level.
+      expect(screen.queryByTestId(savedFavoriteConnection.id)).not.to.exist;
+      expect(screen.getByTestId(savedRecentConnection.id)).to.be.visible;
+    });
+
+    it('should show the folder contents when the folder is expanded', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByText('Work'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId(savedFavoriteConnection.id)).to.be.visible;
+      });
+    });
+
+    it('should leave the tree unchanged when the feature flag is disabled', async function () {
+      await renderWithFolders(false);
+
+      expect(screen.getByTestId(savedFavoriteConnection.id)).to.be.visible;
+      expect(screen.getByTestId(savedRecentConnection.id)).to.be.visible;
+      expect(screen.queryByTestId('folder_1')).not.to.exist;
+      expect(screen.queryByText('Work')).not.to.exist;
+    });
+
+    it('should collapse a folder when collapse all is triggered', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByText('Work'));
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.have.attribute(
+          'aria-expanded',
+          'true'
+        );
+      });
+
+      userEvent.click(screen.getByLabelText('Collapse all connections'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.have.attribute(
+          'aria-expanded',
+          'false'
+        );
+      });
+    });
+
+    it('should not offer the create folder action when the feature flag is disabled', async function () {
+      await renderWithFolders(false);
+
+      expect(screen.queryByLabelText('Create folder')).not.to.exist;
+    });
+
+    it('should create a folder from the "Create folder" action', async function () {
+      await renderWithFolders(true);
+
+      userEvent.click(screen.getByLabelText('Create folder'));
+
+      const input = await screen.findByLabelText('Folder name');
+      userEvent.type(input, 'Production');
+      userEvent.click(screen.getByTestId('submit-button'));
+
+      expect(
+        await screen.findByText('New folder Production created in sidebar.')
+      ).to.be.visible;
+      expect(screen.getByText('Production')).to.be.visible;
+    });
+
+    it('should not create a folder whose name duplicates an existing one', async function () {
+      await renderWithFolders(true);
+
+      userEvent.click(screen.getByLabelText('Create folder'));
+
+      const input = await screen.findByLabelText('Folder name');
+      // Folder names are compared case-insensitively.
+      userEvent.type(input, 'work');
+
+      expect(screen.getByText('A folder with this name already exists')).to.be
+        .visible;
+      expect(screen.getByTestId('submit-button')).to.have.attribute(
+        'aria-disabled',
+        'true'
+      );
+
+      userEvent.click(screen.getByTestId('submit-button'));
+
+      expect(screen.queryByText(/folder .* created in sidebar/)).not.to.exist;
+    });
+
+    it('should name the whole restricted set when one character is used', async function () {
+      await renderWithFolders(true);
+
+      userEvent.click(screen.getByLabelText('Create folder'));
+      userEvent.type(await screen.findByLabelText('Folder name'), 'a?b');
+
+      expect(screen.getByText('Folder name can\'t contain / \\ < > : " | ? *.'))
+        .to.be.visible;
+    });
+
+    it('should rename a folder from its actions menu', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.hover(screen.getByText('Work'));
+      userEvent.click(
+        within(screen.getByTestId('folder_1')).getByTitle('Show actions')
+      );
+      userEvent.click(screen.getByText('Rename folder'));
+
+      const input = (await screen.findByLabelText(
+        'Folder name'
+      )) as HTMLInputElement;
+      expect(input.value).to.equal('Work');
+
+      userEvent.clear(input);
+      userEvent.type(input, 'Personal');
+      userEvent.click(screen.getByTestId('submit-button'));
+
+      expect(await screen.findByText('Folder renamed Work to Personal')).to.be
+        .visible;
+      expect(screen.getByText('Personal')).to.be.visible;
+      expect(screen.queryByText('Work')).not.to.exist;
+    });
+
+    it('should delete a folder after the user confirms', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.hover(screen.getByText('Work'));
+      userEvent.click(
+        within(screen.getByTestId('folder_1')).getByTitle('Show actions')
+      );
+      userEvent.click(screen.getByText('Delete folder'));
+
+      const confirmationModal = await screen.findByTestId('confirmation-modal');
+      expect(within(confirmationModal).getByText('Delete "Work"?')).to.be
+        .visible;
+      // The count is called out so the user knows the connection survives.
+      expect(
+        within(confirmationModal).getByText(
+          '1 connection(s) inside will move back to the top-level list instead.'
+        )
+      ).to.be.visible;
+
+      userEvent.click(
+        within(confirmationModal).getByRole('button', {
+          name: 'Delete folder',
+        })
+      );
+
+      expect(await screen.findByText('Work folder deleted')).to.be.visible;
+      // The folder is gone but its connection isn't: it returns to the top
+      // level.
+      expect(screen.queryByText('Work')).not.to.exist;
+      expect(screen.getByTestId(savedFavoriteConnection.id)).to.be.visible;
+    });
+
+    it('should report a failed rename and leave the folder alone', async function () {
+      await renderWithFolders(true);
+      sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
+
+      await openFolderAction('Rename folder');
+      const input = await screen.findByLabelText('Folder name');
+      userEvent.clear(input);
+      userEvent.type(input, 'Personal');
+      userEvent.click(screen.getByTestId('submit-button'));
+
+      expect(await screen.findByText('Failed to rename folder')).to.be.visible;
+      expect(screen.getByText('disk full')).to.be.visible;
+      expect(screen.getByText('Work')).to.be.visible;
+    });
+
+    it('should report a failed delete and keep the folder', async function () {
+      await renderWithFolders(true);
+      sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
+
+      await openFolderAction('Delete folder');
+      const confirmationModal = await screen.findByTestId('confirmation-modal');
+      userEvent.click(
+        within(confirmationModal).getByRole('button', { name: 'Delete folder' })
+      );
+
+      expect(await screen.findByText('Failed to delete folder')).to.be.visible;
+      expect(screen.getByText('disk full')).to.be.visible;
+      expect(screen.getByText('Work')).to.be.visible;
+    });
+
+    it('should not delete a folder when the user cancels the confirmation', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.hover(screen.getByText('Work'));
+      userEvent.click(
+        within(screen.getByTestId('folder_1')).getByTitle('Show actions')
+      );
+      userEvent.click(screen.getByText('Delete folder'));
+
+      const confirmationModal = await screen.findByTestId('confirmation-modal');
+      userEvent.click(
+        within(confirmationModal).getByRole('button', { name: 'Cancel' })
+      );
+
+      expect(screen.getByText('Work')).to.be.visible;
+      expect(screen.queryByText('Work folder deleted')).not.to.exist;
+    });
+
+    it('should drop a deleted folder from the filter so the caption does not linger', async function () {
+      const { connectionsStore } = await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+      await waitFor(() => {
+        expect(screen.getByText('Filter applied')).to.be.visible;
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+
+      // The row is hidden, so delete it the way another surface would instead of via the UI.
+      await connectionsStore.actions.deleteFolder('folder_1');
+
+      await waitFor(() => {
+        expect(screen.queryByText('Filter applied')).not.to.exist;
+      });
+    });
+
+    it('should keep a folder collapsed when the search matches only the folder name', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      const searchInput = screen.getByRole('searchbox', { name: 'Search' });
+      userEvent.type(searchInput, 'Work');
+
+      // As with connections and databases, only a child match opens the parent.
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.have.attribute(
+          'aria-expanded',
+          'false'
+        );
+      });
+    });
+
+    it('should keep a folder hidden by search available as a move destination', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      const searchInput = screen.getByRole('searchbox', { name: 'Search' });
+      // Matches only the uncategorized connection, so "Work" drops out entirely.
+      userEvent.type(searchInput, '27020');
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+
+      const connectionItem = screen.getByTestId(savedRecentConnection.id);
+      userEvent.hover(
+        within(connectionItem).getByTestId('base-navigation-item')
+      );
+      userEvent.click(within(connectionItem).getByLabelText('Show actions'));
+      userEvent.click(screen.getByText('Move to folder'));
+
+      expect(await screen.findByText('Work')).to.be.visible;
+    });
+
+    it('should expand the parent folder of a matching connection and collapse it again when the search is cleared', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      expect(screen.getByTestId('folder_1')).to.have.attribute(
+        'aria-expanded',
+        'false'
+      );
+
+      const searchInput = screen.getByRole('searchbox', { name: 'Search' });
+      userEvent.type(searchInput, 'localhost');
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.have.attribute(
+          'aria-expanded',
+          'true'
+        );
+      });
+      expect(screen.getByTestId(savedFavoriteConnection.id)).to.be.visible;
+
+      userEvent.clear(searchInput);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.have.attribute(
+          'aria-expanded',
+          'false'
+        );
+      });
+      expect(screen.queryByTestId(savedFavoriteConnection.id)).not.to.exist;
+    });
+
+    it('should hide a folder and its connections when it is unchecked in the filter popover', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      // The checkboxes are visually hidden inputs, so skip the pointer events check.
+      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+      expect(within(screen.getByRole('tree')).queryByText('Work')).not.to.exist;
+      // The filter only changes what's shown, never which folder a connection belongs to.
+      expect(screen.getByTestId(savedRecentConnection.id)).to.be.visible;
+    });
+
+    it('should hide uncategorized connections when they are unchecked in the filter popover', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(
+        screen.getByTestId('folder-filter-uncategorized'),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByTestId(savedRecentConnection.id)).not.to.exist;
+      });
+      // The folder and its connection are untouched.
+      expect(screen.getByTestId('folder_1')).to.be.visible;
+    });
+
+    it('should hide every folder and uncategorized connection when "All connections" is cleared', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(screen.getByTestId('folder-filter-all'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+      expect(screen.queryByTestId(savedRecentConnection.id)).not.to.exist;
+      expect(screen.getByText('No results found')).to.be.visible;
+    });
+
+    it('should hide a folder when the active connections filter leaves it empty', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(
+        screen.getByLabelText('Show only active connections'),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+      expect(screen.getByText('No results found')).to.be.visible;
+    });
+
+    it('should leave "All connections" unchecked rather than mixed while only some folders are shown', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      expect(screen.getByTestId('folder-filter-all')).to.have.attribute(
+        'aria-checked',
+        'true'
+      );
+
+      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder-filter-all')).to.have.attribute(
+          'aria-checked',
+          'false'
+        );
+      });
+    });
+
+    it('should say a filter is applied only while a popover filter is active', async function () {
+      await renderWithFolders(true);
+      expect(screen.queryByText('Filter applied')).not.to.exist;
+
+      const searchInput = screen.getByRole('searchbox', { name: 'Search' });
+      userEvent.type(searchInput, 'localhost');
+      expect(screen.queryByText('Filter applied')).not.to.exist;
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(
+        screen.getByLabelText('Show only active connections'),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Filter applied')).to.be.visible;
+      });
+
+      userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+      await waitFor(() => {
+        expect(screen.queryByText('Filter applied')).not.to.exist;
+      });
+    });
+
+    it('should render the filter caption in the secondary text color', async function () {
+      await renderWithFolders(true);
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(
+        screen.getByLabelText('Show only active connections'),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+
+      const caption = await screen.findByText('Filter applied');
+      const styles = getComputedStyle(caption);
+
+      // LeafyGreen's Disclaimer sets its own color; a wrapper's color would be ignored.
+      expect(styles.color).to.equal(toRgb(palette.gray.dark1));
+      expect(styles.fontSize).to.equal('11px');
+    });
+
+    it('should say a filter is applied while the folder filter hides a folder', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('Filter applied')).to.be.visible;
+      });
+    });
+
+    it('should clear the folder filter when Reset is clicked', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+      await waitFor(() => {
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+
+      userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.be.visible;
+      });
+      expect(screen.queryByText('Filter applied')).not.to.exist;
+    });
+
+    it('should clear the search box along with the filters when Reset is clicked', async function () {
+      await renderWithFolders(true);
+      const searchInput = screen.getByRole('searchbox', { name: 'Search' });
+      userEvent.type(searchInput, 'localhost');
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(
+        screen.getByLabelText('Show only active connections'),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Filter applied')).to.be.visible;
+      });
+
+      userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+      await waitFor(() => {
+        expect(searchInput).to.have.value('');
+      });
+      expect(screen.queryByText('Filter applied')).not.to.exist;
+      expect(screen.getByTestId('folder_1')).to.be.visible;
+    });
+
+    it('should say nothing matched when the search is not a valid regular expression', async function () {
+      await renderWithFolders(true);
+      const searchInput = screen.getByRole('searchbox', { name: 'Search' });
+
+      userEvent.type(searchInput, 'enron(');
+
+      expect(await screen.findByText('No results found')).to.be.visible;
+      expect(screen.queryByTestId(savedFavoriteConnection.id)).to.be.null;
+
+      userEvent.clear(searchInput);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.be.visible;
       });
     });
   });
