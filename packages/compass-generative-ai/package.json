@@ -59,6 +59,7 @@
     "@ai-sdk/provider": "^4.0.0",
     "@mongodb-js/atlas-admin-api": "^1.6.1",
     "@mongodb-js/atlas-service": "^1.8.1",
+    "@mongodb-js/assistant-sdk": "file:../../../ai-assistant/packages/assistant-sdk/mongodb-js-assistant-sdk-0.0.0.tgz",
     "@mongodb-js/compass-app-registry": "^9.16.2",
     "@mongodb-js/compass-components": "^1.71.2",
     "@mongodb-js/compass-events": "^0.1.1",

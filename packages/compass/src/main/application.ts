@@ -511,6 +511,7 @@ class CompassApplication {
         '*://cloud-dev.mongodb.com/*',
         '*://cloud-qa.mongodb.com/*',
         '*://compass.mongodb.com/*',
+        '*://knowledge.mongodb.com/api/*',
       ],
     };
 
