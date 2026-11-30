@@ -127,7 +127,7 @@ export class ToolsHost {
         disabledTools: ['connect'],
         confirmationRequiredTools: [],
         previewFeatures: [],
-        connectionStrings: {},
+        connectionString: undefined,
         indexCheck: false,
         disableServerSideJs: true,
         maxDocumentsPerQuery: 100,
