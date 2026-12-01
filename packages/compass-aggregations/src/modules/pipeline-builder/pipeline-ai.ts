@@ -239,7 +239,6 @@ export const runAIPipelineGeneration = (
       track,
       connectionInfoRef,
       collection,
-      queryBar,
     }
   ) => {
     const {
@@ -282,7 +281,6 @@ export const runAIPipelineGeneration = (
       type: AIPipelineActionTypes.AIPipelineStarted,
       requestId,
     });
-    const threadId = queryBar.submitAIThreadPrompt();
 
     let jsonResponse;
     try {
@@ -311,6 +309,7 @@ export const runAIPipelineGeneration = (
       jsonResponse = await atlasAiService.getAggregationFromUserInput({
         signal: abortController.signal,
         userInput,
+        connectionId: connectionInfo.id,
         collectionName,
         databaseName,
         schema,
@@ -321,7 +320,6 @@ export const runAIPipelineGeneration = (
             }
           : undefined),
         requestId,
-        threadId,
         enableStorage: !isFLE,
       });
     } catch (err: any) {
