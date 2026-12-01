@@ -5,6 +5,7 @@ import {
 } from '@mongodb-js/compass-preferences-model/provider';
 import type { AtlasService } from '@mongodb-js/atlas-service/provider';
 import type { Document } from 'mongodb';
+import { UUID } from 'bson';
 import type { Logger } from '@mongodb-js/compass-logging';
 import {
   mockDataSchemaToolSchema,
@@ -42,15 +43,19 @@ const mockDataTool = tool({
   strict: true,
 });
 
+// A thread groups follow-up NLQ prompts for the same collection, so it is
+// restarted once the user hasn't sent a prompt for this long.
+export const THREAD_INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+
 export type GenerativeAiInput = {
   userInput: string;
+  connectionId: string;
   collectionName: string;
   databaseName: string;
   schema?: SimplifiedSchema;
   sampleDocuments?: Document[];
   signal: AbortSignal;
   requestId: string;
-  threadId: string;
   enableStorage: boolean;
 };
 
@@ -226,6 +231,11 @@ export class AtlasAiService {
   private nlqAiModel: LanguageModel;
   private mockDataAiModel: LanguageModel;
 
+  private nlqThreads = new Map<
+    string,
+    { threadId: string; lastActiveAt: number }
+  >();
+
   constructor({
     apiURLPreset,
     atlasService,
@@ -301,7 +311,7 @@ export class AtlasAiService {
     return this.generateQueryUsingChatbot(
       message,
       validateAIAggregationResponse,
-      { signal: input.signal, type: 'aggregate', threadId: input.threadId }
+      { signal: input.signal, type: 'aggregate', input }
     );
   }
 
@@ -313,7 +323,7 @@ export class AtlasAiService {
     return this.generateQueryUsingChatbot(message, validateAIQueryResponse, {
       signal: input.signal,
       type: 'find',
-      threadId: input.threadId,
+      input,
     });
   }
 
@@ -480,13 +490,43 @@ export class AtlasAiService {
     });
   }
 
+  private getThreadId({
+    connectionId,
+    databaseName,
+    collectionName,
+  }: Pick<
+    GenerativeAiInput,
+    'connectionId' | 'databaseName' | 'collectionName'
+  >): string {
+    const key = `${connectionId}/${databaseName}.${collectionName}`;
+    const now = Date.now();
+    // The service lives as long as the app, so expired threads (e.g. for
+    // disconnected connections) are dropped here to keep the map bounded by
+    // recent activity. Entries are re-inserted on every use, so the map is
+    // ordered by last activity and we can stop at the first one still active.
+    for (const [threadKey, { lastActiveAt }] of this.nlqThreads) {
+      if (now - lastActiveAt <= THREAD_INACTIVITY_TIMEOUT_MS) {
+        break;
+      }
+      this.nlqThreads.delete(threadKey);
+    }
+    const threadId =
+      this.nlqThreads.get(key)?.threadId ?? new UUID().toString();
+    this.nlqThreads.delete(key);
+    this.nlqThreads.set(key, { threadId, lastActiveAt: now });
+    return threadId;
+  }
+
   private async generateQueryUsingChatbot<T>(
     message: AiQueryPrompt,
     validateFn: (res: any) => asserts res is T,
     options: {
       signal: AbortSignal;
       type: 'find' | 'aggregate';
-      threadId: string;
+      input: Pick<
+        GenerativeAiInput,
+        'connectionId' | 'databaseName' | 'collectionName'
+      >;
     }
   ): Promise<T> {
     this.throwIfAINotEnabled();
@@ -494,7 +534,7 @@ export class AtlasAiService {
       this.nlqAiModel,
       message,
       options.signal,
-      options.threadId
+      this.getThreadId(options.input)
     );
     const parsedResponse = await parseXmlToJsonResponse(response, {
       logger: this.logger,
