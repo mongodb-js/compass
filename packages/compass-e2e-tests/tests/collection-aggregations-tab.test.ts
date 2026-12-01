@@ -115,7 +115,14 @@ function getStageContainers(browser: CompassBrowser) {
 }
 
 async function addStage(browser: CompassBrowser, expectedStages: number) {
-  expect(await getStageContainers(browser).length).to.equal(expectedStages - 1);
+  // The pipeline reset (e.g. Create New Pipeline) can still be rendering
+  await browser.waitUntil(
+    async () =>
+      (await getStageContainers(browser).length) === expectedStages - 1,
+    {
+      timeoutMsg: `Expected ${expectedStages - 1} stage(s) before adding one`,
+    }
+  );
 
   await browser.clickVisible(Selectors.AddStageButton);
   await browser.$(Selectors.stageEditor(expectedStages - 1)).waitForDisplayed();
