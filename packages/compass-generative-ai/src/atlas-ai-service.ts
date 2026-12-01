@@ -500,11 +500,19 @@ export class AtlasAiService {
   >): string {
     const key = `${connectionId}/${databaseName}.${collectionName}`;
     const now = Date.now();
-    const thread = this.nlqThreads.get(key);
+    // The service lives as long as the app, so expired threads (e.g. for
+    // disconnected connections) are dropped here to keep the map bounded by
+    // recent activity. Entries are re-inserted on every use, so the map is
+    // ordered by last activity and we can stop at the first one still active.
+    for (const [threadKey, { lastActiveAt }] of this.nlqThreads) {
+      if (now - lastActiveAt <= THREAD_INACTIVITY_TIMEOUT_MS) {
+        break;
+      }
+      this.nlqThreads.delete(threadKey);
+    }
     const threadId =
-      thread && now - thread.lastActiveAt <= THREAD_INACTIVITY_TIMEOUT_MS
-        ? thread.threadId
-        : new UUID().toString();
+      this.nlqThreads.get(key)?.threadId ?? new UUID().toString();
+    this.nlqThreads.delete(key);
     this.nlqThreads.set(key, { threadId, lastActiveAt: now });
     return threadId;
   }
