@@ -11,6 +11,7 @@ import {
   SpinLoader,
   TextInput,
   css,
+  palette,
   spacing,
 } from '@mongodb-js/compass-components';
 import { validateFolderName } from '@mongodb-js/compass-connections/provider';
@@ -24,10 +25,10 @@ const connectionListStyles = css({
   overflow: 'auto',
 });
 
-const connectionLabelStyles = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: spacing[100],
+const connectionNameStyles = css({ flex: 1 });
+const connectionFolderStyles = css({
+  color: palette.gray.dark1,
+  paddingRight: spacing[200],
 });
 
 const footerStyles = css({
@@ -47,6 +48,7 @@ export type FolderModalConnection = {
   id: string;
   name: string;
   isFavorite: boolean;
+  folderName?: string;
 };
 
 export type FolderModalProps = {
@@ -175,14 +177,23 @@ export function FolderModal({
                   name: connection.name,
                   selected: selectedIds.includes(connection.id),
                   label: (
-                    <span className={connectionLabelStyles}>
-                      <Icon
-                        glyph={
-                          connection.isFavorite ? 'Favorite' : 'OutlineFavorite'
-                        }
-                      />
-                      {connection.name}
-                    </span>
+                    <>
+                      <span className={connectionNameStyles}>
+                        {connection.name}
+                      </span>
+                      {connection.folderName && (
+                        <span className={connectionFolderStyles}>
+                          {connection.folderName}
+                        </span>
+                      )}
+                    </>
+                  ),
+                  icon: (
+                    <Icon
+                      glyph={
+                        connection.isFavorite ? 'Favorite' : 'OutlineFavorite'
+                      }
+                    />
                   ),
                 }))}
                 label={SelectListLabel}
