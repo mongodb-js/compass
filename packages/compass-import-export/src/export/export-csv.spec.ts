@@ -287,6 +287,67 @@ describe('exportCSV', function () {
     expect(text).to.equal(expectedText);
   });
 
+  describe('staging file permissions', function () {
+    let createWriteStreamSpy: sinon.SinonSpy;
+    let stagingModes: { file: number; dir: number }[];
+
+    beforeEach(async function () {
+      if (process.platform === 'win32') {
+        this.skip();
+      }
+      await insertDocs();
+      stagingModes = [];
+      createWriteStreamSpy = sinon.spy(fs, 'createWriteStream');
+    });
+
+    afterEach(function () {
+      createWriteStreamSpy?.restore();
+    });
+
+    // Records the staging file and directory modes while the export is live
+    function createRecordingOutput() {
+      return new Writable({
+        write(_chunk, _encoding, callback) {
+          const stagingPath = createWriteStreamSpy.firstCall.args[0] as string;
+          stagingModes.push({
+            file: fs.statSync(stagingPath).mode,
+            dir: fs.statSync(path.dirname(stagingPath)).mode,
+          });
+          callback();
+        },
+      });
+    }
+
+    function expectOwnerOnly() {
+      expect(stagingModes).to.not.be.empty;
+      for (const { file, dir } of stagingModes) {
+        expect(file & 0o077).to.equal(0);
+        expect(dir & 0o077).to.equal(0);
+      }
+    }
+
+    it('creates an owner-only staging file for find queries', async function () {
+      await exportCSVFromQuery({
+        ns: 'db.col',
+        dataService,
+        query: { filter: {}, limit: 5 },
+        output: createRecordingOutput(),
+      });
+      expectOwnerOnly();
+    });
+
+    it('creates an owner-only staging file for aggregations', async function () {
+      await exportCSVFromAggregation({
+        ns: 'db.col',
+        dataService,
+        aggregation: { stages: [{ $limit: 5 }], options: {} },
+        output: createRecordingOutput(),
+        preferences: await createSandboxFromDefaultPreferences(),
+      });
+      expectOwnerOnly();
+    });
+  });
+
   it('responds to abortSignal.aborted (download phase, find)', async function () {
     await insertDocs();
 

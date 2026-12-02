@@ -5,12 +5,8 @@ import {
 } from '@mongodb-js/compass-preferences-model/provider';
 import type { AtlasService } from '@mongodb-js/atlas-service/provider';
 import type { Document } from 'mongodb';
+import { UUID } from 'bson';
 import type { Logger } from '@mongodb-js/compass-logging';
-import {
-  createAssistantClient,
-  createAssistant,
-} from '@mongodb-js/assistant-sdk';
-import type { Assistant } from '@mongodb-js/assistant-sdk';
 import {
   mockDataSchemaToolSchema,
   type MockDataSchemaToolOutput,
@@ -47,8 +43,13 @@ const mockDataTool = tool({
   strict: true,
 });
 
+// A thread groups follow-up NLQ prompts for the same collection, so it is
+// restarted once the user hasn't sent a prompt for this long.
+export const THREAD_INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+
 export type GenerativeAiInput = {
   userInput: string;
+  connectionId: string;
   collectionName: string;
   databaseName: string;
   schema?: SimplifiedSchema;
@@ -221,18 +222,19 @@ async function getHashedActiveUserId(
   }
 }
 
-const PLACEHOLDER_BASE_URL =
-  'http://PLACEHOLDER_BASE_URL_TO_BE_REPLACED.invalid';
 export class AtlasAiService {
   private apiURLPreset: 'private-api' | 'cloud';
   private atlasService: AtlasService;
   private preferences: PreferencesAccess;
   private logger: Logger;
 
-  private genAiAssistant!: Assistant;
-
   private nlqAiModel: LanguageModel;
   private mockDataAiModel: LanguageModel;
+
+  private nlqThreads = new Map<
+    string,
+    { threadId: string; lastActiveAt: number }
+  >();
 
   constructor({
     apiURLPreset,
@@ -249,6 +251,9 @@ export class AtlasAiService {
     this.atlasService = atlasService;
     this.preferences = preferences;
     this.logger = logger;
+
+    const PLACEHOLDER_BASE_URL =
+      'http://PLACEHOLDER_BASE_URL_TO_BE_REPLACED.invalid';
 
     this.nlqAiModel = createOpenAI({
       apiKey: '',
@@ -306,7 +311,7 @@ export class AtlasAiService {
     return this.generateQueryUsingChatbot(
       message,
       validateAIAggregationResponse,
-      { signal: input.signal, type: 'aggregate' }
+      { signal: input.signal, type: 'aggregate', input }
     );
   }
 
@@ -318,6 +323,7 @@ export class AtlasAiService {
     return this.generateQueryUsingChatbot(message, validateAIQueryResponse, {
       signal: input.signal,
       type: 'find',
+      input,
     });
   }
 
@@ -484,61 +490,52 @@ export class AtlasAiService {
     });
   }
 
+  private getThreadId({
+    connectionId,
+    databaseName,
+    collectionName,
+  }: Pick<
+    GenerativeAiInput,
+    'connectionId' | 'databaseName' | 'collectionName'
+  >): string {
+    const key = `${connectionId}/${databaseName}.${collectionName}`;
+    const now = Date.now();
+    // The service lives as long as the app, so expired threads (e.g. for
+    // disconnected connections) are dropped here to keep the map bounded by
+    // recent activity. Entries are re-inserted on every use, so the map is
+    // ordered by last activity and we can stop at the first one still active.
+    for (const [threadKey, { lastActiveAt }] of this.nlqThreads) {
+      if (now - lastActiveAt <= THREAD_INACTIVITY_TIMEOUT_MS) {
+        break;
+      }
+      this.nlqThreads.delete(threadKey);
+    }
+    const threadId =
+      this.nlqThreads.get(key)?.threadId ?? new UUID().toString();
+    this.nlqThreads.delete(key);
+    this.nlqThreads.set(key, { threadId, lastActiveAt: now });
+    return threadId;
+  }
+
   private async generateQueryUsingChatbot<T>(
     message: AiQueryPrompt,
     validateFn: (res: any) => asserts res is T,
-    options: { signal: AbortSignal; type: 'find' | 'aggregate' }
+    options: {
+      signal: AbortSignal;
+      type: 'find' | 'aggregate';
+      input: Pick<
+        GenerativeAiInput,
+        'connectionId' | 'databaseName' | 'collectionName'
+      >;
+    }
   ): Promise<T> {
     this.throwIfAINotEnabled();
-    this.genAiAssistant ??= createAssistant({
-      client: createAssistantClient({
-        analytics: () => ({
-          analyticsId: message.metadata.analyticsId,
-        }),
-        getHeaders: () => ({
-          'X-Client-Request-Id': message.metadata.requestId,
-          'X-Assistant-Entrypoint': 'natural-language-to-mql',
-        }),
-        surface: 'compass',
-        baseUrl: this.atlasService.assistantApiEndpoint(),
-        fetch: this.atlasService.fetch.bind(this.atlasService),
-        logger: {
-          debug: this.logger.debug.bind(this.logger),
-          error: (message, fields) =>
-            this.logger.log.error(
-              this.logger.mongoLogId(1_001_000_461),
-              'ASSISTANT_SDK',
-              message,
-              fields
-            ),
-          warn: (message, fields) =>
-            this.logger.log.warn(
-              this.logger.mongoLogId(1_001_000_462),
-              'ASSISTANT_SDK',
-              message,
-              fields
-            ),
-        },
-        onEvent: (event, context) => {
-          this.logger.debug(`Assistant SDK event: ${event}`, context);
-        },
-      }),
-      model: AI_MODEL_SLIM_VERSION,
-      entrypoint: 'natural-language-to-mql',
-      privacy: {
-        sensitiveStorage: message.metadata.sensitiveStorage,
-        store: false,
-      },
-      prepareTurn: () => ({
-        instructions: message.metadata.instructions,
-      }),
-    });
-    const response = await this.genAiAssistant.sendMessage(message.prompt);
-    // const response = await getAiQueryResponse(
-    //   this.nlqAiModel,
-    //   message,
-    //   options.signal
-    // );
+    const response = await getAiQueryResponse(
+      this.nlqAiModel,
+      message,
+      options.signal,
+      this.getThreadId(options.input)
+    );
     const parsedResponse = await parseXmlToJsonResponse(response, {
       logger: this.logger,
       type: options.type,

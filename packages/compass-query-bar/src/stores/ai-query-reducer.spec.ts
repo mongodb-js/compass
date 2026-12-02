@@ -91,6 +91,9 @@ describe('aiQueryReducer', function () {
         ).to.have.nested.property('args[0].userInput', 'testing prompt');
         expect(
           mockAtlasAiService.getQueryFromUserInput.getCall(0)
+        ).to.have.nested.property('args[0].connectionId', 'TEST');
+        expect(
+          mockAtlasAiService.getQueryFromUserInput.getCall(0)
         ).to.have.nested.property('args[0].collectionName', 'collection');
         expect(
           mockAtlasAiService.getQueryFromUserInput.getCall(0)
