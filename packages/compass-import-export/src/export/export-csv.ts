@@ -32,11 +32,13 @@ import { createAggregationCursor, createFindCursor } from './export-cursor';
 
 const debug = createDebug('export-csv');
 
-const generateTempFilename = (suffix: string) => {
-  const randomString = Math.random().toString(36).substring(2, 15);
-  const filename = `temp-${randomString}${suffix}`;
-  return path.join(os.tmpdir(), filename);
+const createTempFilePath = async (suffix: string) => {
+  const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'compass-csv-'));
+  return path.join(dir, `staging${suffix}`);
 };
+
+const removeTempFile = (filename: string) =>
+  fs.promises.rm(path.dirname(filename), { recursive: true, force: true });
 
 // First we download all the docs for the query/aggregation to a temporary file
 // while determining the unique set of columns we'll need and their order
@@ -240,8 +242,8 @@ async function loadEJSONFileAndColumns({
   // while simultaneously determining the unique set of columns in the order
   // we'll have to write to the file.
   const inputStream = cursor.stream();
-  const filename = generateTempFilename('.jsonl');
-  const output = fs.createWriteStream(filename);
+  const filename = await createTempFilePath('.jsonl');
+  const output = fs.createWriteStream(filename, { flags: 'wx', mode: 0o600 });
 
   const columnStream = new ColumnStream(progressCallback);
 
@@ -250,6 +252,9 @@ async function loadEJSONFileAndColumns({
       [inputStream, columnStream, output],
       ...(abortSignal ? [{ signal: abortSignal }] : [])
     );
+  } catch (err) {
+    await removeTempFile(filename);
+    throw err;
   } finally {
     void cursor.close();
   }
@@ -322,7 +327,7 @@ export async function exportCSVFromAggregation({
   } finally {
     if (filename) {
       // clean up the temporary file
-      void fs.promises.rm(filename);
+      void removeTempFile(filename);
     }
   }
 }
@@ -377,7 +382,7 @@ export async function exportCSVFromQuery({
   } finally {
     if (filename) {
       // clean up the temporary file
-      void fs.promises.rm(filename);
+      void removeTempFile(filename);
     }
   }
 }
