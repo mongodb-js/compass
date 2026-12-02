@@ -1067,6 +1067,20 @@ describe('Multiple Connections Sidebar Component', function () {
         .visible;
     });
 
+    it('should not close the folder modal while the folder is saving', async function () {
+      await renderWithFolders(true);
+      sinon.stub(folderStorage, 'save').returns(new Promise(() => {}));
+
+      userEvent.click(screen.getByLabelText('Create folder'));
+      userEvent.type(await screen.findByLabelText('Folder name'), 'Production');
+      userEvent.click(screen.getByTestId('submit-button'));
+
+      const cancelButton = screen.getByText('Cancel').closest('button');
+      expect(cancelButton).to.have.attribute('aria-disabled', 'true');
+      userEvent.keyboard('{Escape}');
+      expect(screen.getByTestId('folder-modal')).to.have.attribute('open');
+    });
+
     it('should not create a folder whose name duplicates an existing one', async function () {
       await renderWithFolders(true);
 
