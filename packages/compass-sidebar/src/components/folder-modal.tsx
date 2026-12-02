@@ -1,6 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import {
-  FormModal,
+  Body,
+  Button,
+  Icon,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  SelectList,
+  SpinLoader,
   TextInput,
   css,
   spacing,
@@ -11,6 +19,36 @@ const textInputStyles = css({
   marginTop: spacing[200],
 });
 
+const connectionListStyles = css({
+  height: 200,
+  overflow: 'auto',
+});
+
+const connectionLabelStyles = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: spacing[100],
+});
+
+const footerStyles = css({
+  flexDirection: 'row',
+  alignItems: 'center',
+});
+const footerTextStyles = css({ marginRight: 'auto' });
+const footerActionsStyles = css({ display: 'flex', gap: spacing[200] });
+
+const SelectListLabel = {
+  displayLabelKey: 'label',
+  ariaLabelKey: 'name',
+  name: 'Connection Name',
+} as const;
+
+export type FolderModalConnection = {
+  id: string;
+  name: string;
+  isFavorite: boolean;
+};
+
 export type FolderModalProps = {
   open: boolean;
   title: string;
@@ -19,8 +57,13 @@ export type FolderModalProps = {
   initialName?: string;
   /** Names that would clash with the new one; exclude the folder being renamed. */
   existingNames: string[];
-  onSubmit(name: string): void;
+  onSubmit(name: string): void | Promise<void>;
   onClose(): void;
+  connectionsStep?: {
+    folderName: string;
+    connections: FolderModalConnection[];
+    onSubmit(connectionIds: string[]): void;
+  };
 };
 
 export function FolderModal({
@@ -31,10 +74,13 @@ export function FolderModal({
   existingNames,
   onSubmit,
   onClose,
+  connectionsStep,
 }: FolderModalProps) {
   const [name, setName] = useState(initialName);
   // Don't complain the name is empty before the user has typed anything.
   const [isDirty, setIsDirty] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Re-seed on open so a cancelled edit doesn't leak into the next one; this is
   // done during render rather than in an effect, as React documents:
@@ -45,44 +91,143 @@ export function FolderModal({
     if (open) {
       setName(initialName);
       setIsDirty(false);
+      setSelectedIds([]);
     }
   }
 
   const error = validateFolderName(name, existingNames);
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback(async () => {
     setIsDirty(true);
     // The button is only aria-disabled, so Enter in the field can still submit.
-    if (error) {
+    if (error || isSubmitting) {
       return;
     }
-    onSubmit(name.trim());
-  }, [error, name, onSubmit]);
+    setIsSubmitting(true);
+    try {
+      await onSubmit(name.trim());
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [error, isSubmitting, name, onSubmit]);
 
   const showError = isDirty && !!error;
 
+  const step = connectionsStep
+    ? {
+        key: 'connections',
+        title: `Add connections to ${connectionsStep.folderName}`,
+        nextLabel: 'Add connections',
+        previousLabel: 'Skip',
+        isNextDisabled: selectedIds.length === 0,
+        onNextClick: () => {
+          if (selectedIds.length > 0) {
+            connectionsStep.onSubmit(selectedIds);
+          }
+        },
+        footerText: connectionsStep.connections.length > 0 && (
+          <>
+            <strong>{selectedIds.length}</strong>/
+            <strong>{connectionsStep.connections.length}</strong> total{' '}
+            {connectionsStep.connections.length === 1
+              ? 'connection'
+              : 'connections'}{' '}
+            selected.
+          </>
+        ),
+      }
+    : {
+        key: 'name',
+        title,
+        nextLabel: submitButtonText,
+        previousLabel: 'Cancel',
+        isNextDisabled: !!error,
+        onNextClick: () => void handleSubmit(),
+        footerText: null,
+      };
+
   return (
-    <FormModal
+    <Modal
       open={open}
-      setOpen={onClose}
-      title={title}
-      submitButtonText={submitButtonText}
-      submitDisabled={!!error}
-      onSubmit={handleSubmit}
-      onCancel={onClose}
+      data-testid="folder-modal"
+      setOpen={(isOpen) => {
+        if (!isOpen) {
+          onClose();
+        }
+      }}
     >
-      <TextInput
-        className={textInputStyles}
-        label="Folder name"
-        placeholder="e.g. Production clusters"
-        value={name}
-        onChange={(event) => {
-          setIsDirty(true);
-          setName(event.currentTarget.value);
-        }}
-        state={showError ? 'error' : 'none'}
-        errorMessage={showError ? error : undefined}
-      />
-    </FormModal>
+      <ModalHeader title={step.title} />
+      <ModalBody>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            step.onNextClick();
+          }}
+        >
+          {connectionsStep ? (
+            connectionsStep.connections.length === 0 ? (
+              <Body>There are no connections to add.</Body>
+            ) : (
+              <SelectList
+                className={connectionListStyles}
+                items={connectionsStep.connections.map((connection) => ({
+                  id: connection.id,
+                  name: connection.name,
+                  selected: selectedIds.includes(connection.id),
+                  label: (
+                    <span className={connectionLabelStyles}>
+                      <Icon
+                        glyph={
+                          connection.isFavorite ? 'Favorite' : 'OutlineFavorite'
+                        }
+                      />
+                      {connection.name}
+                    </span>
+                  ),
+                }))}
+                label={SelectListLabel}
+                onChange={(items) =>
+                  setSelectedIds(
+                    items.filter((item) => item.selected).map(({ id }) => id)
+                  )
+                }
+              />
+            )
+          ) : (
+            <TextInput
+              className={textInputStyles}
+              label="Folder name"
+              placeholder="e.g. Production clusters"
+              value={name}
+              onChange={(event) => {
+                setIsDirty(true);
+                setName(event.currentTarget.value);
+              }}
+              state={showError ? 'error' : 'none'}
+              errorMessage={showError ? error : undefined}
+            />
+          )}
+        </form>
+      </ModalBody>
+      <ModalFooter className={footerStyles}>
+        <Body className={footerTextStyles}>{step.footerText}</Body>
+        <div className={footerActionsStyles}>
+          <Button onClick={onClose} key={`${step.key}-previous`}>
+            {step.previousLabel}
+          </Button>
+          <Button
+            onClick={step.onNextClick}
+            disabled={step.isNextDisabled}
+            data-testid="submit-button"
+            variant="primary"
+            loadingIndicator={<SpinLoader />}
+            key={`${step.key}-next`}
+            isLoading={isSubmitting}
+          >
+            {step.nextLabel}
+          </Button>
+        </div>
+      </ModalFooter>
+    </Modal>
   );
 }
