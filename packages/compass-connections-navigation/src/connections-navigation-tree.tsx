@@ -527,7 +527,6 @@ const ConnectionsNavigationTree: React.FunctionComponent<
               />
             )}
           </AutoSizer>
-          {/* Only offered when the connection is in a folder to move out of. */}
           {draggedConnectionFolderId && canMoveToUncategorized && (
             <UncategorizedDropZone />
           )}
