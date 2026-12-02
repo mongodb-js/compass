@@ -8,6 +8,11 @@ import type { Document } from 'mongodb';
 import { UUID } from 'bson';
 import type { Logger } from '@mongodb-js/compass-logging';
 import {
+  createAssistantClient,
+  createAssistant,
+} from '@mongodb-js/assistant-sdk';
+import type { Assistant } from '@mongodb-js/assistant-sdk';
+import {
   mockDataSchemaToolSchema,
   type MockDataSchemaToolOutput,
   type MockDataSchemaRawField,
@@ -33,7 +38,6 @@ import {
   buildFindQueryPrompt,
 } from './utils/gen-ai-prompt';
 import { parseXmlToJsonResponse } from './utils/parse-xml-response';
-import { getAiQueryResponse } from './utils/gen-ai-response';
 import { AI_MODEL_SLIM_VERSION } from './model-version';
 
 const mockDataTool = tool({
@@ -222,11 +226,16 @@ async function getHashedActiveUserId(
   }
 }
 
+const PLACEHOLDER_BASE_URL =
+  'http://PLACEHOLDER_BASE_URL_TO_BE_REPLACED.invalid';
+
 export class AtlasAiService {
   private apiURLPreset: 'private-api' | 'cloud';
   private atlasService: AtlasService;
   private preferences: PreferencesAccess;
   private logger: Logger;
+
+  private genAiAssistant!: Assistant;
 
   private nlqAiModel: LanguageModel;
   private mockDataAiModel: LanguageModel;
@@ -251,9 +260,6 @@ export class AtlasAiService {
     this.atlasService = atlasService;
     this.preferences = preferences;
     this.logger = logger;
-
-    const PLACEHOLDER_BASE_URL =
-      'http://PLACEHOLDER_BASE_URL_TO_BE_REPLACED.invalid';
 
     this.nlqAiModel = createOpenAI({
       apiKey: '',
@@ -530,12 +536,51 @@ export class AtlasAiService {
     }
   ): Promise<T> {
     this.throwIfAINotEnabled();
-    const response = await getAiQueryResponse(
-      this.nlqAiModel,
-      message,
-      options.signal,
-      this.getThreadId(options.input)
-    );
+    this.genAiAssistant ??= createAssistant({
+      client: createAssistantClient({
+        analytics: () => ({
+          analyticsId: message.metadata.analyticsId,
+        }),
+        getHeaders: () => ({
+          'X-Client-Request-Id': message.metadata.requestId,
+          'X-Assistant-Entrypoint': 'natural-language-to-mql',
+          'X-Client-Thread-Id': this.getThreadId(options.input),
+        }),
+        surface: 'compass',
+        baseUrl: this.atlasService.assistantApiEndpoint(),
+        fetch: this.atlasService.fetch.bind(this.atlasService),
+        logger: {
+          debug: this.logger.debug.bind(this.logger),
+          error: (message, fields) =>
+            this.logger.log.error(
+              this.logger.mongoLogId(1_001_000_461),
+              'ASSISTANT_SDK',
+              message,
+              fields
+            ),
+          warn: (message, fields) =>
+            this.logger.log.warn(
+              this.logger.mongoLogId(1_001_000_462),
+              'ASSISTANT_SDK',
+              message,
+              fields
+            ),
+        },
+        onEvent: (event, context) => {
+          this.logger.debug(`Assistant SDK event: ${event}`, context);
+        },
+      }),
+      model: AI_MODEL_SLIM_VERSION,
+      entrypoint: 'natural-language-to-mql',
+      privacy: {
+        sensitiveStorage: message.metadata.sensitiveStorage,
+        store: false,
+      },
+      prepareTurn: () => ({
+        instructions: message.metadata.instructions,
+      }),
+    });
+    const response = await this.genAiAssistant.sendMessage(message.prompt);
     const parsedResponse = await parseXmlToJsonResponse(response, {
       logger: this.logger,
       type: options.type,
