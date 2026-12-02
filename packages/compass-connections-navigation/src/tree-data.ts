@@ -143,6 +143,25 @@ export function getConnectionId(item: SidebarTreeItem): string | null {
   }
 }
 
+/**
+ * Maps every row id to the folder a connection dropped on that row moves into:
+ * the folder's id for a folder row and anything inside it, `null`
+ * (uncategorized) for a top-level connection and anything inside it.
+ */
+export function getDropFolderIds(
+  items: SidebarTreeItem[]
+): Record<string, string | null> {
+  const dropFolderIds: Record<string, string | null> = Object.create(null);
+  let folderId: string | null = null;
+  for (const item of items) {
+    if (item.level === 1) {
+      folderId = item.type === 'folder' ? item.folderId : null;
+    }
+    dropFolderIds[item.id] = folderId;
+  }
+  return dropFolderIds;
+}
+
 const notConnectedConnectionToItems = ({
   connection: { name, connectionInfo, connectionStatus },
   level,

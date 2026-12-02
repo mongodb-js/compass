@@ -556,6 +556,13 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     enableConnectionFolders,
   ]);
 
+  const onMoveConnectionToFolder = useCallback(
+    (connectionId: string, folderId: string | null) => {
+      void onMoveConnectionsToFolder([connectionId], folderId, 'drag_and_drop');
+    },
+    [onMoveConnectionsToFolder]
+  );
+
   const onItemAction: OnItemAction = useCallback(
     (item, action, actionPayload) => {
       if (item.type === 'folder') {
@@ -915,6 +922,8 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           onItemAction={onItemAction}
           onItemExpand={onItemExpand}
           expanded={expanded}
+          onMoveConnectionToFolder={onMoveConnectionToFolder}
+          canMoveToUncategorized={!filter.hideUncategorizedConnections}
         />
       ) : connections.length === 0 ? (
         <div className={noDeploymentStyles}>
