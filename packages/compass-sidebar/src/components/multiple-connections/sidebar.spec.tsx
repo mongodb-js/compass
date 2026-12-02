@@ -810,6 +810,82 @@ describe('Multiple Connections Sidebar Component', function () {
           expect(screen.getByTestId(folders[0].id)).to.have.text('Work');
         });
       });
+
+      context('create folder modal', function () {
+        let folderStorage: InMemoryFolderStorage;
+
+        beforeEach(async function () {
+          folderStorage = new InMemoryFolderStorage();
+          doRender(
+            undefined,
+            [savedFavoriteConnection, savedRecentConnection],
+            undefined,
+            { folderStorage, preferences: { enableConnectionFolders: true } }
+          );
+          await waitFor(() => screen.getByRole('tree'));
+
+          userEvent.click(screen.getByLabelText('Create folder'));
+          userEvent.type(await screen.findByLabelText('Folder name'), 'Work');
+          userEvent.click(screen.getByText('Create and add connections'));
+          await screen.findByText('Add connections to Work');
+        });
+
+        it('creates the folder before connections are picked', async function () {
+          const { folders, assignments } = await folderStorage.load();
+          expect(folders.map(({ name }) => name)).to.deep.equal(['Work']);
+          expect(assignments).to.deep.equal({});
+        });
+
+        it('lists connections with a favorite icon', function () {
+          expect(
+            within(
+              screen.getByTestId(
+                `select-list-item-${savedFavoriteConnection.id}`
+              )
+            ).getByLabelText('Favorite Icon')
+          ).to.exist;
+          expect(
+            within(
+              screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
+            ).getByLabelText('Outline Favorite Icon')
+          ).to.exist;
+        });
+
+        it('moves the selected connections into the folder', async function () {
+          const addButton = screen
+            .getByText('Add connections')
+            .closest('button');
+          expect(addButton).to.have.attribute('aria-disabled', 'true');
+
+          userEvent.click(
+            screen.getByTestId(`select-${savedRecentConnection.id}`),
+            undefined,
+            { skipPointerEventsCheck: true }
+          );
+          userEvent.click(screen.getByText('Add connections'));
+
+          await waitFor(() => {
+            expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+              'open'
+            );
+          });
+          const { folders, assignments } = await folderStorage.load();
+          expect(assignments).to.deep.equal({
+            [savedRecentConnection.id]: folders[0].id,
+          });
+        });
+
+        it('closes without moving connections on skip', async function () {
+          userEvent.click(screen.getByText('Skip'));
+
+          await waitFor(() => {
+            expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+              'open'
+            );
+          });
+          expect((await folderStorage.load()).assignments).to.deep.equal({});
+        });
+      });
     });
   });
 
