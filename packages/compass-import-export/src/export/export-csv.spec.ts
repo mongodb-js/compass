@@ -301,7 +301,7 @@ describe('exportCSV', function () {
     });
 
     afterEach(function () {
-      createWriteStreamSpy.restore();
+      createWriteStreamSpy?.restore();
     });
 
     // Records the staging file and directory modes while the export is live
