@@ -502,17 +502,14 @@ export class AtlasAiService {
     const now = Date.now();
     // The service lives as long as the app, so expired threads (e.g. for
     // disconnected connections) are dropped here to keep the map bounded by
-    // recent activity. Entries are re-inserted on every use, so the map is
-    // ordered by last activity and we can stop at the first one still active.
+    // recent activity.
     for (const [threadKey, { lastActiveAt }] of this.nlqThreads) {
-      if (now - lastActiveAt <= THREAD_INACTIVITY_TIMEOUT_MS) {
-        break;
+      if (now - lastActiveAt > THREAD_INACTIVITY_TIMEOUT_MS) {
+        this.nlqThreads.delete(threadKey);
       }
-      this.nlqThreads.delete(threadKey);
     }
     const threadId =
       this.nlqThreads.get(key)?.threadId ?? new UUID().toString();
-    this.nlqThreads.delete(key);
     this.nlqThreads.set(key, { threadId, lastActiveAt: now });
     return threadId;
   }
