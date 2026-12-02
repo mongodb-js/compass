@@ -92,6 +92,30 @@ async function submitFolderModal(
   await browser.$('aria/Folder name').waitForDisplayed({ reverse: true });
 }
 
+// Pointer actions in two steps: dnd-kit listens to mouse events, and the
+// uncategorized drop zone only renders once the drag has started.
+async function dragConnection(
+  browser: CompassBrowser,
+  connectionName: string,
+  targetSelector: string
+) {
+  const source = browser.$(Selectors.sidebarConnection(connectionName));
+  await source.waitForDisplayed();
+  await browser
+    .action('pointer')
+    .move({ origin: await source.getElement() })
+    .down({ button: 0 })
+    .move({ origin: 'pointer', y: 20, duration: 100 })
+    .perform(true);
+  const target = browser.$(targetSelector);
+  await target.waitForDisplayed();
+  await browser
+    .action('pointer')
+    .move({ origin: await target.getElement(), duration: 300 })
+    .up({ button: 0 })
+    .perform();
+}
+
 async function dismissToast(browser: CompassBrowser, toast: string) {
   await browser.$(toast).waitForDisplayed();
   await browser.clickVisible(Selectors.closeToastButton(toast));
@@ -261,5 +285,29 @@ describe('Connection folders', function () {
     await expandFolder(browser, 'Work');
     await expandFolder(browser, 'Side projects');
     await expectSidebarTree(browser, organizedTree);
+  });
+
+  it('moves connections into and out of folders by dragging', async function () {
+    const secondInWork = [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${first}`,
+      `  ${second}`,
+    ];
+
+    await dragConnection(browser, second, Selectors.sidebarFolder('Work'));
+    await expectSidebarTree(browser, secondInWork);
+
+    await dragConnection(
+      browser,
+      second,
+      Selectors.SidebarUncategorizedDropZone
+    );
+    await expectSidebarTree(browser, organizedTree);
+
+    // Any row inside a folder moves the connection into that folder
+    await dragConnection(browser, second, Selectors.sidebarConnection(first));
+    await expectSidebarTree(browser, secondInWork);
   });
 });

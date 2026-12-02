@@ -25,9 +25,6 @@ const rowStyles = css({
   height: '100%',
 });
 
-// Every row of the target group takes its active background (the row's own
-// color), rather than an insertion point, because dropping moves the
-// connection without reordering it.
 const dropTargetStyles = css({
   // Outranks the row's own hover and active rules.
   '&&&& .item-wrapper': {
@@ -39,10 +36,6 @@ const draggingRowStyles = css({
   opacity: 0.4,
 });
 
-/**
- * Makes a sidebar row draggable (connections only) and a drop target. Where a
- * drop on the row lands is resolved by the tree from the row id.
- */
 export function FolderDndRow({
   item,
   children,
@@ -120,17 +113,11 @@ const uncategorizedDropZoneStyles = css({
   backgroundColor: 'var(--item-bg-color)',
 });
 
-// Uncategorized has no color of its own, so it uses the sidebar's.
 const uncategorizedDropZoneActiveStyles = css({
   color: 'var(--item-color-active)',
   backgroundColor: 'var(--item-bg-color-active)',
 });
 
-/**
- * Drop target for moving a connection out of its folder, shown only while
- * dragging. Uncategorized connections have no header row to drop on, and there
- * may be no uncategorized rows at all.
- */
 export function UncategorizedDropZone() {
   const { targetFolderId } = useContext(FolderDndContext);
   const { setNodeRef } = useDroppable({ id: UNCATEGORIZED_DROP_ZONE_ID });
