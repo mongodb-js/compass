@@ -3,6 +3,7 @@ import {
   Body,
   Button,
   Icon,
+  FolderIcon,
   Modal,
   ModalBody,
   ModalFooter,
@@ -23,6 +24,13 @@ const textInputStyles = css({
 const connectionListStyles = css({
   height: 200,
   overflow: 'auto',
+});
+
+const subtitleStyles = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: spacing[100],
+  paddingBottom: spacing[300],
 });
 
 const connectionNameStyles = css({ flex: 1 });
@@ -53,7 +61,8 @@ export type FolderModalConnection = {
 
 export type FolderModalProps = {
   open: boolean;
-  title: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
   submitButtonText: string;
   /** Pre-filled value, used when renaming an existing folder. */
   initialName?: string;
@@ -118,7 +127,13 @@ export function FolderModal({
   const step = connectionsStep
     ? {
         key: 'connections',
-        title: `Add connections to ${connectionsStep.folderName}`,
+        title: 'Manage Connections',
+        subtitle: (
+          <span className={subtitleStyles}>
+            <FolderIcon />
+            {connectionsStep.folderName}
+          </span>
+        ),
         nextLabel: 'Add connections',
         previousLabel: 'Skip',
         isNextDisabled: selectedIds.length === 0,
@@ -158,7 +173,7 @@ export function FolderModal({
         }
       }}
     >
-      <ModalHeader title={step.title} />
+      <ModalHeader title={step.title} subtitle={step.subtitle} />
       <ModalBody>
         <form
           onSubmit={(event) => {
@@ -183,7 +198,7 @@ export function FolderModal({
                       </span>
                       {connection.folderName && (
                         <span className={connectionFolderStyles}>
-                          {connection.folderName}
+                          In {connection.folderName}
                         </span>
                       )}
                     </>

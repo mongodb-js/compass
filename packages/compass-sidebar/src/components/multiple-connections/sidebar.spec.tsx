@@ -815,7 +815,10 @@ describe('Multiple Connections Sidebar Component', function () {
         let folderStorage: InMemoryFolderStorage;
 
         beforeEach(async function () {
-          folderStorage = new InMemoryFolderStorage();
+          folderStorage = new InMemoryFolderStorage({
+            folders: [{ id: 'personal', name: 'Personal' }],
+            assignments: { [savedFavoriteConnection.id]: 'personal' },
+          });
           doRender(
             undefined,
             [savedFavoriteConnection, savedRecentConnection],
@@ -827,13 +830,27 @@ describe('Multiple Connections Sidebar Component', function () {
           userEvent.click(screen.getByLabelText('Create folder'));
           userEvent.type(await screen.findByLabelText('Folder name'), 'Work');
           userEvent.click(screen.getByText('Create and add connections'));
-          await screen.findByText('Add connections to Work');
+          await screen.findByText('Manage Connections');
         });
 
         it('creates the folder before connections are picked', async function () {
           const { folders, assignments } = await folderStorage.load();
-          expect(folders.map(({ name }) => name)).to.deep.equal(['Work']);
-          expect(assignments).to.deep.equal({});
+          expect(folders.map(({ name }) => name)).to.deep.equal([
+            'Personal',
+            'Work',
+          ]);
+          expect(assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: 'personal',
+          });
+        });
+
+        it("shows the connection's current folder", function () {
+          expect(
+            screen.getByTestId(`select-list-item-${savedFavoriteConnection.id}`)
+          ).to.contain.text('Personal');
+          expect(
+            screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
+          ).not.to.contain.text('Personal');
         });
 
         it('lists connections with a favorite icon', function () {
@@ -871,7 +888,10 @@ describe('Multiple Connections Sidebar Component', function () {
           });
           const { folders, assignments } = await folderStorage.load();
           expect(assignments).to.deep.equal({
-            [savedRecentConnection.id]: folders[0].id,
+            [savedFavoriteConnection.id]: 'personal',
+            [savedRecentConnection.id]: folders.find(
+              ({ name }) => name === 'Work'
+            )?.id,
           });
         });
 
@@ -883,7 +903,9 @@ describe('Multiple Connections Sidebar Component', function () {
               'open'
             );
           });
-          expect((await folderStorage.load()).assignments).to.deep.equal({});
+          expect((await folderStorage.load()).assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: 'personal',
+          });
         });
       });
     });
@@ -997,7 +1019,8 @@ describe('Multiple Connections Sidebar Component', function () {
       expect(
         await screen.findByText('New folder Production created in sidebar.')
       ).to.be.visible;
-      expect(screen.getByText('Production')).to.be.visible;
+      expect(within(screen.getByRole('tree')).getByText('Production')).to.be
+        .visible;
     });
 
     it('should not create a folder whose name duplicates an existing one', async function () {
