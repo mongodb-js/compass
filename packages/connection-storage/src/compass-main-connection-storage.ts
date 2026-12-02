@@ -387,7 +387,7 @@ class CompassMainConnectionStorage implements ConnectionStorage {
       }
     } catch (err) {
       log.error(
-        mongoLogId(1_001_000_461),
+        mongoLogId(1_001_000_464),
         'Connection Import',
         'Failed to save imported folders',
         { message: (err as Error).message }
