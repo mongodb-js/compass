@@ -907,6 +907,50 @@ describe('Multiple Connections Sidebar Component', function () {
             [savedFavoriteConnection.id]: 'personal',
           });
         });
+
+        it('filters connections by name', function () {
+          userEvent.type(screen.getByLabelText('Search connections'), '27020');
+          expect(
+            screen.queryByTestId(
+              `select-list-item-${savedFavoriteConnection.id}`
+            )
+          ).to.not.exist;
+          expect(
+            screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
+          ).to.exist;
+
+          userEvent.type(screen.getByLabelText('Search connections'), 'nope');
+          expect(screen.getByTestId('no-search-results')).to.have.text(
+            'No results found'
+          );
+        });
+
+        it('keeps selections hidden by the search', async function () {
+          userEvent.click(
+            screen.getByTestId(`select-${savedFavoriteConnection.id}`),
+            undefined,
+            { skipPointerEventsCheck: true }
+          );
+          userEvent.type(screen.getByLabelText('Search connections'), '27020');
+          userEvent.click(
+            screen.getByTestId(`select-${savedRecentConnection.id}`),
+            undefined,
+            { skipPointerEventsCheck: true }
+          );
+          userEvent.click(screen.getByText('Add connections'));
+
+          await waitFor(() => {
+            expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+              'open'
+            );
+          });
+          const { folders, assignments } = await folderStorage.load();
+          const workId = folders.find(({ name }) => name === 'Work')?.id;
+          expect(assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: workId,
+            [savedRecentConnection.id]: workId,
+          });
+        });
       });
     });
   });

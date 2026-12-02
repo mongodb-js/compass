@@ -2,16 +2,19 @@ import React, { useCallback, useState } from 'react';
 import {
   Body,
   Button,
+  Description,
   Icon,
   FolderIcon,
   Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
+  SearchInput,
   SelectList,
   SpinLoader,
   TextInput,
   css,
+  cx,
   palette,
   spacing,
 } from '@mongodb-js/compass-components';
@@ -24,6 +27,17 @@ const textInputStyles = css({
 const connectionListStyles = css({
   height: 200,
   overflow: 'auto',
+});
+
+const searchInputStyles = css({
+  marginTop: spacing[200],
+  marginBottom: spacing[200],
+});
+
+// Matches the sidebar's empty search results.
+const noSearchResultsStyles = css({
+  padding: spacing[400],
+  textAlign: 'center',
 });
 
 const subtitleStyles = css({
@@ -92,6 +106,7 @@ export function FolderModal({
   const [isDirty, setIsDirty] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Re-seed on open so a cancelled edit doesn't leak into the next one; this is
   // done during render rather than in an effect, as React documents:
@@ -103,6 +118,7 @@ export function FolderModal({
       setName(initialName);
       setIsDirty(false);
       setSelectedIds([]);
+      setSearchTerm('');
     }
   }
 
@@ -123,6 +139,11 @@ export function FolderModal({
   }, [error, isSubmitting, name, onSubmit]);
 
   const showError = isDirty && !!error;
+
+  const filteredConnections = connectionsStep?.connections.filter(
+    (connection) =>
+      connection.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const step = connectionsStep
     ? {
@@ -181,43 +202,69 @@ export function FolderModal({
             step.onNextClick();
           }}
         >
-          {connectionsStep ? (
+          {connectionsStep && filteredConnections ? (
             connectionsStep.connections.length === 0 ? (
               <Body>There are no connections to add.</Body>
             ) : (
-              <SelectList
-                className={connectionListStyles}
-                items={connectionsStep.connections.map((connection) => ({
-                  id: connection.id,
-                  name: connection.name,
-                  selected: selectedIds.includes(connection.id),
-                  label: (
-                    <>
-                      <span className={connectionNameStyles}>
-                        {connection.name}
-                      </span>
-                      {connection.folderName && (
-                        <span className={connectionFolderStyles}>
-                          In {connection.folderName}
-                        </span>
-                      )}
-                    </>
-                  ),
-                  icon: (
-                    <Icon
-                      glyph={
-                        connection.isFavorite ? 'Favorite' : 'OutlineFavorite'
-                      }
-                    />
-                  ),
-                }))}
-                label={SelectListLabel}
-                onChange={(items) =>
-                  setSelectedIds(
-                    items.filter((item) => item.selected).map(({ id }) => id)
-                  )
-                }
-              />
+              <>
+                <SearchInput
+                  className={searchInputStyles}
+                  aria-label="Search connections"
+                  placeholder="Search connections"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                />
+                {filteredConnections.length === 0 ? (
+                  <Description
+                    className={cx(connectionListStyles, noSearchResultsStyles)}
+                    data-testid="no-search-results"
+                  >
+                    No results found
+                  </Description>
+                ) : (
+                  <SelectList
+                    className={connectionListStyles}
+                    items={filteredConnections.map((connection) => ({
+                      id: connection.id,
+                      name: connection.name,
+                      selected: selectedIds.includes(connection.id),
+                      label: (
+                        <>
+                          <span className={connectionNameStyles}>
+                            {connection.name}
+                          </span>
+                          {connection.folderName && (
+                            <span className={connectionFolderStyles}>
+                              In {connection.folderName}
+                            </span>
+                          )}
+                        </>
+                      ),
+                      icon: (
+                        <Icon
+                          glyph={
+                            connection.isFavorite
+                              ? 'Favorite'
+                              : 'OutlineFavorite'
+                          }
+                        />
+                      ),
+                    }))}
+                    label={SelectListLabel}
+                    onChange={(items) =>
+                      // Keep selections hidden by the search.
+                      setSelectedIds([
+                        ...selectedIds.filter(
+                          (id) => !items.some((item) => item.id === id)
+                        ),
+                        ...items
+                          .filter((item) => item.selected)
+                          .map(({ id }) => id),
+                      ])
+                    }
+                  />
+                )}
+              </>
             )
           ) : (
             <TextInput
