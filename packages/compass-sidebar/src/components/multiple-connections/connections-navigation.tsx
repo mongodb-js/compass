@@ -428,6 +428,9 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
         id: connectionInfo.id,
         name,
         isFavorite: connectionInfo.savedConnectionType === 'favorite',
+        folderName: sidebarFolders.find(
+          (folder) => folder.id === sidebarFolderAssignments[connectionInfo.id]
+        )?.name,
       })),
       onSubmit: (connectionIds: string[]) => {
         onCloseFolderModal();
@@ -437,6 +440,8 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   }, [
     folderModalTarget,
     connections,
+    sidebarFolders,
+    sidebarFolderAssignments,
     onCloseFolderModal,
     onMoveConnectionsToFolder,
   ]);
