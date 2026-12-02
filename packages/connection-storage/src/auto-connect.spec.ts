@@ -28,13 +28,11 @@ const createGetAutoConnectInfoFnWithConnections = async (
   );
   try {
     await fs.mkdir(path.join(tmpDir, 'Connections'));
-    connectionStorage = initCompassMainConnectionStorage(
-      tmpDir,
-      {
-        createHandle: sinon.stub(),
-      },
-      true
-    );
+    connectionStorage = initCompassMainConnectionStorage({
+      basePath: tmpDir,
+      __TEST_IPC_MAIN: { createHandle: sinon.stub() },
+      __TEST_IGNORE_SINGLETON: true,
+    });
     await Promise.all(
       connections.map((connectionInfo) =>
         connectionStorage.save({ connectionInfo })

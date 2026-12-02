@@ -77,7 +77,11 @@ describe('ConnectionStorage', function () {
       path.join(os.tmpdir(), 'connection-storage-tests')
     );
 
-    connectionStorage = initCompassMainConnectionStorage(tmpDir, ipcMain, true);
+    connectionStorage = initCompassMainConnectionStorage({
+      basePath: tmpDir,
+      __TEST_IPC_MAIN: ipcMain,
+      __TEST_IGNORE_SINGLETON: true,
+    });
   });
 
   afterEach(async function () {
@@ -670,25 +674,25 @@ describe('ConnectionStorage', function () {
 
     it('exports and imports folders', async function () {
       const workFolder = { id: new UUID().toString(), name: 'Work' };
-      const exportingStorage = initCompassMainConnectionStorage(
-        tmpDir,
-        ipcMain,
-        true,
-        () =>
+      const exportingStorage = initCompassMainConnectionStorage({
+        basePath: tmpDir,
+        __TEST_IPC_MAIN: ipcMain,
+        __TEST_IGNORE_SINGLETON: true,
+        getFolderStorage: () =>
           new InMemoryFolderStorage({
             folders: [workFolder],
             assignments: { [CONNECTIONS[0].id]: workFolder.id },
-          })
-      );
+          }),
+      });
       const exported = await exportingStorage.exportConnections();
 
       const importingFolders = new InMemoryFolderStorage();
-      const importingStorage = initCompassMainConnectionStorage(
-        tmpDir,
-        ipcMain,
-        true,
-        () => importingFolders
-      );
+      const importingStorage = initCompassMainConnectionStorage({
+        basePath: tmpDir,
+        __TEST_IPC_MAIN: ipcMain,
+        __TEST_IGNORE_SINGLETON: true,
+        getFolderStorage: () => importingFolders,
+      });
       await importingStorage.importConnections({ content: exported });
 
       const { folders, assignments } = await importingFolders.load();
@@ -708,12 +712,12 @@ describe('ConnectionStorage', function () {
         folders: [homeFolder],
         assignments: { [CONNECTIONS[0].id]: homeFolder.id },
       });
-      const importingStorage = initCompassMainConnectionStorage(
-        tmpDir,
-        ipcMain,
-        true,
-        () => importingFolders
-      );
+      const importingStorage = initCompassMainConnectionStorage({
+        basePath: tmpDir,
+        __TEST_IPC_MAIN: ipcMain,
+        __TEST_IGNORE_SINGLETON: true,
+        getFolderStorage: () => importingFolders,
+      });
 
       await importingStorage.importConnections({ content: exported });
 
@@ -728,12 +732,12 @@ describe('ConnectionStorage', function () {
       );
       const folderStorage = new InMemoryFolderStorage();
       Sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
-      const importingStorage = initCompassMainConnectionStorage(
-        tmpDir,
-        ipcMain,
-        true,
-        () => folderStorage
-      );
+      const importingStorage = initCompassMainConnectionStorage({
+        basePath: tmpDir,
+        __TEST_IPC_MAIN: ipcMain,
+        __TEST_IGNORE_SINGLETON: true,
+        getFolderStorage: () => folderStorage,
+      });
 
       const error = await importingStorage
         .importConnections({ content: exported })
@@ -752,12 +756,12 @@ describe('ConnectionStorage', function () {
       await Promise.all(
         CONNECTIONS.map(({ id }) => connectionStorage.delete({ id }))
       );
-      const importingStorage = initCompassMainConnectionStorage(
-        tmpDir,
-        ipcMain,
-        true,
-        () => new InMemoryFolderStorage()
-      );
+      const importingStorage = initCompassMainConnectionStorage({
+        basePath: tmpDir,
+        __TEST_IPC_MAIN: ipcMain,
+        __TEST_IGNORE_SINGLETON: true,
+        getFolderStorage: () => new InMemoryFolderStorage(),
+      });
 
       const error = await importingStorage
         .importConnections({

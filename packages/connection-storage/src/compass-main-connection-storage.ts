@@ -509,12 +509,17 @@ export type { CompassMainConnectionStorage };
 
 let mainConnectionStorage: CompassMainConnectionStorage | null = null;
 
-export const initCompassMainConnectionStorage = (
-  basePath?: string,
-  __TEST_IPC_MAIN?: ConnectionStorageIPCMain,
-  __TEST_IGNORE_SINGLETON?: boolean,
-  getFolderStorage?: () => FolderStorage | undefined
-): CompassMainConnectionStorage => {
+export const initCompassMainConnectionStorage = ({
+  basePath,
+  getFolderStorage,
+  __TEST_IPC_MAIN,
+  __TEST_IGNORE_SINGLETON,
+}: {
+  basePath?: string;
+  getFolderStorage?: () => FolderStorage | undefined;
+  __TEST_IPC_MAIN?: ConnectionStorageIPCMain;
+  __TEST_IGNORE_SINGLETON?: boolean;
+} = {}): CompassMainConnectionStorage => {
   let ipcMainToBeUsed: ConnectionStorageIPCMain | undefined = ipcMain;
   if (process.env.NODE_ENV === 'test' && __TEST_IPC_MAIN) {
     ipcMainToBeUsed = __TEST_IPC_MAIN;
