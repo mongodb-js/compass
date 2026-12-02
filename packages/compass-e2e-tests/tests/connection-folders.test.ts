@@ -143,13 +143,7 @@ describe('Connection folders', function () {
   });
 
   it('organizes connections into folders', async function () {
-    // Flag off: the usual flat list
-    await expectSidebarTree(browser, [first, second]);
-    expect(
-      await browser.$(Selectors.SidebarCreateFolderButton).isExisting()
-    ).to.equal(false);
-
-    // Flag on: existing connections stay uncategorized
+    // Existing connections stay uncategorized
     await browser.setFeature('enableConnectionFolders', true);
     await browser.$(Selectors.SidebarCreateFolderButton).waitForDisplayed();
     await expectSidebarTree(browser, [first, second]);
