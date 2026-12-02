@@ -1,13 +1,17 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { LgChatMessage, css } from '@mongodb-js/compass-components';
-import type { ToolUIPart } from 'ai';
 import { isAtlasTool } from '@mongodb-js/compass-generative-ai/provider';
 import type { AssistantMessage } from '../compass-assistant-provider';
-import { partIsToolUI, getToolDisplayName } from '../utils';
+import { getToolDisplayName, getReasoningSteps, partIsToolUI } from '../utils';
+// TODO(COMPASS-11250): ThinkingIndicator used to be lazy loaded while the flag
+// was off, but mocha can't resolve the extensionless dynamic import it needed.
+import { ThinkingIndicator } from './skills-input';
 import { ConfirmationMessage } from './confirmation-message';
 import { ToolCallMessage } from './tool-call-message';
 import { AtlasToolCallMessage } from './atlas-tool-call-message';
 import { FollowUpPrompts, parseFollowUpQuestions } from './follow-up-prompts';
+
+export { ThinkingIndicator };
 
 const { Message } = LgChatMessage;
 
@@ -23,6 +27,7 @@ interface AssistantChatMessageProps {
   message: AssistantMessage;
   isLastMessage: boolean;
   isResponseComplete: boolean;
+  isThinking: boolean;
   enableSearchActivationProgramP2: boolean;
   onFeedback: (options: {
     message: AssistantMessage;
@@ -50,6 +55,7 @@ export const AssistantChatMessage: React.FunctionComponent<AssistantChatMessageP
     message,
     isLastMessage,
     isResponseComplete,
+    isThinking,
     enableSearchActivationProgramP2,
     onFeedback,
     onConfirmation,
@@ -75,7 +81,6 @@ export const AssistantChatMessage: React.FunctionComponent<AssistantChatMessageP
 
     const seenTitles = new Set<string>();
     const sources = [];
-    const toolCalls: ToolUIPart[] = [];
 
     for (const part of parts) {
       // file_citation sources have no url or title, so are not renderable.
@@ -89,11 +94,10 @@ export const AssistantChatMessage: React.FunctionComponent<AssistantChatMessageP
           });
         }
       }
-
-      if (partIsToolUI(part)) {
-        toolCalls.push(part);
-      }
     }
+
+    const reasoningSteps = getReasoningSteps(message);
+    const toolCalls = parts.filter(partIsToolUI);
 
     const rawDisplayText =
       metadata?.displayText ||
@@ -121,6 +125,11 @@ export const AssistantChatMessage: React.FunctionComponent<AssistantChatMessageP
 
     return (
       <>
+        {reasoningSteps.length > 0 && (
+          <Suspense fallback={null}>
+            <ThinkingIndicator steps={reasoningSteps} isThinking={isThinking} />
+          </Suspense>
+        )}
         {toolCalls.map((toolCall, index) => {
           const toolCallId = toolCall.toolCallId || `${id}-${toolCall.type}`;
 

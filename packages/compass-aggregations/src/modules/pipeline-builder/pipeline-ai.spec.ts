@@ -79,6 +79,7 @@ describe('AIPipelineReducer', function () {
 
         const args = fetchJsonStub.getCall(0).firstArg;
         expect(args).to.have.property('userInput', 'testing prompt');
+        expect(args).to.have.property('connectionId', 'TEST');
         expect(args).to.have.property('collectionName', 'collection');
         expect(args).to.have.property('databaseName', 'database');
         // Sample documents are currently disabled.

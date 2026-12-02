@@ -309,6 +309,7 @@ export const runAIPipelineGeneration = (
       jsonResponse = await atlasAiService.getAggregationFromUserInput({
         signal: abortController.signal,
         userInput,
+        connectionId: connectionInfo.id,
         collectionName,
         databaseName,
         schema,

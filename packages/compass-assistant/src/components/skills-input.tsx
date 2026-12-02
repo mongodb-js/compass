@@ -57,10 +57,17 @@ const rowTextStyles = css({
   whiteSpace: 'nowrap',
 });
 
+// Overriding default style while component doesn't support Header or Menu Sections.
+const sectionItemStyles = css({
+  '&&&': {
+    opacity: 1,
+  },
+});
+
 const sectionTitleStyles = css({
-  '&&': {
-    fontWeight: 600,
-    color: 'var(--via-color-text-secondary)',
+  '&&&': {
+    font: 'var(--via-typography-heading6)',
+    color: 'var(--via-color-text-primary)',
   },
 });
 
@@ -133,14 +140,21 @@ export const SkillsInput: React.FunctionComponent<SkillsInputProps> = ({
             id={command.id}
             textValue={command.label}
             isDisabled
+            className={title ? sectionItemStyles : undefined}
           >
-            <Text
-              ref={command.id === SKILLS_SECTION_ID ? menuRef : undefined}
-              className={title ? sectionTitleStyles : rowTextStyles}
-              style={rowStyle}
-            >
-              {title ?? getPlaceholderText(command.id, isLoading)}
-            </Text>
+            {title ? (
+              <Text
+                ref={command.id === SKILLS_SECTION_ID ? menuRef : undefined}
+                className={`${sectionTitleStyles} ${rowTextStyles}`}
+                style={rowStyle}
+              >
+                {title}
+              </Text>
+            ) : (
+              <Text className={rowTextStyles} style={rowStyle}>
+                {getPlaceholderText(command.id, isLoading)}
+              </Text>
+            )}
           </ComposerCommandItem>
         );
       }
@@ -195,7 +209,7 @@ export const SkillsInput: React.FunctionComponent<SkillsInputProps> = ({
             <InputBar
               className={inputBarStyles}
               aria-label="Ask a question"
-              placeholder="Ask a question"
+              placeholder="Use / to use a skill or a specific tool"
             />
             {actionSlot}
             <ComposerCommandMenu
@@ -213,11 +227,28 @@ export const SkillsInput: React.FunctionComponent<SkillsInputProps> = ({
   );
 };
 
-export const ThinkingIndicator: React.FunctionComponent = () => {
+export const ThinkingIndicator: React.FunctionComponent<{
+  steps?: string[];
+  isThinking?: boolean;
+}> = ({ steps = [], isThinking = true }) => {
   const darkMode = useDarkMode();
+  // While thinking, the latest step is the block's label, so listing it again
+  // would show it twice.
+  const listedSteps = isThinking ? steps.slice(0, -1) : steps;
   return (
     <ViaProvider colorScheme={darkMode ? 'dark' : 'light'}>
-      <ThinkingBlock status="in_progress" />
+      <ThinkingBlock
+        status={isThinking ? 'in_progress' : 'completed'}
+        items={isThinking ? steps[steps.length - 1] : undefined}
+      >
+        {listedSteps.length > 0 && (
+          <ul>
+            {listedSteps.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ul>
+        )}
+      </ThinkingBlock>
     </ViaProvider>
   );
 };

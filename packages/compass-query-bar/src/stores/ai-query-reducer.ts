@@ -237,6 +237,7 @@ export const runAIQuery = (
       jsonResponse = await atlasAiService.getQueryFromUserInput({
         signal: abortController.signal,
         userInput,
+        connectionId: connectionInfo.id,
         collectionName,
         databaseName,
         schema,

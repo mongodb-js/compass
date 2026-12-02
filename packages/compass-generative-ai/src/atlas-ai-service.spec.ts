@@ -6,7 +6,11 @@ import { createNoopLogger } from '@mongodb-js/compass-logging/provider';
 import { ObjectId } from 'mongodb';
 import type { AtlasService } from '@mongodb-js/atlas-service/provider';
 import { AtlasAiServiceApiResponseParseError } from './atlas-ai-errors';
-import { AtlasAiService, type GenerativeAiInput } from './atlas-ai-service';
+import {
+  AtlasAiService,
+  THREAD_INACTIVITY_TIMEOUT_MS,
+  type GenerativeAiInput,
+} from './atlas-ai-service';
 
 const ATLAS_USER = {
   firstName: 'John',
@@ -865,6 +869,7 @@ describe('AtlasAiService', function () {
           const input: GenerativeAiInput = {
             userInput: 'test',
             signal: new AbortController().signal,
+            connectionId: 'connection-1',
             collectionName: 'jam',
             databaseName: 'peanut',
             schema: { _id: { types: [{ bsonType: 'ObjectId' }] } },
@@ -887,6 +892,8 @@ describe('AtlasAiService', function () {
           expect(requestHeaders['x-assistant-entrypoint']).to.equal(
             'natural-language-to-mql'
           );
+          expect(requestHeaders['x-client-thread-id']).to.be.a('string').that.is
+            .not.empty;
           const requestBody = JSON.parse(args[1].body as string);
           const { analytics_id, ...restOfMetadata } = requestBody.metadata;
           expect(restOfMetadata).to.deep.equal({
@@ -912,6 +919,106 @@ describe('AtlasAiService', function () {
           expect(res).to.deep.eq(successResponse.response);
         });
 
+        describe('thread id', function () {
+          const input: GenerativeAiInput = {
+            userInput: 'test',
+            connectionId: 'connection-1',
+            collectionName: 'jam',
+            databaseName: 'peanut',
+            requestId: 'abc',
+            signal: new AbortController().signal,
+            enableStorage: true,
+          };
+
+          let clock: Sinon.SinonFakeTimers;
+          let fetchStub: Sinon.SinonStub;
+
+          beforeEach(function () {
+            clock = sandbox.useFakeTimers({ toFake: ['Date'] });
+            fetchStub = sandbox.stub().callsFake(() => {
+              return Promise.resolve(
+                streamableFetchMock(successResponse.request)
+              );
+            });
+            global.fetch = fetchStub;
+          });
+
+          async function sendAndGetThreadId(
+            override: Partial<GenerativeAiInput> = {}
+          ) {
+            fetchStub.resetHistory();
+            await atlasAiService[functionName]({ ...input, ...override });
+            return fetchStub.firstCall.args[1].headers['x-client-thread-id'];
+          }
+
+          it('continues the thread for the same collection', async function () {
+            const first = await sendAndGetThreadId();
+            const second = await sendAndGetThreadId();
+            expect(second).to.equal(first);
+          });
+
+          it('uses a different thread for another collection or connection', async function () {
+            const first = await sendAndGetThreadId();
+            const otherCollection = await sendAndGetThreadId({
+              collectionName: 'other',
+            });
+            const otherConnection = await sendAndGetThreadId({
+              connectionId: 'connection-2',
+            });
+            expect(otherCollection).to.not.equal(first);
+            expect(otherConnection).to.not.equal(first);
+            expect(otherConnection).to.not.equal(otherCollection);
+          });
+
+          it('keeps the thread while prompts are sent within the inactivity timeout', async function () {
+            const first = await sendAndGetThreadId();
+            clock.tick(THREAD_INACTIVITY_TIMEOUT_MS - 1);
+            expect(await sendAndGetThreadId()).to.equal(first);
+            // The timeout is measured from the last prompt, not the first.
+            clock.tick(THREAD_INACTIVITY_TIMEOUT_MS - 1);
+            expect(await sendAndGetThreadId()).to.equal(first);
+          });
+
+          // Expired threads are not observable through the request headers (an
+          // expired thread is replaced when used again), so these look at the
+          // size of the cache to make sure it doesn't grow with unused collections.
+          const getCachedThreadCount = () => atlasAiService['nlqThreads'].size;
+
+          it('drops expired threads of collections that are not used again', async function () {
+            await sendAndGetThreadId({ collectionName: 'a' });
+            await sendAndGetThreadId({ collectionName: 'b' });
+            expect(getCachedThreadCount()).to.equal(2);
+
+            clock.tick(THREAD_INACTIVITY_TIMEOUT_MS + 1);
+            await sendAndGetThreadId({ collectionName: 'c' });
+
+            expect(getCachedThreadCount()).to.equal(1);
+          });
+
+          it('keeps threads that are still active when dropping expired ones', async function () {
+            const timeout = THREAD_INACTIVITY_TIMEOUT_MS;
+            const threadA = await sendAndGetThreadId({ collectionName: 'a' });
+            clock.tick(timeout / 3);
+            await sendAndGetThreadId({ collectionName: 'b' });
+            clock.tick(timeout / 3);
+            await sendAndGetThreadId({ collectionName: 'a' });
+            // 'b' has expired by now, 'a' was used again and hasn't
+            clock.tick((timeout * 5) / 6);
+            await sendAndGetThreadId({ collectionName: 'c' });
+
+            expect(getCachedThreadCount()).to.equal(2);
+            expect(await sendAndGetThreadId({ collectionName: 'a' })).to.equal(
+              threadA
+            );
+          });
+
+          it('starts a new thread after the inactivity timeout', async function () {
+            const first = await sendAndGetThreadId();
+            clock.tick(THREAD_INACTIVITY_TIMEOUT_MS + 1);
+            expect(await sendAndGetThreadId()).to.not.equal(first);
+          });
+        });
+
         it('should throw an error when the stream contains an error chunk', async function () {
           const fetchStub = sandbox
             .stub()
@@ -921,6 +1028,7 @@ describe('AtlasAiService', function () {
           try {
             await atlasAiService[functionName]({
               userInput: 'test',
+              connectionId: 'connection-1',
               collectionName: 'test',
               databaseName: 'peanut',
               requestId: 'abc',
