@@ -703,6 +703,44 @@ describe('ConnectionStorage', function () {
       });
     });
 
+    it('merges an imported connection into an existing folder with the same name', async function () {
+      const exportedFolder = { id: new UUID().toString(), name: 'Work' };
+      const exportingStorage = initCompassMainConnectionStorage({
+        basePath: tmpDir,
+        __TEST_IPC_MAIN: ipcMain,
+        __TEST_IGNORE_SINGLETON: true,
+        getFolderStorage: () =>
+          new InMemoryFolderStorage({
+            folders: [exportedFolder],
+            assignments: { [CONNECTIONS[1].id]: exportedFolder.id },
+          }),
+      });
+      const exported = await exportingStorage.exportConnections();
+
+      const workFolder = { id: new UUID().toString(), name: 'Work' };
+      const importingFolders = new InMemoryFolderStorage({
+        folders: [workFolder],
+        assignments: { [CONNECTIONS[0].id]: workFolder.id },
+      });
+      const importingStorage = initCompassMainConnectionStorage({
+        basePath: tmpDir,
+        __TEST_IPC_MAIN: ipcMain,
+        __TEST_IGNORE_SINGLETON: true,
+        getFolderStorage: () => importingFolders,
+      });
+      await importingStorage.importConnections({
+        content: exported,
+        options: { filterConnectionIds: [CONNECTIONS[1].id] },
+      });
+
+      const { folders, assignments } = await importingFolders.load();
+      expect(folders).to.deep.equal([workFolder]);
+      expect({ ...assignments }).to.deep.equal({
+        [CONNECTIONS[0].id]: workFolder.id,
+        [CONNECTIONS[1].id]: workFolder.id,
+      });
+    });
+
     it('overrides the folder assignment of an imported connection', async function () {
       // The file leaves every connection uncategorized.
       const exported = await connectionStorage.exportConnections();
