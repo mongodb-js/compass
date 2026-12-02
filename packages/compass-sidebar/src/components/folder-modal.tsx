@@ -189,7 +189,7 @@ export function FolderModal({
       open={open}
       data-testid="folder-modal"
       setOpen={(isOpen) => {
-        if (!isOpen) {
+        if (!isOpen && !isSubmitting) {
           onClose();
         }
       }}
@@ -285,7 +285,11 @@ export function FolderModal({
       <ModalFooter className={footerStyles}>
         <Body className={footerTextStyles}>{step.footerText}</Body>
         <div className={footerActionsStyles}>
-          <Button onClick={onClose} key={`${step.key}-previous`}>
+          <Button
+            onClick={onClose}
+            disabled={isSubmitting}
+            key={`${step.key}-previous`}
+          >
             {step.previousLabel}
           </Button>
           <Button
