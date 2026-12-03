@@ -24,6 +24,22 @@ import { FIXTURES_PATH } from '../helpers/test-runner-paths.ts';
 
 const { expect } = chai;
 
+// The error log lives in the origin private file system until the user saves
+// it with "view log". Read it from there instead of driving the save picker.
+async function readLatestImportErrorLog(browser: CompassBrowser) {
+  return await browser.execute(async () => {
+    const directory = await navigator.storage.getDirectory();
+    const logs: File[] = [];
+    for await (const handle of directory.values()) {
+      if (handle.kind === 'file' && handle.name.startsWith('import-errors-')) {
+        logs.push(await handle.getFile());
+      }
+    }
+    logs.sort((a, b) => b.lastModified - a.lastModified);
+    return logs.length > 0 ? await logs[0].text() : '';
+  });
+}
+
 async function importJSONFile(browser: CompassBrowser, jsonPath: string) {
   // open the import modal
   await browser.clickVisible(Selectors.AddDataButton);
@@ -644,8 +660,14 @@ describe('Collection import', function () {
 
       await browser.waitUntil(async () => {
         const text = await toastElement.getText();
-        return text.includes('Document failed validation');
+        return (
+          text.includes('Document failed validation') &&
+          text.includes('VIEW LOG')
+        );
       });
+
+      const logFileContent = await readLatestImportErrorLog(browser);
+      expect(logFileContent).to.include('schemaRulesNotSatisfied');
 
       // Close the toast
       await browser
@@ -1263,14 +1285,22 @@ describe('Collection import', function () {
       .$(Selectors.closeToastButton(Selectors.ImportToast))
       .waitForDisplayed();
 
-    // Displays first two errors in the toast.
+    // Displays first two errors in the toast and view log.
     // (It tries to display two, but it also limits the text)
     const toastText = await toastElement.getText();
     expect(toastText).to.include('Import completed 0/3 with errors:');
     expect(
       (toastText.match(/E11000 duplicate key error collection/g) || []).length
     ).to.equal(2);
-    expect(toastText).to.include('More errors occurred.');
+    expect(toastText).to.include(
+      'More errors occurred, open the error log to view.'
+    );
+    expect(toastText).to.include('VIEW LOG');
+
+    const logFileContent = await readLatestImportErrorLog(browser);
+    expect(
+      logFileContent.match(/E11000 duplicate key error collection/g)
+    ).to.have.lengthOf(3);
 
     // Close toast.
     await browser.clickVisible(
