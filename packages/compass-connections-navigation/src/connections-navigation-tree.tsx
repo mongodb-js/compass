@@ -501,7 +501,7 @@ const ConnectionsNavigationTree: React.FunctionComponent<
                 getItemActions={getItemActionsAndConfig}
                 getItemKey={(item) => item.id}
                 getContextMenuGroups={getContextMenuGroups}
-                footer={uncategorizedDropArea}
+                footer={isDragEnabled ? uncategorizedDropArea : undefined}
                 renderItem={({
                   item,
                   isActive,
