@@ -66,6 +66,11 @@ const ConnectionsNavigationContainerStyles = css({
   // a fixed height assumption that breaks whenever a sibling row's height changes.
   minHeight: 0,
 });
+
+const dragOverlayStyles = css({
+  cursor: 'grabbing',
+});
+
 export interface ConnectionsNavigationTreeProps {
   connections: Connection[];
   folders?: Folder[];
@@ -525,7 +530,7 @@ const ConnectionsNavigationTree: React.FunctionComponent<
           </AutoSizer>
         </FolderDndContext.Provider>
         {/* No drop animation: the source row may be gone after the move. */}
-        <DragOverlay dropAnimation={null}>
+        <DragOverlay dropAnimation={null} className={dragOverlayStyles}>
           {draggedItem && draggedItem.type !== 'placeholder' && (
             <DragPreview name={draggedItem.name} />
           )}
