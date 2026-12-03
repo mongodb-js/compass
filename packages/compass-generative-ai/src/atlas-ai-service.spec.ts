@@ -995,19 +995,21 @@ describe('AtlasAiService', function () {
             expect(getCachedThreadCount()).to.equal(1);
           });
 
-          it('drops expired threads even when an older one was used again since', async function () {
+          it('keeps threads that are still active when dropping expired ones', async function () {
             const timeout = THREAD_INACTIVITY_TIMEOUT_MS;
-            await sendAndGetThreadId({ collectionName: 'a' });
+            const threadA = await sendAndGetThreadId({ collectionName: 'a' });
             clock.tick(timeout / 3);
             await sendAndGetThreadId({ collectionName: 'b' });
             clock.tick(timeout / 3);
-            // 'a' is now the most recently active, even though it was added first
             await sendAndGetThreadId({ collectionName: 'a' });
-            // 'b' has expired by now, 'a' hasn't
+            // 'b' has expired by now, 'a' was used again and hasn't
             clock.tick((timeout * 5) / 6);
             await sendAndGetThreadId({ collectionName: 'c' });
 
             expect(getCachedThreadCount()).to.equal(2);
+            expect(await sendAndGetThreadId({ collectionName: 'a' })).to.equal(
+              threadA
+            );
           });
 
           it('starts a new thread after the inactivity timeout', async function () {
