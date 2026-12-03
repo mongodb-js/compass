@@ -439,7 +439,7 @@ This document was automatically generated on Thu Dec 03 2026.
 | **[mkdirp-classic](#e79cc875152b50c2eb57a97163d99f0155bf4e4af7ba4a7e01c12a17a4a3305c)**                                     | 0.5.3        | MIT                                 |
 | **[modify-filename](#7153be07939379ccf0072006c519fba2bdf5ab79ca8bb59bc5273f87a7bacbf6)**                                    | 1.1.0        | MIT                                 |
 | **[mongodb-client-encryption](#d51bc496aad712aff10716acb139c248545f100815af800ea4cfa8d2e9d73db3)**                          | 7.2.1        | Apache-2.0                          |
-| **[mongodb-cloud-info](#566b3c8c8754ba0094981e8aa01f9bf41d6736d797c7b7b8ead9a8871bc5486d)**                                 | 2.3.22       | Apache-2.0                          |
+| **[mongodb-cloud-info](#e07539a6fcd451c39f7934e7f2b8d013aa6f67f25fa692a73795adde37e6d9d3)**                                 | 2.3.24       | Apache-2.0                          |
 | **[mongodb-connection-string-url](#e68e0b7b36fd8406815720371a126602916bbf12ffad08c0a60c0289f3cbed7a)**                      | 7.0.3        | Apache-2.0                          |
 | **[mongodb-log-writer](#b78847d07c7dd1ce2789bf7c4265339a01a842565a53acd95f992815960e4234)**                                 | 3.0.6        | Apache-2.0                          |
 | **[mongodb-redact](#7a64fca86edf562f6a1448a1e8435611a12a370751fbc851b2515266424880cd)**                                     | 1.4.6        | Apache-2.0                          |
@@ -30136,9 +30136,9 @@ License files:
          See the License for the specific language governing permissions and
          limitations under the License.
 
-<a id="566b3c8c8754ba0094981e8aa01f9bf41d6736d797c7b7b8ead9a8871bc5486d"></a>
+<a id="e07539a6fcd451c39f7934e7f2b8d013aa6f67f25fa692a73795adde37e6d9d3"></a>
 
-### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.22)
+### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.24)
 
 License tags: Apache-2.0
 
