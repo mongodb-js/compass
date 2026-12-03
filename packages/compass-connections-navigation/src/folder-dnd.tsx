@@ -32,6 +32,10 @@ const dropTargetStyles = css({
   },
 });
 
+const draggableRowStyles = css({
+  cursor: 'pointer',
+});
+
 const draggingRowStyles = css({
   opacity: 0.4,
 });
@@ -45,13 +49,14 @@ export function FolderDndRow({
 }) {
   const { isDragEnabled, targetFolderId, dropFolderIds } =
     useContext(FolderDndContext);
+  const isDraggable = isDragEnabled && isDraggableItem(item);
   const {
     listeners,
     setNodeRef: setDragNodeRef,
     isDragging,
   } = useDraggable({
     id: item.id,
-    disabled: !isDragEnabled || !isDraggableItem(item),
+    disabled: !isDraggable,
   });
   const { setNodeRef: setDropNodeRef } = useDroppable({
     id: item.id,
@@ -66,6 +71,7 @@ export function FolderDndRow({
       }}
       className={cx(
         rowStyles,
+        isDraggable && draggableRowStyles,
         isDragging && draggingRowStyles,
         targetFolderId !== undefined &&
           dropFolderIds[item.id] === targetFolderId &&
