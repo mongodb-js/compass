@@ -58,6 +58,7 @@ import {
   UNCATEGORIZED_DROP_AREA_ID,
   UncategorizedDropArea,
 } from './folder-dnd';
+import type { DropTarget } from './folder-dnd';
 
 const ConnectionsNavigationContainerStyles = css({
   display: 'flex',
@@ -81,7 +82,7 @@ export interface ConnectionsNavigationTreeProps {
   expanded: Record<string, false | Record<string, boolean>>;
   onItemExpand(item: SidebarActionableItem, isExpanded: boolean): void;
   onItemAction: OnItemAction;
-  onMoveConnectionToFolder?: (
+  onMoveConnectionToFolder: (
     connectionId: string,
     folderId: string | null
   ) => void;
@@ -137,64 +138,64 @@ const ConnectionsNavigationTree: React.FunctionComponent<
   ]);
 
   const dropFolderIds = useMemo(() => getDropFolderIds(treeData), [treeData]);
-  const isDragEnabled = !!isFoldersEnabled && !!onMoveConnectionToFolder;
+  const isDragEnabled = !!isFoldersEnabled;
   const sensors = useSensors(
     useSensor(MouseSensor, {
       // Leaves clicks, expanding and the context menu to the tree.
       activationConstraint: { distance: 8 },
     })
   );
-  const [draggedItem, setDraggedItem] = useState<SidebarTreeItem | null>(null);
-  const [targetFolderId, setTargetFolderId] = useState<
-    string | null | undefined
-  >();
+  const [draggedName, setDraggedName] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
 
-  const getTargetFolderId = useCallback(
-    ({ active, over }: DragOverEvent) => {
+  const getDropTarget = useCallback(
+    ({ active, over }: DragOverEvent): DropTarget | null => {
       if (!over) {
-        return undefined;
+        return null;
       }
       const folderId =
         over.id === UNCATEGORIZED_DROP_AREA_ID ? null : dropFolderIds[over.id];
-      return folderId === dropFolderIds[active.id] ? undefined : folderId;
+      return folderId === undefined || folderId === dropFolderIds[active.id]
+        ? null
+        : { folderId };
     },
     [dropFolderIds]
   );
 
   const onDragStart = useCallback(
     ({ active }: DragStartEvent) => {
-      setDraggedItem(treeData.find((item) => item.id === active.id) ?? null);
+      const item = treeData.find(({ id }) => id === active.id);
+      setDraggedName(item?.type === 'connection' ? item.name : null);
     },
     [treeData]
   );
 
   const onDragOver = useCallback(
-    (event: DragOverEvent) => setTargetFolderId(getTargetFolderId(event)),
-    [getTargetFolderId]
-  );
-
-  const onDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      setDraggedItem(null);
-      setTargetFolderId(undefined);
-      const folderId = getTargetFolderId(event);
-      if (folderId !== undefined) {
-        onMoveConnectionToFolder?.(String(event.active.id), folderId);
-      }
-    },
-    [getTargetFolderId, onMoveConnectionToFolder]
+    (event: DragOverEvent) => setDropTarget(getDropTarget(event)),
+    [getDropTarget]
   );
 
   const onDragCancel = useCallback(() => {
-    setDraggedItem(null);
-    setTargetFolderId(undefined);
+    setDraggedName(null);
+    setDropTarget(null);
   }, []);
+
+  const onDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      onDragCancel();
+      const target = getDropTarget(event);
+      if (target) {
+        onMoveConnectionToFolder(String(event.active.id), target.folderId);
+      }
+    },
+    [onDragCancel, getDropTarget, onMoveConnectionToFolder]
+  );
 
   const uncategorizedDropArea = useMemo(() => <UncategorizedDropArea />, []);
 
   const folderDndContextValue = useMemo(
-    () => ({ isDragEnabled, targetFolderId, dropFolderIds }),
-    [isDragEnabled, targetFolderId, dropFolderIds]
+    () => ({ isDragEnabled, dropTarget, dropFolderIds }),
+    [isDragEnabled, dropTarget, dropFolderIds]
   );
 
   const onDefaultAction: OnDefaultAction<SidebarActionableItem> = useCallback(
@@ -501,7 +502,6 @@ const ConnectionsNavigationTree: React.FunctionComponent<
                 getItemKey={(item) => item.id}
                 getContextMenuGroups={getContextMenuGroups}
                 footer={uncategorizedDropArea}
-                footerMinHeight={ROW_HEIGHT * 2}
                 renderItem={({
                   item,
                   isActive,
@@ -531,9 +531,7 @@ const ConnectionsNavigationTree: React.FunctionComponent<
         </FolderDndContext.Provider>
         {/* No drop animation: the source row may be gone after the move. */}
         <DragOverlay dropAnimation={null} className={dragOverlayStyles}>
-          {draggedItem && draggedItem.type !== 'placeholder' && (
-            <DragPreview name={draggedItem.name} />
-          )}
+          {draggedName && <DragPreview name={draggedName} />}
         </DragOverlay>
       </DndContext>
     </div>
