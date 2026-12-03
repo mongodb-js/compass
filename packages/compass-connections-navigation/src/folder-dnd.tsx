@@ -4,7 +4,7 @@ import { css, cx, palette, spacing } from '@mongodb-js/compass-components';
 import { ROW_HEIGHT } from './constants';
 import type { SidebarTreeItem } from './tree-data';
 
-export const UNCATEGORIZED_DROP_ZONE_ID = 'uncategorized-drop-zone';
+export const UNCATEGORIZED_DROP_AREA_ID = 'uncategorized-drop-area';
 
 export const FolderDndContext = createContext<{
   isDragEnabled: boolean;
@@ -97,40 +97,28 @@ export function DragPreview({ name }: { name: string }) {
   return <div className={dragOverlayStyles}>{name}</div>;
 }
 
-const uncategorizedDropZoneStyles = css({
-  position: 'absolute',
-  left: spacing[200],
-  right: spacing[200],
-  bottom: spacing[200],
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  height: ROW_HEIGHT * 1.5,
-  border: `1px dashed ${palette.gray.base}`,
-  borderRadius: 6,
-  fontSize: '12px',
-  color: 'var(--item-color)',
-  backgroundColor: 'var(--item-bg-color)',
+const uncategorizedDropAreaStyles = css({
+  height: '100%',
 });
 
-const uncategorizedDropZoneActiveStyles = css({
-  color: 'var(--item-color-active)',
+const uncategorizedDropAreaActiveStyles = css({
   backgroundColor: 'var(--item-bg-color-active)',
 });
 
-export function UncategorizedDropZone() {
-  const { targetFolderId } = useContext(FolderDndContext);
-  const { setNodeRef } = useDroppable({ id: UNCATEGORIZED_DROP_ZONE_ID });
+export function UncategorizedDropArea() {
+  const { isDragEnabled, targetFolderId } = useContext(FolderDndContext);
+  const { setNodeRef } = useDroppable({
+    id: UNCATEGORIZED_DROP_AREA_ID,
+    disabled: !isDragEnabled,
+  });
   return (
     <div
       ref={setNodeRef}
       className={cx(
-        uncategorizedDropZoneStyles,
-        targetFolderId === null && uncategorizedDropZoneActiveStyles
+        uncategorizedDropAreaStyles,
+        targetFolderId === null && uncategorizedDropAreaActiveStyles
       )}
-      data-testid="sidebar-uncategorized-drop-zone"
-    >
-      Remove from folder
-    </div>
+      data-testid="sidebar-uncategorized-drop-area"
+    />
   );
 }

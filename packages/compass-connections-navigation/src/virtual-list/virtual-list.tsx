@@ -1,4 +1,11 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   FixedSizeList as List,
   type ListChildComponentProps,
@@ -114,9 +121,49 @@ type VirtualTreeProps<T extends VirtualItem> = {
     this: void,
     item: SidebarTreeItem
   ): ContextMenuItemGroup[];
+  /** Rendered below the last item, filling at least `footerMinHeight`. */
+  footer?: React.ReactNode;
+  footerMinHeight?: number;
 
   __TEST_OVER_SCAN_COUNT?: number;
 };
+
+const FooterContext = createContext<{
+  footer?: React.ReactNode;
+  footerHeight: number;
+}>({ footerHeight: 0 });
+
+// react-window sizes the inner element to fit the items exactly, so this is
+// the only place to add content that scrolls along with them.
+const ListInnerElement = forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(function ListInnerElement({ style, children, ...props }, ref) {
+  const { footer, footerHeight } = useContext(FooterContext);
+  const itemsHeight = Number(style?.height ?? 0);
+  return (
+    <div
+      ref={ref}
+      {...props}
+      style={{ ...style, height: itemsHeight + footerHeight }}
+    >
+      {children}
+      {footer && (
+        <div
+          style={{
+            position: 'absolute',
+            top: itemsHeight,
+            left: 0,
+            right: 0,
+            height: footerHeight,
+          }}
+        >
+          {footer}
+        </div>
+      )}
+    </div>
+  );
+});
 
 const navigationTree = css({
   flex: '1 0 auto',
@@ -143,6 +190,8 @@ export function VirtualTree<T extends VirtualItem>({
   onItemAction,
   getItemActions,
   getContextMenuGroups,
+  footer,
+  footerMinHeight = 0,
   __TEST_OVER_SCAN_COUNT,
 }: VirtualTreeProps<T>) {
   const listRef = useRef<List | null>(null);
@@ -207,6 +256,15 @@ export function VirtualTree<T extends VirtualItem>({
     [_getItemKey]
   );
 
+  const footerContextValue = useMemo(() => {
+    const emptySpace =
+      typeof height === 'number' ? height - items.length * itemHeight : 0;
+    return {
+      footer,
+      footerHeight: footer ? Math.max(footerMinHeight, emptySpace) : 0,
+    };
+  }, [footer, footerMinHeight, height, items.length, itemHeight]);
+
   return (
     <div
       data-testid={dataTestId}
@@ -215,18 +273,21 @@ export function VirtualTree<T extends VirtualItem>({
       className={navigationTree}
       {...rootProps}
     >
-      <List<VirtualItemData<T>>
-        ref={listRef}
-        width={width}
-        height={height}
-        itemData={itemData}
-        itemCount={items.length}
-        itemSize={itemHeight}
-        itemKey={getItemKey}
-        overscanCount={__TEST_OVER_SCAN_COUNT ?? 5}
-      >
-        {TreeItem}
-      </List>
+      <FooterContext.Provider value={footerContextValue}>
+        <List<VirtualItemData<T>>
+          ref={listRef}
+          innerElementType={ListInnerElement}
+          width={width}
+          height={height}
+          itemData={itemData}
+          itemCount={items.length}
+          itemSize={itemHeight}
+          itemKey={getItemKey}
+          overscanCount={__TEST_OVER_SCAN_COUNT ?? 5}
+        >
+          {TreeItem}
+        </List>
+      </FooterContext.Provider>
     </div>
   );
 }
