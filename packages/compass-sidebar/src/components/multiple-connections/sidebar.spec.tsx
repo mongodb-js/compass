@@ -996,7 +996,7 @@ describe('Multiple Connections Sidebar Component', function () {
       // The count is called out so the user knows the connection survives.
       expect(
         within(confirmationModal).getByText(
-          '1 connection(s) inside will move back to the top-level list instead.'
+          '1 connection in this folder will not be deleted. It will move back to Uncategorized.'
         )
       ).to.be.visible;
 
