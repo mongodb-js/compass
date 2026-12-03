@@ -15,6 +15,7 @@ import sinon from 'sinon';
 import { closeExport, openExport } from '../modules/export';
 import { configureStore } from '../stores/export-store';
 import { createFakeFileHandle } from '../../test/files';
+import { overrideProperty } from '../../test/override-property';
 import { ExportModal } from './export-modal';
 
 function renderModal(exportState: any = {}) {
@@ -118,10 +119,15 @@ describe('ExportModal Component', function () {
 
   describe('when the user clicks Export', function () {
     let showSaveFilePicker: sinon.SinonStub;
+    let restorePicker: () => void;
 
     beforeEach(function () {
       showSaveFilePicker = sinon.stub();
-      (window as any).showSaveFilePicker = showSaveFilePicker;
+      restorePicker = overrideProperty(
+        window,
+        'showSaveFilePicker',
+        showSaveFilePicker
+      );
       renderModal({
         status: 'ready-to-export',
         isOpen: true,
@@ -131,7 +137,7 @@ describe('ExportModal Component', function () {
     });
 
     afterEach(function () {
-      delete (window as any).showSaveFilePicker;
+      restorePicker();
     });
 
     it('open the picked file for writing', async function () {

@@ -2,10 +2,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { File as NodeFile } from 'node:buffer';
 
-// The test environment's global File comes from jsdom, which has no
-// .stream(), so build files with Node.js' implementation instead.
-export function createFile(parts: (string | Uint8Array)[], name: string): File {
-  return new NodeFile(parts, name) as unknown as File;
+// jsdom's File has no .stream(), so fall back to Node.js' implementation. In
+// Electron use the renderer's File: its streams must come from the same realm
+// as the WritableStreams they get piped into.
+const TestFile: typeof File =
+  typeof File.prototype.stream === 'function'
+    ? File
+    : (NodeFile as unknown as typeof File);
+
+export function createFile(
+  parts: (string | Uint8Array)[],
+  name: string,
+  options?: FilePropertyBag
+): File {
+  return new TestFile(parts as BlobPart[], name, options);
 }
 
 export async function readFixtureFile(fixturePath: string): Promise<File> {
@@ -96,9 +106,7 @@ export function createFakeDirectory() {
         name,
         getFile() {
           const { contents, lastModified } = getFile(name);
-          return Promise.resolve(
-            new NodeFile(contents, name, { lastModified }) as unknown as File
-          );
+          return Promise.resolve(createFile(contents, name, { lastModified }));
         },
         createWritable() {
           const chunks: Uint8Array[] = [];

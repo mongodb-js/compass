@@ -32,6 +32,10 @@ import {
 } from '../components/import-toast';
 import type { ImportThunkAction } from '../stores/import-store';
 import { readableFromWeb } from '../utils/web-streams';
+import {
+  createImportErrorLog,
+  type ImportErrorLog,
+} from '../utils/import-error-log';
 
 /**
  * ## Action names
@@ -253,9 +257,18 @@ export const startImport = (): ImportThunkAction<Promise<void>> => {
       fileName,
     });
 
+    let errorLog: ImportErrorLog | undefined;
+    try {
+      errorLog = await createImportErrorLog();
+    } catch (err: any) {
+      // The import still works, the toast just can't offer the full log
+      debug('Error while creating the import error log:', err);
+    }
+
     let numErrors = 0;
     const errorCallback = (err: ErrorJSON) => {
       numErrors += 1;
+      errorLog?.write(err);
       if (firstErrors.length < 5) {
         // Only store the first few errors in memory.
         // If we are importing a massive file with many errors we don't
@@ -359,7 +372,31 @@ export const startImport = (): ImportThunkAction<Promise<void>> => {
 
       dispatch(onFailed(err as Error));
       return;
+    } finally {
+      await errorLog?.close().catch((err) => {
+        debug('Error while closing the import error log:', err);
+      });
     }
+
+    const viewErrorLog =
+      errorLog &&
+      (() => {
+        track(
+          'Import Error Log Opened',
+          { errorCount: numErrors },
+          connections.getConnectionById(connectionId)?.info
+        );
+        errorLog.save(`import-${fileName}.log`).catch((err: Error) => {
+          if (err.name !== 'AbortError') {
+            log.error(
+              mongoLogId(1001000464),
+              'Import',
+              'Failed to save the import error log',
+              { error: err.message }
+            );
+          }
+        });
+      });
 
     track(
       'Import Completed',
@@ -387,6 +424,7 @@ export const startImport = (): ImportThunkAction<Promise<void>> => {
     if (result.aborted) {
       showCancelledToast({
         errors: firstErrors,
+        actionHandler: viewErrorLog,
       });
     } else {
       const onReviewDocumentsClick = appRegistry
@@ -410,6 +448,7 @@ export const startImport = (): ImportThunkAction<Promise<void>> => {
           docsWritten: result.docsWritten,
           errors: firstErrors,
           docsProcessed: result.docsProcessed,
+          actionHandler: viewErrorLog,
         });
       } else {
         showCompletedToast({
