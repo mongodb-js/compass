@@ -114,11 +114,8 @@ const uncategorizedDropAreaActiveStyles = css({
 });
 
 export function UncategorizedDropArea() {
-  const { isDragEnabled, dropTarget } = useContext(FolderDndContext);
-  const { setNodeRef } = useDroppable({
-    id: UNCATEGORIZED_DROP_AREA_ID,
-    disabled: !isDragEnabled,
-  });
+  const { dropTarget } = useContext(FolderDndContext);
+  const { setNodeRef } = useDroppable({ id: UNCATEGORIZED_DROP_AREA_ID });
   return (
     <div
       ref={setNodeRef}

@@ -293,7 +293,8 @@ describe('Connection folders', function () {
       `  ${second}`,
     ];
 
-    await dragConnection(browser, second, Selectors.sidebarFolder('Work'));
+    // Any row inside a folder moves the connection into that folder
+    await dragConnection(browser, second, Selectors.sidebarConnection(first));
     await expectSidebarTree(browser, secondInWork);
 
     await dragConnection(
@@ -303,8 +304,49 @@ describe('Connection folders', function () {
     );
     await expectSidebarTree(browser, organizedTree);
 
-    // Any row inside a folder moves the connection into that folder
+    // Same for an uncategorized row
+    await dragConnection(browser, first, Selectors.sidebarConnection(second));
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      first,
+      second,
+    ]);
+
+    await dragConnection(browser, second, Selectors.sidebarFolder('Work'));
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${second}`,
+      first,
+    ]);
+  });
+
+  it('hides folders and disables dragging when folders are disabled', async function () {
+    await browser.setFeature('enableConnectionFolders', false);
+    await browser
+      .$(Selectors.SidebarCreateFolderButton)
+      .waitForDisplayed({ reverse: true });
+    const flatTree = [first, second, personal].sort();
+    await browser.waitUntil(async () => {
+      const tree = (await getSidebarTree(browser)).sort();
+      return JSON.stringify(tree) === JSON.stringify(flatTree);
+    });
+
+    // Would take the connection out of Work if dragging were enabled
     await dragConnection(browser, second, Selectors.sidebarConnection(first));
-    await expectSidebarTree(browser, secondInWork);
+
+    await browser.setFeature('enableConnectionFolders', true);
+    await expandFolder(browser, 'Work');
+    await expandFolder(browser, 'Side projects');
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${second}`,
+      first,
+    ]);
   });
 });

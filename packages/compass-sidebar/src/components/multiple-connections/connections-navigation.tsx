@@ -376,7 +376,6 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     setFolderModalOpen(true);
   }, []);
 
-  // Otherwise a connection moved into a filtered-out folder silently vanishes.
   const moveConnectionsToFolder = useCallback(
     async (
       connectionIds: string[],
