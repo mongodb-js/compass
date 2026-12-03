@@ -15,12 +15,17 @@ import {
 import { aggregateQueries } from './aggregate-query';
 import { findQueries } from './find-query';
 import { aggregateDateQueries, findDateQueries } from './date-queries';
+import { aggregateContextQueries, findContextQueries } from './context-queries';
 
 export type GenAiUsecase = {
   namespace: string;
   userInput: string;
   expectedOutput: string;
   name: string;
+  // The query/aggregation the user currently has set, in shell syntax.
+  // Passed as context for iterative requests.
+  currentQuery?: string;
+  currentAggregation?: string;
 };
 
 type DatasetSamples = {
@@ -46,15 +51,28 @@ export async function generateGenAiEvalCases() {
   const usecases = [
     ...findQueries.map((x) => ({ ...x, type: 'find' as const })),
     ...findDateQueries.map((x) => ({ ...x, type: 'find' as const })),
+    ...findContextQueries.map((x) => ({ ...x, type: 'find' as const })),
     ...aggregateQueries.map((x) => ({ ...x, type: 'aggregate' as const })),
     ...aggregateDateQueries.map((x) => ({
+      ...x,
+      type: 'aggregate' as const,
+    })),
+    ...aggregateContextQueries.map((x) => ({
       ...x,
       type: 'aggregate' as const,
     })),
   ];
 
   return usecases.map(
-    ({ namespace, expectedOutput, userInput, name, type }) => {
+    ({
+      namespace,
+      expectedOutput,
+      userInput,
+      name,
+      type,
+      currentQuery,
+      currentAggregation,
+    }) => {
       const { database: databaseName, collection: collectionName } =
         toNS(namespace);
       const { sampleDocuments, schema } = datasetSamples[namespace] ?? {
@@ -70,6 +88,8 @@ export async function generateGenAiEvalCases() {
         enableStorage: false,
         requestId: new UUID().toString(),
         analyticsId: 'compass-eval-tests-user',
+        currentQuery,
+        currentAggregation,
       };
       const {
         metadata: { instructions },
