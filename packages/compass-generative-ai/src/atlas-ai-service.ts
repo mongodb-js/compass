@@ -54,8 +54,7 @@ export type GenerativeAiInput = {
   databaseName: string;
   schema?: SimplifiedSchema;
   sampleDocuments?: Document[];
-  // The query/aggregation the user currently has set, in shell syntax.
-  // Passed as context for iterative requests, e.g. "now change the year".
+  // The user's current query/aggregation, in shell syntax.
   currentQuery?: string;
   currentAggregation?: string;
   signal: AbortSignal;

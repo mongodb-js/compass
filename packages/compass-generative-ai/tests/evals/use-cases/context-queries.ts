@@ -1,9 +1,5 @@
 import type { GenAiUsecase } from '.';
 
-// Cases where the user already has a query/aggregation set. The context may
-// or may not be relevant: the model should build on it for iterative
-// requests and ignore it otherwise.
-
 export const findContextQueries: GenAiUsecase[] = [
   {
     namespace: 'netflix.movies',
@@ -23,7 +19,6 @@ export const findContextQueries: GenAiUsecase[] = [
     name: 'context find: iterate on projection',
   },
   {
-    // The context filter must not leak into an unrelated request.
     namespace: 'netflix.movies',
     currentQuery: 'filter: {year: 1983}',
     userInput: 'find movies with alien in the title',
@@ -50,7 +45,6 @@ export const aggregateContextQueries: GenAiUsecase[] = [
     name: 'context aggregate: iterate and preserve comments',
   },
   {
-    // The context pipeline must not leak into an unrelated request.
     namespace: 'netflix.comments',
     currentAggregation: `[
       {$group: {_id: "$name", count: {$sum: 1}}}
