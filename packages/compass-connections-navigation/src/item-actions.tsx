@@ -41,7 +41,6 @@ export const commonConnectionItemActions = ({
   const isAtlas = !!connectionInfo.atlasMetadata;
   const otherFolders = folders
     .filter((folder) => folder.id !== folderId)
-    .slice()
     .sort((a, b) =>
       a.name.toLocaleLowerCase().localeCompare(b.name.toLocaleLowerCase())
     );
