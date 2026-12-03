@@ -55,12 +55,11 @@ import {
   DragPreview,
   FolderDndContext,
   FolderDndRow,
-  UNCATEGORIZED_DROP_ZONE_ID,
-  UncategorizedDropZone,
+  UNCATEGORIZED_DROP_AREA_ID,
+  UncategorizedDropArea,
 } from './folder-dnd';
 
 const ConnectionsNavigationContainerStyles = css({
-  position: 'relative',
   display: 'flex',
   flex: '1 1 auto',
   // Lets the tree shrink to the space its siblings actually take, instead of
@@ -81,8 +80,6 @@ export interface ConnectionsNavigationTreeProps {
     connectionId: string,
     folderId: string | null
   ) => void;
-  /** `false` when uncategorized connections are filtered out, so a connection moved there would vanish. */
-  canMoveToUncategorized?: boolean;
 }
 
 const ConnectionsNavigationTree: React.FunctionComponent<
@@ -97,7 +94,6 @@ const ConnectionsNavigationTree: React.FunctionComponent<
   onItemExpand,
   onItemAction,
   onMoveConnectionToFolder,
-  canMoveToUncategorized = true,
 }) => {
   const {
     enableShell: preferencesShellEnabled,
@@ -154,7 +150,7 @@ const ConnectionsNavigationTree: React.FunctionComponent<
         return undefined;
       }
       const folderId =
-        over.id === UNCATEGORIZED_DROP_ZONE_ID ? null : dropFolderIds[over.id];
+        over.id === UNCATEGORIZED_DROP_AREA_ID ? null : dropFolderIds[over.id];
       return folderId === dropFolderIds[active.id] ? undefined : folderId;
     },
     [dropFolderIds]
@@ -189,14 +185,12 @@ const ConnectionsNavigationTree: React.FunctionComponent<
     setTargetFolderId(undefined);
   }, []);
 
+  const uncategorizedDropArea = useMemo(() => <UncategorizedDropArea />, []);
+
   const folderDndContextValue = useMemo(
     () => ({ isDragEnabled, targetFolderId, dropFolderIds }),
     [isDragEnabled, targetFolderId, dropFolderIds]
   );
-
-  const draggedConnectionFolderId = draggedItem
-    ? dropFolderIds[draggedItem.id]
-    : undefined;
 
   const onDefaultAction: OnDefaultAction<SidebarActionableItem> = useCallback(
     (item, evt) => {
@@ -501,6 +495,8 @@ const ConnectionsNavigationTree: React.FunctionComponent<
                 getItemActions={getItemActionsAndConfig}
                 getItemKey={(item) => item.id}
                 getContextMenuGroups={getContextMenuGroups}
+                footer={uncategorizedDropArea}
+                footerMinHeight={ROW_HEIGHT * 2}
                 renderItem={({
                   item,
                   isActive,
@@ -527,9 +523,6 @@ const ConnectionsNavigationTree: React.FunctionComponent<
               />
             )}
           </AutoSizer>
-          {draggedConnectionFolderId && canMoveToUncategorized && (
-            <UncategorizedDropZone />
-          )}
         </FolderDndContext.Provider>
         {/* No drop animation: the source row may be gone after the move. */}
         <DragOverlay dropAnimation={null}>

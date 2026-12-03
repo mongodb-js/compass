@@ -92,8 +92,8 @@ async function submitFolderModal(
   await browser.$('aria/Folder name').waitForDisplayed({ reverse: true });
 }
 
-// Pointer actions in two steps: dnd-kit listens to mouse events, and the
-// uncategorized drop zone only renders once the drag has started.
+// Pointer actions in two steps: dnd-kit listens to mouse events and only
+// starts a drag after the pointer has moved past its activation distance.
 async function dragConnection(
   browser: CompassBrowser,
   connectionName: string,
@@ -299,7 +299,7 @@ describe('Connection folders', function () {
     await dragConnection(
       browser,
       second,
-      Selectors.SidebarUncategorizedDropZone
+      Selectors.SidebarUncategorizedDropArea
     );
     await expectSidebarTree(browser, organizedTree);
 

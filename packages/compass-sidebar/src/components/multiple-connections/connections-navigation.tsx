@@ -25,6 +25,7 @@ import {
   ConfirmationModalVariant,
   cx,
   FolderPlusIcon,
+  openToast,
   Placeholder,
   showConfirmation,
   useContextMenuGroups,
@@ -192,7 +193,7 @@ type ConnectionsNavigationComponentProps = {
     connectionIds: string[],
     folderId: string | null,
     source: Parameters<ConnectionActions['moveConnectionsToFolder']>[2]
-  ): Promise<unknown>;
+  ): Promise<{ movedIds: string[] }>;
   onMoveConnectionsToNewFolder(
     connectionIds: string[],
     name: string,
@@ -558,9 +559,26 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
 
   const onMoveConnectionToFolder = useCallback(
     (connectionId: string, folderId: string | null) => {
-      void onMoveConnectionsToFolder([connectionId], folderId, 'drag_and_drop');
+      void onMoveConnectionsToFolder(
+        [connectionId],
+        folderId,
+        'drag_and_drop'
+      ).then(({ movedIds }) => {
+        if (
+          movedIds.length > 0 &&
+          folderId === null &&
+          filter.hideUncategorizedConnections
+        ) {
+          openToast('connection-moved-to-hidden-uncategorized', {
+            title: 'Connection removed from folder',
+            description:
+              'It is hidden because uncategorized connections are filtered out.',
+            variant: 'note',
+          });
+        }
+      });
     },
-    [onMoveConnectionsToFolder]
+    [onMoveConnectionsToFolder, filter.hideUncategorizedConnections]
   );
 
   const onItemAction: OnItemAction = useCallback(
@@ -923,7 +941,6 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           onItemExpand={onItemExpand}
           expanded={expanded}
           onMoveConnectionToFolder={onMoveConnectionToFolder}
-          canMoveToUncategorized={!filter.hideUncategorizedConnections}
         />
       ) : connections.length === 0 ? (
         <div className={noDeploymentStyles}>
