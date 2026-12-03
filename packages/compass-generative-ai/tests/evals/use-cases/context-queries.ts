@@ -15,8 +15,11 @@ export const findContextQueries: GenAiUsecase[] = [
   {
     namespace: 'netflix.movies',
     currentQuery: 'filter: {year: 1983}\nproject: {title: 1, year: 1}',
-    userInput: 'only return the title',
-    expectedOutput: `<project>{title: 1}</project>`,
+    userInput: 'keep the filter, but only return the title',
+    expectedOutput: `
+      <filter>{year: 1983}</filter>
+      <project>{title: 1}</project>
+    `,
     name: 'context find: iterate on projection',
   },
   {
