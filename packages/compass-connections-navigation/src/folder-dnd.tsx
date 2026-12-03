@@ -6,17 +6,19 @@ import type { SidebarTreeItem } from './tree-data';
 
 export const UNCATEGORIZED_DROP_AREA_ID = 'uncategorized-drop-area';
 
+export type DropTarget = { folderId: string | null };
+
 export const FolderDndContext = createContext<{
   isDragEnabled: boolean;
-  /** Folder the dragged connection would move into; `undefined` when none. */
-  targetFolderId?: string | null;
+  dropTarget: DropTarget | null;
   dropFolderIds: Record<string, string | null>;
 }>({
   isDragEnabled: false,
+  dropTarget: null,
   dropFolderIds: {},
 });
 
-export function isDraggableItem(item: SidebarTreeItem): boolean {
+function isDraggableItem(item: SidebarTreeItem): boolean {
   // Same condition as the "Move to…" actions, which aren't offered for Atlas.
   return item.type === 'connection' && !item.connectionInfo.atlasMetadata;
 }
@@ -47,7 +49,7 @@ export function FolderDndRow({
   item: SidebarTreeItem;
   children: React.ReactNode;
 }) {
-  const { isDragEnabled, targetFolderId, dropFolderIds } =
+  const { isDragEnabled, dropTarget, dropFolderIds } =
     useContext(FolderDndContext);
   const isDraggable = isDragEnabled && isDraggableItem(item);
   const {
@@ -73,8 +75,8 @@ export function FolderDndRow({
         rowStyles,
         isDraggable && draggableRowStyles,
         isDragging && draggingRowStyles,
-        targetFolderId !== undefined &&
-          dropFolderIds[item.id] === targetFolderId &&
+        !!dropTarget &&
+          dropTarget.folderId === dropFolderIds[item.id] &&
           dropTargetStyles
       )}
       // Only the listeners: dnd-kit's attributes would add a second tab stop
@@ -112,7 +114,7 @@ const uncategorizedDropAreaActiveStyles = css({
 });
 
 export function UncategorizedDropArea() {
-  const { isDragEnabled, targetFolderId } = useContext(FolderDndContext);
+  const { isDragEnabled, dropTarget } = useContext(FolderDndContext);
   const { setNodeRef } = useDroppable({
     id: UNCATEGORIZED_DROP_AREA_ID,
     disabled: !isDragEnabled,
@@ -122,7 +124,7 @@ export function UncategorizedDropArea() {
       ref={setNodeRef}
       className={cx(
         uncategorizedDropAreaStyles,
-        targetFolderId === null && uncategorizedDropAreaActiveStyles
+        dropTarget?.folderId === null && uncategorizedDropAreaActiveStyles
       )}
       data-testid="sidebar-uncategorized-drop-area"
     />
