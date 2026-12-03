@@ -2491,8 +2491,12 @@ export const importConnections = (options: {
     // Reload even on failure: connections may have been saved before the
     // folder step threw, and the sidebar should show them.
     if (connectionStorage.importConnections) {
-      connections = await connectionStorage.loadAll();
-      await dispatch(loadFolders());
+      try {
+        connections = await connectionStorage.loadAll();
+        await dispatch(loadFolders());
+      } catch (err) {
+        error ??= err;
+      }
     }
     dispatch({
       type: ActionTypes.ConnectionsImportFinish,
