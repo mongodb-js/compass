@@ -376,6 +376,48 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     setFolderModalOpen(true);
   }, []);
 
+  // Otherwise a connection moved into a filtered-out folder silently vanishes.
+  const moveConnectionsToFolder = useCallback(
+    async (
+      connectionIds: string[],
+      folderId: string | null,
+      source: Parameters<ConnectionActions['moveConnectionsToFolder']>[2]
+    ) => {
+      const { movedIds } = await onMoveConnectionsToFolder(
+        connectionIds,
+        folderId,
+        source
+      );
+      const isTargetHidden =
+        folderId === null
+          ? !!filter.hideUncategorizedConnections
+          : !!filter.hiddenFolderIds?.includes(folderId);
+      if (movedIds.length === 0 || !isTargetHidden) {
+        return;
+      }
+      openToast('connection-moved-to-hidden-folder', {
+        title:
+          folderId === null
+            ? 'Removed from folder'
+            : `Moved to ${
+                sidebarFolders.find((folder) => folder.id === folderId)!.name
+              }`,
+        description: `${
+          movedIds.length === 1
+            ? 'The connection is'
+            : `${movedIds.length} connections are`
+        } hidden by the current filter.`,
+        variant: 'note',
+      });
+    },
+    [
+      onMoveConnectionsToFolder,
+      filter.hideUncategorizedConnections,
+      filter.hiddenFolderIds,
+      sidebarFolders,
+    ]
+  );
+
   const onCloseFolderModal = useCallback(() => {
     setFolderModalOpen(false);
   }, []);
@@ -435,7 +477,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       })),
       onSubmit: (connectionIds: string[]) => {
         onCloseFolderModal();
-        void onMoveConnectionsToFolder(connectionIds, folderId, 'folder_form');
+        void moveConnectionsToFolder(connectionIds, folderId, 'folder_form');
       },
     };
   }, [
@@ -444,7 +486,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     sidebarFolders,
     sidebarFolderAssignments,
     onCloseFolderModal,
-    onMoveConnectionsToFolder,
+    moveConnectionsToFolder,
   ]);
 
   const onDeleteFolderWithConfirmation = useCallback(
@@ -559,26 +601,9 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
 
   const onMoveConnectionToFolder = useCallback(
     (connectionId: string, folderId: string | null) => {
-      void onMoveConnectionsToFolder(
-        [connectionId],
-        folderId,
-        'drag_and_drop'
-      ).then(({ movedIds }) => {
-        if (
-          movedIds.length > 0 &&
-          folderId === null &&
-          filter.hideUncategorizedConnections
-        ) {
-          openToast('connection-moved-to-hidden-uncategorized', {
-            title: 'Connection removed from folder',
-            description:
-              'It is hidden because uncategorized connections are filtered out.',
-            variant: 'note',
-          });
-        }
-      });
+      void moveConnectionsToFolder([connectionId], folderId, 'drag_and_drop');
     },
-    [onMoveConnectionsToFolder, filter.hideUncategorizedConnections]
+    [moveConnectionsToFolder]
   );
 
   const onItemAction: OnItemAction = useCallback(
@@ -628,7 +653,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
         case 'move-to-folder':
           // Fired by the submenu items; the parent entry itself has no actionPayload.
           if (actionPayload?.folderId) {
-            void onMoveConnectionsToFolder(
+            void moveConnectionsToFolder(
               [connectionId],
               actionPayload.folderId,
               'connection_context_menu'
@@ -636,7 +661,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           }
           return;
         case 'remove-from-folder':
-          void onMoveConnectionsToFolder(
+          void moveConnectionsToFolder(
             [connectionId],
             null,
             'connection_context_menu'
@@ -796,7 +821,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       onOpenCsfleModal,
       onOpenNonGenuineMongoDBModal,
       onOpenConnectViaModal,
-      onMoveConnectionsToFolder,
+      moveConnectionsToFolder,
       onAddToNewFolder,
       connections,
       openCollectionsWorkspace,

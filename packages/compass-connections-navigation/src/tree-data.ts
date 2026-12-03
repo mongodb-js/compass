@@ -143,11 +143,7 @@ export function getConnectionId(item: SidebarTreeItem): string | null {
   }
 }
 
-/**
- * Maps every row id to the folder a connection dropped on that row moves into:
- * the folder's id for a folder row and anything inside it, `null`
- * (uncategorized) for a top-level connection and anything inside it.
- */
+/** Nested rows inherit their top-level row's folder; `null` is uncategorized. */
 export function getDropFolderIds(
   items: SidebarTreeItem[]
 ): Record<string, string | null> {

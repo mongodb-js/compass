@@ -121,9 +121,7 @@ type VirtualTreeProps<T extends VirtualItem> = {
     this: void,
     item: SidebarTreeItem
   ): ContextMenuItemGroup[];
-  /** Rendered below the last item, filling at least `footerMinHeight`. */
   footer?: React.ReactNode;
-  footerMinHeight?: number;
 
   __TEST_OVER_SCAN_COUNT?: number;
 };
@@ -191,7 +189,6 @@ export function VirtualTree<T extends VirtualItem>({
   getItemActions,
   getContextMenuGroups,
   footer,
-  footerMinHeight = 0,
   __TEST_OVER_SCAN_COUNT,
 }: VirtualTreeProps<T>) {
   const listRef = useRef<List | null>(null);
@@ -261,9 +258,11 @@ export function VirtualTree<T extends VirtualItem>({
       typeof height === 'number' ? height - items.length * itemHeight : 0;
     return {
       footer,
-      footerHeight: footer ? Math.max(footerMinHeight, emptySpace) : 0,
+      // Leaves room to drop a connection into uncategorized even when the
+      // rows fill the sidebar.
+      footerHeight: footer ? Math.max(itemHeight * 2, emptySpace) : 0,
     };
-  }, [footer, footerMinHeight, height, items.length, itemHeight]);
+  }, [footer, height, items.length, itemHeight]);
 
   return (
     <div
