@@ -423,7 +423,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
                 variant={BannerVariant.Info}
                 className={deleteFolderBannerStyles}
               >
-                {`${connectionsInFolder} connection(s) inside will move back to the top-level list instead.`}
+                {`${connectionsInFolder} connection${connectionsInFolder > 1 ? 's' : ''} in this folder will not be deleted. It will move back to Uncategorized.`}
               </Banner>
             )}
           </>
