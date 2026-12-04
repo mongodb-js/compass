@@ -13,6 +13,7 @@ import {
 } from '@mongodb-js/testing-library-compass';
 import type { ImportExportResult } from './common';
 import { useExportConnections } from './use-export-connections';
+import { InMemoryFolderStorage } from '@mongodb-js/connection-storage/provider';
 
 describe('useExportConnections', function () {
   let sandbox: sinon.SinonSandbox;
@@ -285,5 +286,63 @@ describe('useExportConnections', function () {
       { id: 'id2', name: 'localhost:2021', selected: true },
       { id: 'id1', name: 'name1', selected: true },
     ]);
+  });
+
+  it('passes folder organization to exportConnections when folders are enabled', async function () {
+    const folderStorage = new InMemoryFolderStorage({
+      folders: [{ id: 'f1', name: 'Work' }],
+      assignments: {},
+    });
+    const { result, connectionStorage } = renderUseExportConnectionsHook(
+      {},
+      {
+        preferences: { enableConnectionFolders: true },
+        folderStorage,
+      }
+    );
+
+    const exportConnectionStub = sandbox
+      .stub(connectionStorage, 'exportConnections')
+      .resolves('{}');
+
+    act(() => {
+      result.current.onChangeFilename(path.join(tmpdir, 'connections.json'));
+    });
+    act(() => {
+      result.current.onSubmit();
+    });
+
+    expect(await finishedPromise).to.equal('succeeded');
+    const arg = exportConnectionStub.firstCall.firstArg;
+    expect(arg?.options?.folderOrganization?.folders[0].name).to.equal('Work');
+  });
+
+  it('does not pass folder organization when folders are disabled', async function () {
+    const folderStorage = new InMemoryFolderStorage({
+      folders: [{ id: 'f1', name: 'Work' }],
+      assignments: {},
+    });
+    const { result, connectionStorage } = renderUseExportConnectionsHook(
+      {},
+      {
+        preferences: { enableConnectionFolders: false },
+        folderStorage,
+      }
+    );
+
+    const exportConnectionStub = sandbox
+      .stub(connectionStorage, 'exportConnections')
+      .resolves('{}');
+
+    act(() => {
+      result.current.onChangeFilename(path.join(tmpdir, 'connections.json'));
+    });
+    act(() => {
+      result.current.onSubmit();
+    });
+
+    expect(await finishedPromise).to.equal('succeeded');
+    const arg = exportConnectionStub.firstCall.firstArg;
+    expect(arg?.options?.folderOrganization).to.be.undefined;
   });
 });

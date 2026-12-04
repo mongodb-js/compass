@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   type ConnectionInfo,
   useConnectionStorageContext,
+  useFolderStorage,
 } from '@mongodb-js/connection-storage/provider';
 // This plugin is an exception from the rule
 import { usePreference } from '@mongodb-js/compass-preferences-model/provider';
@@ -103,6 +104,9 @@ export function useExportConnections({
     }
   }, [protectConnectionStrings, state.removeSecrets]);
 
+  const folderStorage = useFolderStorage();
+  const enableConnectionFolders = usePreference('enableConnectionFolders');
+
   const { onChangeConnectionList, onChangePassphrase, onCancel } =
     useImportExportConnectionsCommon(setState, finish);
 
@@ -116,12 +120,16 @@ export function useExportConnections({
       // in the UI, we protect users against combining them by disabling the passphrase input.
       const passphrase = removeSecrets ? '' : state.passphrase;
       try {
+        const folderOrganization = enableConnectionFolders
+          ? await folderStorage.load()
+          : undefined;
         const fileContents = await exportConnectionsImpl({
           options: {
             passphrase,
             filterConnectionIds,
             trackingProps,
             removeSecrets,
+            folderOrganization,
           },
         });
         await fs.writeFile(filename, fileContents);
@@ -137,7 +145,15 @@ export function useExportConnections({
       }
       finish('succeeded', filename);
     })();
-  }, [connectionList, passphrase, removeSecrets, filename, finish]);
+  }, [
+    connectionList,
+    passphrase,
+    removeSecrets,
+    filename,
+    finish,
+    folderStorage,
+    enableConnectionFolders,
+  ]);
 
   const onChangeFilename = useCallback((filename: string) => {
     setState((prevState) => ({

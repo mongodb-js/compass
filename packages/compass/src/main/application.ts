@@ -158,13 +158,8 @@ class CompassApplication {
       }
     );
 
-    const folderStorage = initCompassMainFolderStorage();
-    initCompassMainConnectionStorage({
-      getFolderStorage: () =>
-        this.preferences.getPreferences().enableConnectionFolders
-          ? folderStorage
-          : undefined,
-    });
+    initCompassMainConnectionStorage();
+    initCompassMainFolderStorage();
 
     if (mode === 'CLI') {
       return;

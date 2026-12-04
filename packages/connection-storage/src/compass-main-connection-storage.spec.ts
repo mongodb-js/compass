@@ -11,12 +11,10 @@ import Sinon from 'sinon';
 import connection1310 from '../test/fixtures/favorite_connection_1.31.0.json';
 import connection1380 from '../test/fixtures/favorite_connection_1.38.0.json';
 import {
-  initCompassMainConnectionStorage,
-  type CompassMainConnectionStorage,
+  CompassMainConnectionStorage,
   type ConnectionWithLegacyProps,
   type ConnectionStorageIPCMain,
 } from './compass-main-connection-storage';
-import { InMemoryFolderStorage } from './in-memory-folder-storage';
 
 function getConnectionFilePath(tmpDir: string, id: string): string {
   const connectionsDir = path.join(tmpDir, 'Connections');
@@ -77,11 +75,7 @@ describe('ConnectionStorage', function () {
       path.join(os.tmpdir(), 'connection-storage-tests')
     );
 
-    connectionStorage = initCompassMainConnectionStorage({
-      basePath: tmpDir,
-      __TEST_IPC_MAIN: ipcMain,
-      __TEST_IGNORE_SINGLETON: true,
-    });
+    connectionStorage = new CompassMainConnectionStorage(ipcMain, tmpDir);
   });
 
   afterEach(async function () {
@@ -672,143 +666,24 @@ describe('ConnectionStorage', function () {
       expect(expectedConnections).to.deep.equal([CONNECTIONS[1]]);
     });
 
-    it('exports and imports folders', async function () {
-      const workFolder = { id: new UUID().toString(), name: 'Work' };
-      const exportingStorage = initCompassMainConnectionStorage({
-        basePath: tmpDir,
-        __TEST_IPC_MAIN: ipcMain,
-        __TEST_IGNORE_SINGLETON: true,
-        getFolderStorage: () =>
-          new InMemoryFolderStorage({
-            folders: [workFolder],
-            assignments: { [CONNECTIONS[0].id]: workFolder.id },
-          }),
+    it('exports folders passed in options', async function () {
+      const folderId = new UUID().toString();
+      const exportedConnections = await connectionStorage.exportConnections({
+        options: {
+          folderOrganization: {
+            folders: [{ id: folderId, name: 'Work' }],
+            assignments: { [CONNECTIONS[0].id]: folderId },
+          },
+        },
       });
-      const exported = await exportingStorage.exportConnections();
+      const parsedConnections = JSON.parse(exportedConnections);
 
-      const importingFolders = new InMemoryFolderStorage();
-      const importingStorage = initCompassMainConnectionStorage({
-        basePath: tmpDir,
-        __TEST_IPC_MAIN: ipcMain,
-        __TEST_IGNORE_SINGLETON: true,
-        getFolderStorage: () => importingFolders,
+      expect(parsedConnections.folders).to.deep.equal([
+        { id: folderId, name: 'Work' },
+      ]);
+      expect(parsedConnections.folderAssignments).to.deep.equal({
+        [CONNECTIONS[0].id]: folderId,
       });
-      await importingStorage.importConnections({ content: exported });
-
-      const { folders, assignments } = await importingFolders.load();
-      expect(folders.map(({ name }) => name)).to.deep.equal(['Work']);
-      expect(folders[0].id).to.not.equal(workFolder.id);
-      expect({ ...assignments }).to.deep.equal({
-        [CONNECTIONS[0].id]: folders[0].id,
-      });
-    });
-
-    it('merges an imported connection into an existing folder with the same name', async function () {
-      const exportedFolder = { id: new UUID().toString(), name: 'Work' };
-      const exportingStorage = initCompassMainConnectionStorage({
-        basePath: tmpDir,
-        __TEST_IPC_MAIN: ipcMain,
-        __TEST_IGNORE_SINGLETON: true,
-        getFolderStorage: () =>
-          new InMemoryFolderStorage({
-            folders: [exportedFolder],
-            assignments: { [CONNECTIONS[1].id]: exportedFolder.id },
-          }),
-      });
-      const exported = await exportingStorage.exportConnections();
-
-      const workFolder = { id: new UUID().toString(), name: 'Work' };
-      const importingFolders = new InMemoryFolderStorage({
-        folders: [workFolder],
-        assignments: { [CONNECTIONS[0].id]: workFolder.id },
-      });
-      const importingStorage = initCompassMainConnectionStorage({
-        basePath: tmpDir,
-        __TEST_IPC_MAIN: ipcMain,
-        __TEST_IGNORE_SINGLETON: true,
-        getFolderStorage: () => importingFolders,
-      });
-      await importingStorage.importConnections({
-        content: exported,
-        options: { filterConnectionIds: [CONNECTIONS[1].id] },
-      });
-
-      const { folders, assignments } = await importingFolders.load();
-      expect(folders).to.deep.equal([workFolder]);
-      expect({ ...assignments }).to.deep.equal({
-        [CONNECTIONS[0].id]: workFolder.id,
-        [CONNECTIONS[1].id]: workFolder.id,
-      });
-    });
-
-    it('overrides the folder assignment of an imported connection', async function () {
-      // The file leaves every connection uncategorized.
-      const exported = await connectionStorage.exportConnections();
-
-      const homeFolder = { id: new UUID().toString(), name: 'Home' };
-      const importingFolders = new InMemoryFolderStorage({
-        folders: [homeFolder],
-        assignments: { [CONNECTIONS[0].id]: homeFolder.id },
-      });
-      const importingStorage = initCompassMainConnectionStorage({
-        basePath: tmpDir,
-        __TEST_IPC_MAIN: ipcMain,
-        __TEST_IGNORE_SINGLETON: true,
-        getFolderStorage: () => importingFolders,
-      });
-
-      await importingStorage.importConnections({ content: exported });
-
-      const { assignments } = await importingFolders.load();
-      expect({ ...assignments }).to.deep.equal({});
-    });
-
-    it('keeps imported connections but reports the error when saving folders fails', async function () {
-      const exported = await connectionStorage.exportConnections();
-      await Promise.all(
-        CONNECTIONS.map(({ id }) => connectionStorage.delete({ id }))
-      );
-      const folderStorage = new InMemoryFolderStorage();
-      Sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
-      const importingStorage = initCompassMainConnectionStorage({
-        basePath: tmpDir,
-        __TEST_IPC_MAIN: ipcMain,
-        __TEST_IGNORE_SINGLETON: true,
-        getFolderStorage: () => folderStorage,
-      });
-
-      const error = await importingStorage
-        .importConnections({ content: exported })
-        .catch((err) => err);
-
-      expect(error.message).to.equal(
-        'Connections were imported, but their folders could not be saved: disk full'
-      );
-      expect(sortBy(await importingStorage.loadAll(), 'id')).to.deep.equal(
-        sortBy(CONNECTIONS, 'id')
-      );
-    });
-
-    it('aborts the import without saving connections when folders are invalid', async function () {
-      const exported = JSON.parse(await connectionStorage.exportConnections());
-      await Promise.all(
-        CONNECTIONS.map(({ id }) => connectionStorage.delete({ id }))
-      );
-      const importingStorage = initCompassMainConnectionStorage({
-        basePath: tmpDir,
-        __TEST_IPC_MAIN: ipcMain,
-        __TEST_IGNORE_SINGLETON: true,
-        getFolderStorage: () => new InMemoryFolderStorage(),
-      });
-
-      const error = await importingStorage
-        .importConnections({
-          content: JSON.stringify({ ...exported, folders: [{ id: 'f1' }] }),
-        })
-        .catch((e) => e);
-
-      expect(error.message).to.equal('Input file contains invalid folders');
-      expect(await importingStorage.loadAll()).to.deep.equal([]);
     });
   });
 

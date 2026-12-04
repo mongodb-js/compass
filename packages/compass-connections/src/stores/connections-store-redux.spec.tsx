@@ -15,6 +15,10 @@ import {
   getDataServiceForConnection,
   validateFolderName,
 } from './connections-store-redux';
+import {
+  InMemoryConnectionStorage,
+  InMemoryFolderStorage,
+} from '@mongodb-js/connection-storage/provider';
 
 const mockConnections = [
   {
@@ -905,6 +909,70 @@ describe('CompassConnections store', function () {
 
     it('allows unicode and internal spaces', function () {
       expect(validateFolderName('Проекты 2024', [])).to.be.undefined;
+    });
+  });
+
+  describe('importConnections', function () {
+    const content = JSON.stringify({
+      connections: [],
+      folders: [{ id: 'f1', name: 'Work' }],
+      folderAssignments: { c1: 'f1' },
+    });
+
+    it('imports folders for the imported connections', async function () {
+      const folderStorage = new InMemoryFolderStorage();
+      const { connectionsStore } = renderCompassConnections({
+        preferences: { enableConnectionFolders: true },
+        folderStorage,
+      });
+
+      await connectionsStore.actions.importConnections({
+        content,
+        options: { filterConnectionIds: ['c1'] },
+      });
+
+      const { folders, assignments } = await folderStorage.load();
+      expect(folders).to.have.lengthOf(1);
+      expect(folders[0].name).to.equal('Work');
+      expect(assignments.c1).to.equal(folders[0].id);
+    });
+
+    it('reports a partial failure and still reloads connections', async function () {
+      const connectionStorage = new InMemoryConnectionStorage();
+      const importConnectionsStub = sinon
+        .stub(connectionStorage, 'importConnections')
+        .resolves();
+      const loadAllSpy = sinon.spy(connectionStorage, 'loadAll');
+      const folderStorage = new InMemoryFolderStorage();
+      sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
+      const { connectionsStore } = renderCompassConnections({
+        preferences: { enableConnectionFolders: true },
+        connectionStorage,
+        folderStorage,
+      });
+
+      const error = (await connectionsStore.actions
+        .importConnections({ content })
+        .catch((err: Error) => err)) as Error;
+
+      expect(error.message).to.equal(
+        'Connections were imported, but their folders could not be saved: disk full'
+      );
+      expect(importConnectionsStub.called).to.be.true;
+      expect(loadAllSpy.called).to.be.true;
+    });
+
+    it('does not import folders when the preference is off', async function () {
+      const folderStorage = new InMemoryFolderStorage();
+      const saveSpy = sinon.spy(folderStorage, 'save');
+      const { connectionsStore } = renderCompassConnections({
+        preferences: { enableConnectionFolders: false },
+        folderStorage,
+      });
+
+      await connectionsStore.actions.importConnections({ content });
+
+      expect(saveSpy.called).to.be.false;
     });
   });
 });
