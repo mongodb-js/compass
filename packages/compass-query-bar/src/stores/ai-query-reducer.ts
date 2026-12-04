@@ -341,7 +341,7 @@ export const runAIQuery = (
 
       // The query endpoint may return the aggregation property in addition to filter, project, etc..
       // It happens when the AI model couldn't generate a query and tried to fulfill a task with the aggregation.
-      if (aggregation) {
+      if (aggregation?.pipeline) {
         localAppRegistry?.emit('generate-aggregation-from-query', {
           userInput,
           aggregation,
