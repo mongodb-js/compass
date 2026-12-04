@@ -462,15 +462,19 @@ class CompassMainConnectionStorage implements ConnectionStorage {
   }
 }
 
-export type { CompassMainConnectionStorage };
+export { CompassMainConnectionStorage };
 
 let mainConnectionStorage: CompassMainConnectionStorage | null = null;
 
-export const initCompassMainConnectionStorage = (
-  basePath?: string,
-  __TEST_IPC_MAIN?: ConnectionStorageIPCMain,
-  __TEST_IGNORE_SINGLETON?: boolean
-): CompassMainConnectionStorage => {
+export const initCompassMainConnectionStorage = ({
+  basePath,
+  __TEST_IPC_MAIN,
+  __TEST_IGNORE_SINGLETON,
+}: {
+  basePath?: string;
+  __TEST_IPC_MAIN?: ConnectionStorageIPCMain;
+  __TEST_IGNORE_SINGLETON?: boolean;
+} = {}): CompassMainConnectionStorage => {
   let ipcMainToBeUsed: ConnectionStorageIPCMain | undefined = ipcMain;
   if (process.env.NODE_ENV === 'test' && __TEST_IPC_MAIN) {
     ipcMainToBeUsed = __TEST_IPC_MAIN;
