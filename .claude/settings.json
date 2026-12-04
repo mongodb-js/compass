@@ -77,6 +77,6 @@
   },
   "enabledPlugins": {
     "debug-ci@compass-tools": true,
-    "evergreen-cli@compass-tools": true
+    "evergreen@compass-tools": true
   }
 }
