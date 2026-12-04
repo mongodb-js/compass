@@ -1,55 +1,40 @@
 ---
 name: compass-testing
-description: How to write and run tests in the Compass monorepo. Use when writing, updating, running, or debugging unit/component tests (*.spec.ts, *.spec.tsx), or when reviewing test changes. Covers npm test invocation, --grep filtering, and React Testing Library / Redux testing principles.
+description: How to write and run tests in the Compass monorepo — unit/component tests (*.spec.ts, *.spec.tsx) and end-to-end tests in packages/compass-e2e-tests (*.test.ts, webdriver.io). Use when writing, updating, running, or debugging any Compass test, deciding whether a change needs an e2e test, or reviewing test changes.
 ---
 
 # Testing in Compass
 
-- Follow the official testing guidelines for Redux and React Testing Library.
-- Ensure tests are meaningful, maintainable, and cover edge cases.
-- Avoid false positive tests.
+Compass has two groups of automated tests:
 
-## Running tests
+- **Unit / integration tests** — `*.spec.ts(x)` next to the code in each package. Mocha + React Testing Library. See [references/unit.md](references/unit.md).
+- **E2E tests** — `packages/compass-e2e-tests/tests/*.test.ts`. webdriver.io + mocha, run against real desktop Compass or compass-web. See [references/e2e.md](references/e2e.md).
 
-To run tests for a specific file in a package:
+Read the reference for the kind of test you're touching before writing or running it.
+
+## Principles (both kinds)
+
+> The more your tests resemble the way your software is used, the more confidence they can give you.
+
+- Assert on what the user sees and does, not on implementation details (Redux state, selector calls, hook usage).
+- Tests should be meaningful and cover edge cases. Avoid false positives — make sure a test fails when the behavior it covers breaks.
+
+## Which tests a change needs
+
+- Most changes: integration-style unit tests of the feature's components with their real store.
+- Any sizable new feature (e.g. one that covers project goals): at least an e2e test for the happy path. New features shipping without e2e coverage is the exception, not the default.
+- Changes gated behind a Pholiota experiment: e2e runs against a real non-prod Atlas environment, so enabling the experiment can break existing e2e tests. See the experiments section in [references/e2e.md](references/e2e.md).
+
+## Running tests across packages
 
 ```bash
-# From the package directory
-cd packages/<package-name>
-npm test src/path/to/file.spec.ts
+# One package
+npm run test -w packages/<package-name>
+npx lerna run test --scope @mongodb-js/<package-name>
 
-# Or from the monorepo root
-npm test -w @mongodb-js/<package-name> src/path/to/file.spec.ts
-```
+# Only packages changed since main
+npx lerna run test --since
 
-To filter tests by description (describe/it blocks) within all test files:
-
-```bash
-npm test -- --grep="test description pattern"
-```
-
-Note: Use `--grep="pattern"` with equals sign, not `--grep "pattern"` with a space.
-
-## Testing components, not the store
-
-Follow the guiding principles from Redux and Testing Library. See [Redux Guiding Principles](https://redux.js.org/usage/writing-tests#guiding-principles) and [Testing Library Guiding Principles](https://testing-library.com/docs/guiding-principles/).
-
-The tests should resemble the way the software is used, not the way it's implemented.
-
-- Prefer integration tests with everything working together (React + Redux) over unit tests of individual reducers or selectors.
-- Avoid testing or asserting on Redux internals (store state, selector calls, hook usage). Focus on user-visible behavior.
-- Avoid writing dedicated unit tests for every reducer, selector, or action creator; in many cases they are implementation details already covered by integration tests.
-
-To ease testing fully integrated Compass components, use the helper methods built on top of Testing Library that handle required wiring when rendering components inside plugins. See the docs at [Compass Testing Library helpers documentation](https://github.com/mongodb-js/compass/tree/main/configs/testing-library-compass).
-
-```tsx
-// ❌ Asserting on Redux store internals
-render(<ItemList />);
-userEvent.click(screen.getByText(/buy milk/i));
-expect(store.getState().items.selectedId).toBe('1');
-
-// ✅ Asserting on what the user sees
-render(<ItemList />);
-userEvent.click(screen.getByText(/buy milk/i));
-expect(screen.getByRole('heading')).toHaveTextContent(/buy milk/i);
+# Changed packages one at a time, pausing on failure so you can fix and continue
+npm run changed test -- --interactive [--force-all]
 ```
