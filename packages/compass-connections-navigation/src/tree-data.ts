@@ -143,7 +143,6 @@ export function getConnectionId(item: SidebarTreeItem): string | null {
   }
 }
 
-/** Nested rows inherit their top-level row's folder; `null` is uncategorized. */
 export function getDropFolderIds(
   items: SidebarTreeItem[]
 ): Record<string, string | null> {
