@@ -18,11 +18,6 @@ export const FolderDndContext = createContext<{
   dropFolderIds: {},
 });
 
-function isDraggableItem(item: SidebarTreeItem): boolean {
-  // Same condition as the "Move to…" actions, which aren't offered for Atlas.
-  return item.type === 'connection' && !item.connectionInfo.atlasMetadata;
-}
-
 const rowStyles = css({
   height: '100%',
 });
@@ -51,7 +46,7 @@ export function FolderDndRow({
 }) {
   const { isDragEnabled, dropTarget, dropFolderIds } =
     useContext(FolderDndContext);
-  const isDraggable = isDragEnabled && isDraggableItem(item);
+  const isDraggable = isDragEnabled && item.type === 'connection';
   const {
     listeners,
     setNodeRef: setDragNodeRef,
