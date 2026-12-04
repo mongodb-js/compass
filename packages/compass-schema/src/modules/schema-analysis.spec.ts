@@ -77,7 +77,8 @@ describe('schema-analysis', function () {
           ({
             async *[Symbol.asyncIterator]() {
               await new Promise((resolve) => setTimeout(resolve, 0));
-              yield* docs;
+              yield [docs[0]];
+              yield docs.slice(1);
             },
           }) as any,
       };
@@ -174,9 +175,11 @@ describe('schema-analysis', function () {
           ({
             async *[Symbol.asyncIterator]() {
               await new Promise((resolve) => setTimeout(resolve, 0));
-              yield {
-                a: 123,
-              };
+              yield [
+                {
+                  a: 123,
+                },
+              ];
             },
           }) as any,
       };
@@ -210,13 +213,17 @@ describe('schema-analysis', function () {
           ({
             async *[Symbol.asyncIterator]() {
               await new Promise((resolve) => setTimeout(resolve, 0));
-              yield {
-                a: 123,
-              };
+              yield [
+                {
+                  a: 123,
+                },
+              ];
               abortController.abort();
-              yield {
-                a: 345,
-              };
+              yield [
+                {
+                  a: 345,
+                },
+              ];
             },
           }) as any,
       };
@@ -245,7 +252,7 @@ describe('schema-analysis', function () {
           ({
             async *[Symbol.asyncIterator]() {
               await new Promise((resolve) => setTimeout(resolve, 0));
-              yield {};
+              yield [{}];
               throw error;
             },
           }) as any,

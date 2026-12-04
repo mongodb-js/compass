@@ -693,9 +693,11 @@ export const analyzeCollectionSchema = (): CollectionThunkAction<
 
       let sampleDocument: Document | undefined;
       const sampleDocuments = (async function* () {
-        for await (const document of sampleCursor) {
-          sampleDocument ??= document;
-          yield document;
+        for await (const batch of sampleCursor) {
+          for (const document of batch) {
+            sampleDocument ??= document;
+            yield document;
+          }
         }
       })();
 

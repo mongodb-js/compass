@@ -62,8 +62,13 @@ export const analyzeSchema = async (
       signal: abortSignal,
       storedValuesLengthLimit: 100,
     };
+    const documents = (async function* () {
+      for await (const batch of sampleCursor) {
+        yield* batch;
+      }
+    })();
     const schemaAccessor = await analyzeDocuments(
-      sampleCursor,
+      documents,
       schemaParseOptions
     );
     log.info(mongoLogId(1001000090), 'Schema', 'Schema analysis completed', {

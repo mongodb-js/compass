@@ -40,14 +40,14 @@ const connection: ConnectionInfo = {
 function cursorOf(documents: unknown[]) {
   return {
     [Symbol.asyncIterator]() {
-      let index = 0;
+      let done = false;
       return {
-        next(): Promise<IteratorResult<unknown>> {
-          return Promise.resolve(
-            index < documents.length
-              ? { done: false, value: documents[index++] }
-              : { done: true, value: undefined }
-          );
+        next(): Promise<IteratorResult<unknown[]>> {
+          if (done) {
+            return Promise.resolve({ done: true, value: undefined });
+          }
+          done = true;
+          return Promise.resolve({ done: false, value: documents });
         },
       };
     },
