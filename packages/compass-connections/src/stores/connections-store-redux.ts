@@ -2481,16 +2481,14 @@ export const importConnections = (options: {
     dispatch({ type: ActionTypes.ConnectionsImportStart });
     let connections: ConnectionInfo[] = [];
     let error;
-    try {
-      if (connectionStorage.importConnections) {
-        await connectionStorage.importConnections(options);
-      }
-    } catch (err) {
-      error = err;
-    }
-    // Reload even on failure: connections may have been saved before the
-    // folder step threw, and the sidebar should show them.
     if (connectionStorage.importConnections) {
+      try {
+        await connectionStorage.importConnections(options);
+      } catch (err) {
+        error = err;
+      }
+      // Reload even on failure: connections may have been saved before the
+      // folder step threw, and the sidebar should show them.
       try {
         connections = await connectionStorage.loadAll();
         await dispatch(loadFolders());

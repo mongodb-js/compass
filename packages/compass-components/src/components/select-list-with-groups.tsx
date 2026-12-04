@@ -142,6 +142,7 @@ export function SelectListWithGroups<T extends SelectItem>(
                 )}
               >
                 <Checkbox
+                  className={checkboxStyles}
                   id={groupTestId}
                   data-testid={`${groupTestId}-checkbox`}
                   aria-label={
@@ -180,6 +181,7 @@ export function SelectListWithGroups<T extends SelectItem>(
                   data-testid={`select-list-item-${item.id}`}
                 >
                   <Checkbox
+                    className={checkboxStyles}
                     id={`select-${item.id}`}
                     name={`select-${item.id}`}
                     data-testid={`select-${item.id}`}

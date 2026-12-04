@@ -35,6 +35,11 @@ const SelectListLabel = {
   name: 'Connection Name',
 } as const;
 
+const SelectListWithGroupsLabel = {
+  ...SelectListLabel,
+  name: 'Folder & connection Name',
+} as const;
+
 export function ImportConnectionsModal({
   open,
   setOpen,
@@ -128,7 +133,7 @@ export function ImportConnectionsModal({
 
   const listProps = {
     className: tableStyles,
-    label: SelectListLabel,
+    label: groups ? SelectListWithGroupsLabel : SelectListLabel,
     disabled: inProgress,
     onChange: onChangeConnectionList,
   };
