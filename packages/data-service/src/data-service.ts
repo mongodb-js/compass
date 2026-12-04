@@ -1077,10 +1077,6 @@ async function* iterateCursorDocuments(
   try {
     for await (const doc of cursor) {
       yield doc;
-      // readBufferedDocuments() drains what the driver already fetched in
-      // this round-trip, so the outer loop only hits the network once per
-      // batch. Keeping this inside the data service means a future IPC proxy
-      // can transmit whole batches while callers keep iterating documents.
       yield* cursor.readBufferedDocuments();
     }
   } finally {
