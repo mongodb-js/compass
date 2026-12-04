@@ -12,8 +12,8 @@ import {
   waitFor,
 } from '@mongodb-js/testing-library-compass';
 import type { ImportExportResult } from './common';
-import { useExportConnections } from './use-export-connections';
 import { InMemoryFolderStorage } from '@mongodb-js/connection-storage/provider';
+import { useExportConnections } from './use-export-connections';
 
 describe('useExportConnections', function () {
   let sandbox: sinon.SinonSandbox;
