@@ -43,7 +43,7 @@ function createMockCursor(data: any[]) {
   return {
     async *[Symbol.asyncIterator]() {
       await new Promise((resolve) => setTimeout(resolve, 0));
-      yield data;
+      yield* data;
     },
   };
 }
@@ -147,17 +147,13 @@ describe('Schema Store', function () {
       sampleCursorStub.returns({
         async *[Symbol.asyncIterator]() {
           await new Promise((resolve) => setTimeout(resolve, 10));
-          yield [
-            {
-              a: 123,
-            },
-          ];
+          yield {
+            a: 123,
+          };
           await new Promise((resolve) => setTimeout(resolve, 100));
-          yield [
-            {
-              b: 123,
-            },
-          ];
+          yield {
+            b: 123,
+          };
         },
       });
       store.dispatch(stopAnalysis());
@@ -312,7 +308,7 @@ describe('Schema Store', function () {
       sampleCursorStub.returns({
         async *[Symbol.asyncIterator]() {
           await new Promise((resolve) => setTimeout(resolve, 0));
-          yield [{}];
+          yield {};
           throw new Error('something went wrong');
         },
       });
@@ -336,7 +332,7 @@ describe('Schema Store', function () {
       sampleCursorStub.returns({
         async *[Symbol.asyncIterator]() {
           await new Promise((resolve) => setTimeout(resolve, 0));
-          yield [{}];
+          yield {};
           throw timeoutError;
         },
       });
@@ -352,7 +348,7 @@ describe('Schema Store', function () {
       sampleCursorStub.returns({
         async *[Symbol.asyncIterator]() {
           await new Promise((resolve) => setTimeout(resolve, 100));
-          yield [{ a: 1 }];
+          yield { a: 1 };
         },
       });
       const analysisPromise = store.dispatch(startAnalysis());

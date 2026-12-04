@@ -1142,40 +1142,38 @@ describe('DataService', function () {
     });
 
     describe('#sampleCursor', function () {
-      it('returns batches of sampled documents', async function () {
-        const batches: Document[][] = [];
-        for await (const batch of dataService.sampleCursor(testNamespace)) {
-          expect(batch).to.be.an('array');
-          batches.push(batch);
+      it('returns sampled documents', async function () {
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace)) {
+          docs.push(doc);
         }
-        expect(batches.flat().length).to.equal(2);
+        expect(docs.length).to.equal(2);
       });
 
       it('allows to pass a query', async function () {
-        const batches: Document[][] = [];
-        for await (const batch of dataService.sampleCursor(testNamespace, {
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace, {
           query: { a: 1 },
         })) {
-          batches.push(batch);
+          docs.push(doc);
         }
-        const docs = batches.flat();
         expect(docs.length).to.equal(1);
         expect(docs[0]).to.haveOwnProperty('_id');
         expect(docs[0].a).to.equal(1);
       });
 
       it('allows to pass a projection', async function () {
-        const batches: Document[][] = [];
-        for await (const batch of dataService.sampleCursor(testNamespace, {
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace, {
           fields: {
             a: 1,
             _id: 0,
           },
         })) {
-          batches.push(batch);
+          docs.push(doc);
         }
 
-        expect(batches.flat()).to.deep.include.members([{ a: 1 }, { a: 2 }]);
+        expect(docs).to.deep.include.members([{ a: 1 }, { a: 2 }]);
       });
 
       it('allows to set a sample size', async function () {
@@ -1188,7 +1186,7 @@ describe('DataService', function () {
           !result.done;
           result = await iterator.next()
         ) {
-          docs.push(...result.value);
+          docs.push(result.value);
         }
 
         expect(docs.length).to.equal(2);

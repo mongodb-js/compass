@@ -46,7 +46,7 @@ const fakeDataService = {
     ({
       async *[Symbol.asyncIterator]() {
         await new Promise((resolve) => setTimeout(resolve, 0));
-        yield [[{ prop1: 'abc' }]];
+        yield* [{ prop1: 'abc' }];
       },
     }) as any,
 } as any;

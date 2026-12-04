@@ -755,10 +755,10 @@ export interface DataService {
   ): Promise<number>;
 
   /**
-   * Returns an async iterator of batches of documents sampled from the
-   * collection. The underlying cursor is closed when the iteration ends or is
-   * stopped early (ie. when the consumer calls `return()` or breaks out of a
-   * `for await` loop).
+   * Returns an async iterator of documents sampled from the collection. The
+   * underlying cursor is closed when the iteration ends or is stopped early
+   * (ie. when the consumer calls `return()` or breaks out of a `for await`
+   * loop).
    *
    * @param ns  - The namespace to sample.
    * @param args - The sampling options.
@@ -769,7 +769,7 @@ export interface DataService {
     args?: SampleOptions,
     options?: AggregateOptions & Abortable,
     executionOptions?: ExecutionOptionsWithFallbackReadPreference
-  ): AsyncIterableIterator<Document[]>;
+  ): AsyncGenerator<Document>;
 
   /**
    * Sample documents from the collection.
@@ -1071,12 +1071,17 @@ function op<T extends unknown[], K>(
   };
 }
 
-async function* iterateCursorBatches(
+async function* iterateCursorDocuments(
   cursor: FindCursor | AggregationCursor
-): AsyncIterableIterator<Document[]> {
+): AsyncGenerator<Document> {
   try {
     for await (const doc of cursor) {
-      yield [doc, ...cursor.readBufferedDocuments()];
+      yield doc;
+      // readBufferedDocuments() drains what the driver already fetched in
+      // this round-trip, so the outer loop only hits the network once per
+      // batch. Keeping this inside the data service means a future IPC proxy
+      // can transmit whole batches while callers keep iterating documents.
+      yield* cursor.readBufferedDocuments();
     }
   } finally {
     await cursor.close();
@@ -2650,7 +2655,7 @@ class DataServiceImpl extends WithLogContext implements DataService {
     samplingOptions: SampleOptions = {},
     options: AggregateOptions & Abortable = {},
     executionOptions?: ExecutionOptionsWithFallbackReadPreference
-  ): AsyncIterableIterator<Document[]> {
+  ): AsyncGenerator<Document> {
     const pipeline = this._buildSamplingPipeline(samplingOptions);
 
     const cursor = this.aggregateCursor(ns, pipeline, {
@@ -2661,7 +2666,7 @@ class DataServiceImpl extends WithLogContext implements DataService {
       ...this._getOptionsWithFallbackReadPreference(options, executionOptions),
     });
 
-    return iterateCursorBatches(cursor);
+    return iterateCursorDocuments(cursor);
   }
 
   sample(
