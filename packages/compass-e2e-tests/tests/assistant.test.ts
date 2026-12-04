@@ -231,6 +231,25 @@ describe('MongoDB Assistant (with real backend)', function () {
       },
       { timeout: 30_000 }
     );
+
+    // "Cancelled" is rendered optimistically, before the denial reaches the
+    // backend, so also wait for the assistant to respond to the denial.
+    await browser.waitUntil(
+      async () => {
+        const text = await chatMessages.getText();
+        const [, afterDenial = ''] = text.split('Cancelled list-databases');
+        expect(afterDenial.trim()).to.not.equal('');
+        return true;
+      },
+      { timeout: 30_000 }
+    );
+
+    expect(
+      await browser
+        .$(Selectors.AssistantChat)
+        .$('*=An error occurred')
+        .isExisting()
+    ).to.equal(false);
   });
 });
 
