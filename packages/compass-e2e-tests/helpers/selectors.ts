@@ -71,6 +71,8 @@ export const ConnectionFormConnectionName =
   '[data-testid="personalization-name-input"]';
 export const ConnectionFormConnectionColor =
   '[data-testid="personalization-color-input"]';
+export const ConnectionFormConnectionFolder =
+  '[data-testid="personalization-folder-input"]';
 export const ConnectionFormFavoriteCheckbox =
   '[data-testid="personalization-favorite-checkbox"]';
 export const ConnectionFormConnectButton = '[data-testid="connect-button"]';
@@ -260,6 +262,7 @@ export const AtlasSignInSuccessToast =
 // Connections sidebar
 export const ConnectionsTitle = '[data-testid="connections-header"]';
 export const SidebarNewConnectionButton = '[data-action="add-new-connection"]';
+export const SidebarCreateFolderButton = '[data-action="create-folder"]';
 export const ConnectButton =
   '[data-testid="sidebar-navigation-item-actions-connection-connect-action"]';
 export const ConnectDropdownButton = `[data-testid="lg-split_button-trigger"]`;
@@ -298,10 +301,9 @@ export const ImportConnectionsModalOpen =
 
 export const InUseEncryptionMarker = '[data-action="open-csfle-modal"]';
 
-export const ConnectionItems =
-  '[role="treeitem"][aria-level="1"] [data-is-connected]';
+export const ConnectionItems = '[role="treeitem"] [data-is-connected]';
 export const ConnectedConnectionItems =
-  '[role="treeitem"][aria-level="1"] [data-is-connected=true]';
+  '[role="treeitem"] [data-is-connected=true]';
 
 export const NoDeploymentsText = '[data-testid="no-deployments-text"]';
 export const AddNewConnectionButton =
@@ -315,7 +317,7 @@ export const connectionItemByName = (
     connected !== undefined
       ? `[data-is-connected="${connected.toString()}"]`
       : '';
-  return `[role="treeitem"][aria-level="1"] [data-connection-name="${connectionName}"]${connectedFilter}`;
+  return `[role="treeitem"] [data-connection-name="${connectionName}"]${connectedFilter}`;
 };
 
 // Rename Collection Modal
@@ -374,6 +376,10 @@ export const sidebarCollection = (
     return `${Sidebar} [data-connection-id="${connectionId}"][data-namespace="${dbName}.${collectionName}"]`;
   }
   return `${Sidebar} [data-namespace="${dbName}.${collectionName}"]`;
+};
+
+export const sidebarFolder = (folderName: string): string => {
+  return `${Sidebar} [data-folder-name="${folderName}"]`;
 };
 
 export const sidebarConnection = (connectionName: string): string => {
