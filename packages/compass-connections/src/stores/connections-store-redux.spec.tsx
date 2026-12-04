@@ -12,13 +12,13 @@ import {
 import React from 'react';
 import { type ConnectionInfo } from '@mongodb-js/connection-info';
 import {
-  getDataServiceForConnection,
-  validateFolderName,
-} from './connections-store-redux';
-import {
   InMemoryConnectionStorage,
   InMemoryFolderStorage,
 } from '@mongodb-js/connection-storage/provider';
+import {
+  getDataServiceForConnection,
+  validateFolderName,
+} from './connections-store-redux';
 
 const mockConnections = [
   {
