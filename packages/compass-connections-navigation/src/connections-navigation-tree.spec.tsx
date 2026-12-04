@@ -134,6 +134,7 @@ const props: React.ComponentProps<typeof ConnectionsNavigationTree> = {
   } as WorkspaceTab,
   onItemExpand: () => {},
   onItemAction: () => {},
+  onMoveConnectionToFolder: () => {},
 };
 
 describe('ConnectionsNavigationTree', function () {
