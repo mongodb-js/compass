@@ -1142,47 +1142,70 @@ describe('DataService', function () {
     });
 
     describe('#sampleCursor', function () {
-      it('returns a list of sampled documents', async function () {
-        const docs = await dataService.sampleCursor(testNamespace).toArray();
+      it('returns sampled documents', async function () {
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace)) {
+          docs.push(doc);
+        }
         expect(docs.length).to.equal(2);
       });
 
       it('allows to pass a query', async function () {
-        const docs = await dataService
-          .sampleCursor(testNamespace, {
-            query: { a: 1 },
-          })
-          .toArray();
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace, {
+          query: { a: 1 },
+        })) {
+          docs.push(doc);
+        }
         expect(docs.length).to.equal(1);
         expect(docs[0]).to.haveOwnProperty('_id');
         expect(docs[0].a).to.equal(1);
       });
 
       it('allows to pass a projection', async function () {
-        const docs = await dataService
-          .sampleCursor(testNamespace, {
-            fields: {
-              a: 1,
-              _id: 0,
-            },
-          })
-          .toArray();
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace, {
+          fields: {
+            a: 1,
+            _id: 0,
+          },
+        })) {
+          docs.push(doc);
+        }
 
         expect(docs).to.deep.include.members([{ a: 1 }, { a: 2 }]);
       });
 
       it('allows to set a sample size', async function () {
-        const docsCursor = dataService.sampleCursor(testNamespace, {
+        const iterator = dataService.sampleCursor(testNamespace, {
           size: 2,
         });
         const docs: Document[] = [];
-        expect(await docsCursor.hasNext()).to.equal(true);
-        docs.push((await docsCursor.next()) as Document);
-        expect(await docsCursor.hasNext()).to.equal(true);
-        docs.push((await docsCursor.next()) as Document);
-        expect(await docsCursor.hasNext()).to.equal(false);
+        for (
+          let result = await iterator.next();
+          !result.done;
+          result = await iterator.next()
+        ) {
+          docs.push(result.value);
+        }
 
         expect(docs.length).to.equal(2);
+      });
+
+      it('closes the underlying cursor when iteration stops early', async function () {
+        const aggregateCursorSpy = sandbox.spy(dataService, 'aggregateCursor');
+        const iterator = dataService.sampleCursor(
+          testNamespace,
+          { size: 2 },
+          { batchSize: 1 }
+        );
+        await iterator.next();
+        const closeSpy = sandbox.spy(
+          aggregateCursorSpy.firstCall.returnValue,
+          'close'
+        );
+        await iterator.return?.(undefined);
+        expect(closeSpy).to.have.been.called;
       });
 
       it('always sets default sample size and allowDiskUse: true', async function () {
@@ -1195,7 +1218,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true }
         );
-        await cursor.close();
+        await cursor.return?.(undefined);
       });
 
       it('allows to pass down aggregation options to the driver', async function () {
@@ -1209,7 +1232,7 @@ describe('DataService', function () {
             bsonRegExp: true,
           }
         );
-        await cursor.close();
+        await cursor.return?.(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(dataService.aggregateCursor).to.have.been.calledWith(
@@ -1240,7 +1263,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: false }
         );
-        await cursor.close();
+        await cursor.return?.(undefined);
       });
 
       it('allows to pass fallbackReadPreference and sets the read preference when unset', async function () {
@@ -1260,7 +1283,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true, readPreference: 'secondaryPreferred' }
         );
-        await cursor1.close();
+        await cursor1.return?.(undefined);
 
         const cursor2 = dataService.sampleCursor(
           'db.coll',
@@ -1277,7 +1300,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true, readPreference: 'secondaryPreferred' }
         );
-        await cursor2.close();
+        await cursor2.return?.(undefined);
       });
 
       it('allows to pass fallbackReadPreference and does not set the read preference when it is already set', async function () {
@@ -1300,7 +1323,7 @@ describe('DataService', function () {
             fallbackReadPreference: 'secondaryPreferred',
           }
         );
-        await cursor.close();
+        await cursor.return?.(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(dataService.aggregateCursor).to.have.been.calledWith(
