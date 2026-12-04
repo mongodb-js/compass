@@ -155,7 +155,8 @@ type ConnectionListTitleActions =
 type FolderModalTarget =
   | { mode: 'create' }
   | { mode: 'rename'; folderId: string; name: string }
-  | { mode: 'create-and-move'; connectionId: string };
+  | { mode: 'create-and-move'; connectionId: string }
+  | { mode: 'add-connections'; folderId: string; name: string };
 
 type ConnectionActions = ReturnType<typeof useConnectionActions>;
 
@@ -184,7 +185,7 @@ type ConnectionsNavigationComponentProps = {
   onCreateFolder(
     name: string,
     source: Parameters<ConnectionActions['createFolder']>[1]
-  ): Promise<unknown>;
+  ): Promise<{ id: string; name: string } | undefined>;
   onRenameFolder(folderId: string, name: string): Promise<unknown>;
   onDeleteFolder(folderId: string): Promise<unknown>;
   onMoveConnectionsToFolder(
@@ -379,21 +380,32 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   }, []);
 
   const onFolderModalSubmit = useCallback(
-    (name: string) => {
-      onCloseFolderModal();
+    async (name: string) => {
       switch (folderModalTarget.mode) {
         case 'rename':
+          onCloseFolderModal();
           void onRenameFolder(folderModalTarget.folderId, name);
           break;
         case 'create-and-move':
+          onCloseFolderModal();
           void onMoveConnectionsToNewFolder(
             [folderModalTarget.connectionId],
             name,
             'connection_context_menu'
           );
           break;
-        default:
-          void onCreateFolder(name, 'sidebar_icon');
+        default: {
+          const folder = await onCreateFolder(name, 'sidebar_icon');
+          if (folder) {
+            setFolderModalTarget({
+              mode: 'add-connections',
+              folderId: folder.id,
+              name: folder.name,
+            });
+          } else {
+            onCloseFolderModal();
+          }
+        }
       }
     },
     [
@@ -404,6 +416,35 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       onCloseFolderModal,
     ]
   );
+
+  const folderModalConnectionsStep = useMemo(() => {
+    if (folderModalTarget.mode !== 'add-connections') {
+      return undefined;
+    }
+    const { folderId, name } = folderModalTarget;
+    return {
+      folderName: name,
+      connections: connections.map(({ name, connectionInfo }) => ({
+        id: connectionInfo.id,
+        name,
+        isFavorite: connectionInfo.savedConnectionType === 'favorite',
+        folderName: sidebarFolders.find(
+          (folder) => folder.id === sidebarFolderAssignments[connectionInfo.id]
+        )?.name,
+      })),
+      onSubmit: (connectionIds: string[]) => {
+        onCloseFolderModal();
+        void onMoveConnectionsToFolder(connectionIds, folderId, 'folder_form');
+      },
+    };
+  }, [
+    folderModalTarget,
+    connections,
+    sidebarFolders,
+    sidebarFolderAssignments,
+    onCloseFolderModal,
+    onMoveConnectionsToFolder,
+  ]);
 
   const onDeleteFolderWithConfirmation = useCallback(
     async (folder: { id: string; name: string }) => {
@@ -901,7 +942,11 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
               : 'Create new folder'
           }
           submitButtonText={
-            folderModalTarget.mode === 'rename' ? 'Rename' : 'Create'
+            folderModalTarget.mode === 'rename'
+              ? 'Rename'
+              : folderModalTarget.mode === 'create-and-move'
+                ? 'Create'
+                : 'Create and add connections'
           }
           initialName={
             folderModalTarget.mode === 'rename' ? folderModalTarget.name : ''
@@ -909,6 +954,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           existingNames={folderModalExistingNames}
           onSubmit={onFolderModalSubmit}
           onClose={onCloseFolderModal}
+          connectionsStep={folderModalConnectionsStep}
         />
       )}
     </div>

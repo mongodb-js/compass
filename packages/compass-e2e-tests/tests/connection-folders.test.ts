@@ -85,7 +85,7 @@ async function selectFolderMenuItem(
 async function submitFolderModal(
   browser: CompassBrowser,
   folderName: string,
-  submitLabel: 'Create' | 'Rename'
+  submitLabel: 'Create' | 'Create and add connections' | 'Rename'
 ) {
   await browser.setValueVisible('aria/Folder name', folderName);
   await browser.clickVisible(`aria/${submitLabel}`);
@@ -156,7 +156,9 @@ describe('Connection folders', function () {
     // Create a folder from the sidebar and file a new connection into it
     // from the connection form
     await browser.clickVisible(Selectors.SidebarCreateFolderButton);
-    await submitFolderModal(browser, 'Personal', 'Create');
+    await submitFolderModal(browser, 'Personal', 'Create and add connections');
+    await browser.clickVisible('aria/Skip');
+    await browser.$('aria/Skip').waitForDisplayed({ reverse: true });
 
     await browser.clickVisible(Selectors.SidebarNewConnectionButton);
     await browser.waitForOpenModal(Selectors.ConnectionModal);
