@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import { z } from 'zod';
 import sinon from 'sinon';
 import { UserData, type UserDataType } from './user-data';
+import { AtlasUserDataBackend } from './atlas';
 
 type ValidatorOptions = {
   allowUnknownProps?: boolean;
@@ -27,7 +28,7 @@ const getTestSchema = (
 
 const defaultValues = () => getTestSchema().parse({});
 
-describe('UserData with an Atlas environment', function () {
+describe('UserData with the Atlas backend', function () {
   let sandbox: sinon.SinonSandbox;
   let atlasServiceStub: {
     userDataEndpoint: sinon.SinonStub;
@@ -54,12 +55,14 @@ describe('UserData with an Atlas environment', function () {
     projectId = 'test-proj',
     type: Exclude<UserDataType, 'AppPreferences'> = 'FavoriteQueries'
   ) => {
-    return new UserData(getTestSchema(validatorOpts), type, {
-      kind: 'atlas',
-      orgId,
-      projectId,
-      atlasService: atlasServiceStub,
-    });
+    return new UserData(
+      getTestSchema(validatorOpts),
+      type,
+      new AtlasUserDataBackend(atlasServiceStub, {
+        orgId,
+        projectId,
+      })
+    );
   };
 
   const mockResponse = (data: unknown, ok = true, status = 200) => {
@@ -140,12 +143,10 @@ describe('UserData with an Atlas environment', function () {
       const userData = new UserData(
         getTestSchema(),
         'FavoriteQueries',
-        {
-          kind: 'atlas',
+        new AtlasUserDataBackend(atlasServiceStub, {
           orgId: 'test-org',
           projectId: 'test-proj',
-          atlasService: atlasServiceStub,
-        },
+        }),
         { serialize: (data) => `custom:${JSON.stringify(data)}` }
       );
 
@@ -304,12 +305,10 @@ describe('UserData with an Atlas environment', function () {
       const userData = new UserData(
         getTestSchema(),
         'FavoriteQueries',
-        {
-          kind: 'atlas',
+        new AtlasUserDataBackend(atlasServiceStub, {
           orgId: 'test-org',
           projectId: 'test-proj',
-          atlasService: atlasServiceStub,
-        },
+        }),
         {
           deserialize: (data) => {
             if (data.startsWith('custom:')) {
@@ -359,10 +358,11 @@ describe('UserData with an Atlas environment', function () {
 
   context('UserData user-scoped types', function () {
     const getUserScopedUserData = (type: UserDataType = 'AppPreferences') =>
-      new UserData(getTestSchema(), type, {
-        kind: 'atlas',
-        atlasService: atlasServiceStub,
-      });
+      new UserData(
+        getTestSchema(),
+        type,
+        new AtlasUserDataBackend(atlasServiceStub)
+      );
 
     it('writes to the user-scoped endpoint without org/project ids', async function () {
       atlasServiceStub.authenticatedFetch.resolves(mockResponse({}));
@@ -423,6 +423,26 @@ describe('UserData with an Atlas environment', function () {
       expect(url).to.equal('cloud.mongodb.com/ui/userData/AppPreferences');
       expect(options.method).to.equal('GET');
     });
+  });
+
+  it('fails project-scoped data without an org and project', async function () {
+    const userData = new UserData(
+      getTestSchema(),
+      'FavoriteQueries',
+      new AtlasUserDataBackend(atlasServiceStub)
+    );
+
+    const error = await userData
+      .readOne('id', { ignoreErrors: false })
+      .catch((err: unknown) => err);
+
+    expect(error)
+      .to.be.instanceOf(Error)
+      .with.property(
+        'message',
+        'FavoriteQueries user data needs an Atlas org and project'
+      );
+    expect(atlasServiceStub.authenticatedFetch).to.not.have.been.called;
   });
 
   context('UserData.readOne', function () {
@@ -551,12 +571,10 @@ describe('UserData with an Atlas environment', function () {
       const userData = new UserData(
         getTestSchema(),
         'FavoriteQueries',
-        {
-          kind: 'atlas',
+        new AtlasUserDataBackend(atlasServiceStub, {
           orgId: 'test-org',
           projectId: 'test-proj',
-          atlasService: atlasServiceStub,
-        },
+        }),
         { serialize: (data) => `custom:${JSON.stringify(data)}` }
       );
 

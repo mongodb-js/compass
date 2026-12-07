@@ -4,11 +4,14 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { expect } from 'chai';
 import sinon from 'sinon';
-import type { AtlasServiceLike } from '@mongodb-js/compass-user-data';
-import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
 import {
-  type PreferencesSecretsCodec,
+  AtlasUserDataBackend,
+  type AtlasServiceLike,
+} from '@mongodb-js/compass-user-data';
+import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
+import {
+  type PreferencesSafeStorage,
   UserDataPreferencesStorage,
 } from './preferences-user-data-storage';
 import { getDefaultsForStoredPreferences } from './preferences-schema';
@@ -25,13 +28,12 @@ const getPreferencesFile = (tmpDir: string) => {
   return path.join(getPreferencesFolder(tmpDir), 'General.json');
 };
 
-const localStorage = (tmpDir: string, secrets?: PreferencesSecretsCodec) =>
-  new UserDataPreferencesStorage(
-    { kind: 'local', fetch: createLocalUserDataFetch({ basePath: tmpDir }) },
-    { secrets }
-  );
+const localStorage = (tmpDir: string, safeStorage?: PreferencesSafeStorage) =>
+  new UserDataPreferencesStorage(new FsUserDataBackend({ basePath: tmpDir }), {
+    safeStorage,
+  });
 
-describe('UserDataPreferencesStorage with a local environment', function () {
+describe('UserDataPreferencesStorage with the fs backend', function () {
   let tmpDir: string;
   beforeEach(async function () {
     tmpDir = await fs.mkdtemp(
@@ -155,15 +157,12 @@ describe('UserDataPreferencesStorage with a local environment', function () {
     const key = 'asdf'.repeat(8);
     const iv = '0'.repeat(32);
     const storage = localStorage(tmpDir, {
-      encrypt: (plainText) =>
-        crypto
-          .createCipheriv('aes-256-gcm', key, iv)
-          .update(plainText)
-          .toString('base64'),
-      decrypt: (encrypted) =>
+      encryptString: (plainText) =>
+        crypto.createCipheriv('aes-256-gcm', key, iv).update(plainText),
+      decryptString: (encrypted) =>
         crypto
           .createDecipheriv('aes-256-gcm', key, iv)
-          .update(Buffer.from(encrypted, 'base64'))
+          .update(encrypted)
           .toString('utf8'),
     });
     await storage.setup();
@@ -205,7 +204,7 @@ const mockResponse = (data: unknown) => ({
   json: () => Promise.resolve(data),
 });
 
-describe('UserDataPreferencesStorage with an Atlas environment', function () {
+describe('UserDataPreferencesStorage with the Atlas backend', function () {
   let sandbox: sinon.SinonSandbox;
   let atlasService: AtlasServiceLike & {
     authenticatedFetch: sinon.SinonStub;
@@ -230,10 +229,9 @@ describe('UserDataPreferencesStorage with an Atlas environment', function () {
       mockResponse({ data: JSON.stringify({ currentUserId: 'stored-user' }) })
     );
 
-    const storage = new UserDataPreferencesStorage({
-      kind: 'atlas',
-      atlasService,
-    });
+    const storage = new UserDataPreferencesStorage(
+      new AtlasUserDataBackend(atlasService)
+    );
     await storage.setup();
 
     expect(storage.getPreferences()).to.deep.equal({
@@ -251,10 +249,9 @@ describe('UserDataPreferencesStorage with an Atlas environment', function () {
       Object.assign(new Error('Not found'), { statusCode: 404 })
     );
 
-    const storage = new UserDataPreferencesStorage({
-      kind: 'atlas',
-      atlasService,
-    });
+    const storage = new UserDataPreferencesStorage(
+      new AtlasUserDataBackend(atlasService)
+    );
     await storage.setup();
 
     expect(storage.getPreferences()).to.deep.equal(
@@ -266,10 +263,9 @@ describe('UserDataPreferencesStorage with an Atlas environment', function () {
   it('uses the defaults and reports why when the request fails', async function () {
     atlasService.authenticatedFetch.rejects(new Error('Network down'));
 
-    const storage = new UserDataPreferencesStorage({
-      kind: 'atlas',
-      atlasService,
-    });
+    const storage = new UserDataPreferencesStorage(
+      new AtlasUserDataBackend(atlasService)
+    );
     await storage.setup();
 
     expect(storage.getPreferences()).to.deep.equal(
@@ -286,7 +282,7 @@ describe('UserDataPreferencesStorage with an Atlas environment', function () {
     );
 
     const storage = new UserDataPreferencesStorage(
-      { kind: 'atlas', atlasService },
+      new AtlasUserDataBackend(atlasService),
       { overrides: { enableImportExport: false } }
     );
     await storage.setup();
@@ -307,10 +303,9 @@ describe('UserDataPreferencesStorage with an Atlas environment', function () {
       }
     );
 
-    const storage = new UserDataPreferencesStorage({
-      kind: 'atlas',
-      atlasService,
-    });
+    const storage = new UserDataPreferencesStorage(
+      new AtlasUserDataBackend(atlasService)
+    );
     await storage.setup();
     expect(storage.getPreferences().currentUserId).to.equal('old-user');
 

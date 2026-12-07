@@ -1,5 +1,5 @@
 import {
-  type UserDataEnvironment,
+  type UserDataBackend,
   type z,
   UserData,
 } from '@mongodb-js/compass-user-data';
@@ -18,18 +18,19 @@ import type { PreferencesStorage } from './preferences-storage';
 
 const { log, mongoLogId } = createLogger('COMPASS-PREFERENCES');
 
-/** Encrypts the secret parts of preferences before they are stored */
-export type PreferencesSecretsCodec = {
-  encrypt(plainText: string): string;
-  decrypt(encrypted: string): string;
+export type PreferencesSafeStorage = {
+  // ~ partial Electron.SafeStorage
+  decryptString(encrypted: Buffer): string;
+  encryptString(plainText: string): Buffer;
 };
 
 export type UserDataPreferencesStorageOptions = {
   /**
-   * Without it secrets are stored as they are, which is right where the
-   * storage encrypts them itself (the Atlas user-data service does)
+   * Encrypts the secret parts of preferences. Without it secrets are stored
+   * as they are, which is right where the storage encrypts them itself (the
+   * Atlas user-data service does)
    */
-  secrets?: PreferencesSecretsCodec;
+  safeStorage?: PreferencesSafeStorage;
   overrides?: Partial<AllPreferences>;
 };
 
@@ -42,25 +43,22 @@ type StoredInput = z.input<StoredPreferencesValidator>;
  */
 export class UserDataPreferencesStorage implements PreferencesStorage {
   private readonly defaultPreferences = getDefaultsForStoredPreferences();
+  private readonly validator = getPreferencesValidator();
   private readonly userData: UserData<
     StoredPreferencesValidator,
     'AppPreferences'
   >;
-  private readonly secrets?: PreferencesSecretsCodec;
+  private readonly safeStorage?: PreferencesSafeStorage;
   private readonly overrides: Partial<AllPreferences>;
   private preferences: StoredPreferences = getDefaultsForStoredPreferences();
   loadError?: Error;
 
   constructor(
-    env: UserDataEnvironment<'AppPreferences'>,
-    { secrets, overrides = {} }: UserDataPreferencesStorageOptions = {}
+    backend: UserDataBackend,
+    { safeStorage, overrides = {} }: UserDataPreferencesStorageOptions = {}
   ) {
-    this.userData = new UserData(
-      getPreferencesValidator(),
-      'AppPreferences',
-      env
-    );
-    this.secrets = secrets;
+    this.userData = new UserData(this.validator, 'AppPreferences', backend);
+    this.safeStorage = safeStorage;
     this.overrides = overrides;
   }
 
@@ -81,8 +79,8 @@ export class UserDataPreferencesStorage implements PreferencesStorage {
   }
 
   private encryptSecrets(preferences: StoredInput): StoredInput {
-    const { secrets } = this;
-    if (!secrets) return preferences;
+    const { safeStorage } = this;
+    if (!safeStorage) return preferences;
     const copy = { ...preferences } as Record<string, unknown>;
     for (const [key, { extract }] of listEncryptedStoredPreferences()) {
       if (copy[key]) {
@@ -90,7 +88,9 @@ export class UserDataPreferencesStorage implements PreferencesStorage {
         const extracted = extract(copy[key] as string);
         copy[key] = JSON.stringify({
           remainder: extracted.remainder,
-          secrets: secrets.encrypt(extracted.secrets),
+          secrets: safeStorage
+            .encryptString(extracted.secrets)
+            .toString('base64'),
         });
       }
     }
@@ -98,8 +98,8 @@ export class UserDataPreferencesStorage implements PreferencesStorage {
   }
 
   private decryptSecrets(preferences: StoredPreferences): StoredPreferences {
-    const { secrets } = this;
-    if (!secrets) return preferences;
+    const { safeStorage } = this;
+    if (!safeStorage) return preferences;
     const copy = { ...preferences } as Record<string, unknown>;
     for (const [key, { merge }] of listEncryptedStoredPreferences()) {
       if (!copy[key]) continue;
@@ -107,7 +107,9 @@ export class UserDataPreferencesStorage implements PreferencesStorage {
         const stored = JSON.parse(copy[key] as string);
         copy[key] = merge({
           remainder: stored.remainder,
-          secrets: secrets.decrypt(stored.secrets),
+          secrets: safeStorage.decryptString(
+            Buffer.from(stored.secrets, 'base64')
+          ),
         });
       } catch (error) {
         // Only this preference is lost, rather than all of them
@@ -145,7 +147,7 @@ export class UserDataPreferencesStorage implements PreferencesStorage {
     if (!(await this.userData.write(this.encryptSecrets(updated)))) {
       throw new Error('Failed to save preferences');
     }
-    this.preferences = (await this.readPreferences()) ?? this.preferences;
+    this.preferences = this.validator.parse(updated);
     this.loadError = undefined;
   }
 }

@@ -1,8 +1,5 @@
 import React from 'react';
-import {
-  UserData,
-  createBridgeUserDataFetch,
-} from '@mongodb-js/compass-user-data';
+import { UserData, ipcUserDataBackend } from '@mongodb-js/compass-user-data';
 import { DataModelStorageServiceProvider } from '../provider';
 import type {
   DataModelStorage,
@@ -19,7 +16,7 @@ class DataModelStorageElectron implements DataModelStorage {
     this.userData = new UserData(
       MongoDBDataModelDescriptionSchema,
       'DataModelDescriptions',
-      { kind: 'local', fetch: createBridgeUserDataFetch() }
+      ipcUserDataBackend
     );
   }
   save(description: MongoDBDataModelDescription) {

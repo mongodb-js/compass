@@ -1,5 +1,5 @@
 import { z, UserData } from '@mongodb-js/compass-user-data';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 import { UUID } from 'bson';
 
 const UserSchema = z.object({
@@ -26,10 +26,11 @@ export interface UserStorage {
 export class UserStorageImpl implements UserStorage {
   private readonly userData: UserData<typeof UserSchema, 'Users'>;
   constructor(basePath?: string) {
-    this.userData = new UserData(UserSchema, 'Users', {
-      kind: 'local',
-      fetch: createLocalUserDataFetch({ basePath }),
-    });
+    this.userData = new UserData(
+      UserSchema,
+      'Users',
+      new FsUserDataBackend({ basePath })
+    );
   }
 
   async getOrCreate(id?: string): Promise<User> {

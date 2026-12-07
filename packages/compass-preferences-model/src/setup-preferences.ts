@@ -1,6 +1,6 @@
 import { ipcMain } from '@mongodb-js/hadron-ipc';
 import { createLogger } from '@mongodb-js/compass-logging';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 import { Preferences } from './preferences';
 import type {
   AllPreferences,
@@ -12,29 +12,15 @@ import type {
 import type { PreferenceSandboxProperties } from './preferences';
 import type { ParsedGlobalPreferencesResult } from './global-config';
 
-import type { PreferencesSecretsCodec } from './preferences-user-data-storage';
-import { UserDataPreferencesStorage } from './preferences-user-data-storage';
+import {
+  type PreferencesSafeStorage,
+  UserDataPreferencesStorage,
+} from './preferences-user-data-storage';
 import { InMemoryStorage } from './preferences-in-memory-storage';
 import { getActiveUser, type PreferencesAccess } from '.';
 
 const compassPreferencesLogger = createLogger('COMPASS-PREFERENCES');
 
-export type PreferencesSafeStorage = {
-  // ~ partial Electron.SafeStorage
-  decryptString(encrypted: Buffer): string;
-  encryptString(plainText: string): Buffer;
-};
-
-function safeStorageSecrets(
-  safeStorage: PreferencesSafeStorage
-): PreferencesSecretsCodec {
-  return {
-    encrypt: (plainText) =>
-      safeStorage.encryptString(plainText).toString('base64'),
-    decrypt: (encrypted) =>
-      safeStorage.decryptString(Buffer.from(encrypted, 'base64')),
-  };
-}
 let preferencesSingleton: Preferences | undefined;
 
 export async function setupPreferences(
@@ -49,10 +35,9 @@ export async function setupPreferences(
   const preferencesStorage =
     process.env.COMPASS_TEST_USE_PREFERENCES_SANDBOX === 'true'
       ? new InMemoryStorage()
-      : new UserDataPreferencesStorage(
-          { kind: 'local', fetch: createLocalUserDataFetch() },
-          { secrets: safeStorageSecrets(safeStorage) }
-        );
+      : new UserDataPreferencesStorage(new FsUserDataBackend(), {
+          safeStorage,
+        });
 
   const preferences = (preferencesSingleton = new Preferences({
     logger: compassPreferencesLogger,

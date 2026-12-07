@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserData } from '@mongodb-js/compass-user-data';
+import { AtlasUserDataBackend, UserData } from '@mongodb-js/compass-user-data';
 import type { AtlasService } from '@mongodb-js/atlas-service/provider';
 import { WorkspacesStateSchema } from '@mongodb-js/workspace-info';
 import { EJSON } from 'bson';
@@ -16,7 +16,7 @@ export const WorkspacesStorageServiceProviderWeb: React.FunctionComponent<{
     new UserData(
       WorkspacesStateSchema,
       'WorkspacesState',
-      { kind: 'atlas', orgId, projectId, atlasService },
+      new AtlasUserDataBackend(atlasService, { orgId, projectId }),
       {
         serialize: (content) =>
           EJSON.stringify(content, {

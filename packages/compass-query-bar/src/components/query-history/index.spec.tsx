@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Sinon from 'sinon';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 import {
   render,
   screen,
@@ -57,10 +57,10 @@ const FAVORITE_QUERY = {
 
 async function createStore(basepath: string) {
   const favoriteQueryStorage = createElectronFavoriteQueryStorage({
-    fetch: createLocalUserDataFetch({ basePath: basepath }),
+    backend: new FsUserDataBackend({ basePath: basepath }),
   });
   const recentQueryStorage = createElectronRecentQueryStorage({
-    fetch: createLocalUserDataFetch({ basePath: basepath }),
+    backend: new FsUserDataBackend({ basePath: basepath }),
   });
   const preferences = await createSandboxFromDefaultPreferences();
 

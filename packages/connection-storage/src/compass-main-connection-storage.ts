@@ -10,7 +10,7 @@ import type {
 import { createLogger } from '@mongodb-js/compass-logging';
 import { mergeSecrets, extractSecrets } from '@mongodb-js/connection-info';
 import { UserData, z } from '@mongodb-js/compass-user-data';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 import { deleteCompassAppNameParam } from './utils';
 import {
   serializeConnections,
@@ -86,10 +86,11 @@ class CompassMainConnectionStorage implements ConnectionStorage {
   private readonly ipcMain: ConnectionStorageIPCMain;
   constructor(ipcMain: ConnectionStorageIPCMain, basePath?: string) {
     this.ipcMain = ipcMain;
-    this.userData = new UserData(ConnectionSchema, 'Connections', {
-      kind: 'local',
-      fetch: createLocalUserDataFetch({ basePath }),
-    });
+    this.userData = new UserData(
+      ConnectionSchema,
+      'Connections',
+      new FsUserDataBackend({ basePath })
+    );
     this.ipcMain.createHandle<ConnectionStorageIPCInterface>(
       'ConnectionStorage',
       this,

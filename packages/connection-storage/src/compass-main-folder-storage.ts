@@ -1,7 +1,7 @@
 import { type HadronIpcMain, ipcMain } from '@mongodb-js/hadron-ipc';
 import { createLogger } from '@mongodb-js/compass-logging';
 import { UserData, z } from '@mongodb-js/compass-user-data';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 import type { FolderOrganization, FolderStorage } from './folder-storage';
 import { reconcileFolderOrganization } from './folder-recovery';
 
@@ -137,10 +137,11 @@ export const initCompassMainFolderStorage = (
 
   if (!mainFolderStorage || __TEST_IGNORE_SINGLETON) {
     mainFolderStorage = new CompassMainFolderStorage(
-      new UserData(FolderOrganizationSchema, 'Folders', {
-        kind: 'local',
-        fetch: createLocalUserDataFetch({ basePath }),
-      }),
+      new UserData(
+        FolderOrganizationSchema,
+        'Folders',
+        new FsUserDataBackend({ basePath })
+      ),
       ipcMainToBeUsed
     );
   }

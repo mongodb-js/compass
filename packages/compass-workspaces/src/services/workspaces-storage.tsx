@@ -1,11 +1,12 @@
 import { createServiceLocator } from '@mongodb-js/compass-app-registry';
-import {
-  type z,
-  UserData,
-  type ReadAllResult,
-} from '@mongodb-js/compass-user-data';
+import type { UserData } from '@mongodb-js/compass-user-data';
 import React, { useContext } from 'react';
-import { WorkspacesStateSchema } from '@mongodb-js/workspace-info';
+import type { WorkspacesStateSchema } from '@mongodb-js/workspace-info';
+
+export type WorkspacesStorage = Pick<
+  UserData<typeof WorkspacesStateSchema>,
+  'readOne' | 'write'
+>;
 
 const throwIfNotTestEnv = () => {
   if (process.env.NODE_ENV !== 'test') {
@@ -13,39 +14,19 @@ const throwIfNotTestEnv = () => {
   }
 };
 
-export class noopUserData<T extends z.ZodType> extends UserData<T> {
-  write(): Promise<boolean> {
-    throwIfNotTestEnv();
-    return Promise.resolve(true);
-  }
-  delete(): Promise<boolean> {
-    throwIfNotTestEnv();
-    return Promise.resolve(true);
-  }
-  readAll(): Promise<ReadAllResult<T>> {
-    throwIfNotTestEnv();
-    return Promise.resolve({ data: [], errors: [] });
-  }
-  readOne(): Promise<z.output<T> | undefined> {
+export const noopWorkspacesStorageService: WorkspacesStorage = {
+  readOne() {
     throwIfNotTestEnv();
     return Promise.resolve(undefined);
-  }
-  updateAttributes(): Promise<boolean> {
+  },
+  write() {
     throwIfNotTestEnv();
     return Promise.resolve(true);
-  }
-}
+  },
+};
 
-export const noopWorkspacesStorageService: UserData<
-  typeof WorkspacesStateSchema
-> = new noopUserData(WorkspacesStateSchema, 'WorkspacesState', {
-  kind: 'local',
-  fetch: () => Promise.reject(new Error('No user data storage')),
-});
-
-export const WorkspacesStorageServiceContext = React.createContext<
-  UserData<typeof WorkspacesStateSchema>
->(noopWorkspacesStorageService);
+export const WorkspacesStorageServiceContext =
+  React.createContext<WorkspacesStorage>(noopWorkspacesStorageService);
 
 export const workspacesStorageServiceLocator = createServiceLocator(() => {
   const service = useContext(WorkspacesStorageServiceContext);

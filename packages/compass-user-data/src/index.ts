@@ -1,18 +1,6 @@
-export type {
-  ReadAllResult,
-  UserDataType,
-  AtlasServiceLike,
-  UserDataEnvironment,
-  AuthenticatedFetch,
-} from './user-data';
-export type { UserDataRequest, UserDataResponse } from './bridge';
-export {
-  UserData,
-  UserDataRequestError,
-  LOCAL_USER_DATA_BASE_URL,
-  createUserDataFetch,
-  createBridgeUserDataFetch,
-  assertsUserDataType,
-  isUserScopedUserDataType,
-} from './user-data';
+export type { ReadAllResult, UserDataType, UserDataBackend } from './user-data';
+export type { AtlasServiceLike } from './atlas';
+export { UserData } from './user-data';
+export { AtlasUserDataBackend } from './atlas';
+export { ipcUserDataBackend } from './bridge';
 export { z } from 'zod';

@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import Sinon from 'sinon';
+import { AtlasUserDataBackend } from '@mongodb-js/compass-user-data';
 import {
   UserDataPreferencesStorage,
   CompassWebPreferencesAccess,
@@ -298,7 +299,7 @@ describe('compass-web preferences', function () {
       } = await getPreferencesFromCloudApi(PROJECT_ID, atlasService);
 
       const storage = new UserDataPreferencesStorage(
-        { kind: 'atlas', atlasService },
+        new AtlasUserDataBackend(atlasService),
         { overrides: DEFAULT_COMPASS_WEB_PREFERENCES }
       );
       const preferences = new CompassWebPreferencesAccess(

@@ -1,4 +1,4 @@
-import { UserData } from '@mongodb-js/compass-user-data';
+import { AtlasUserDataBackend, UserData } from '@mongodb-js/compass-user-data';
 import {
   atlasServiceLocator,
   type AtlasService,
@@ -23,7 +23,7 @@ class DataModelStorageAtlas implements DataModelStorage {
     this.userData = new UserData(
       MongoDBDataModelDescriptionSchema,
       'DataModelDescriptions',
-      { kind: 'atlas', orgId, projectId, atlasService }
+      new AtlasUserDataBackend(atlasService, { orgId, projectId })
     );
   }
   save(description: MongoDBDataModelDescription) {

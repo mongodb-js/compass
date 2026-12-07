@@ -2,7 +2,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs/promises';
 import { expect } from 'chai';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 
 import { HistoryStorage } from './history-storage';
 
@@ -17,7 +17,7 @@ describe('HistoryStorage', function () {
     historyFilePath = path.join(tmpDir, 'ShellHistory', 'shell-history.json');
 
     historyStorage = new HistoryStorage(
-      createLocalUserDataFetch({ basePath: tmpDir })
+      new FsUserDataBackend({ basePath: tmpDir })
     );
   });
 

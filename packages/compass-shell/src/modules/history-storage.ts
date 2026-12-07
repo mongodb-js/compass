@@ -1,20 +1,16 @@
 import {
   UserData,
-  createBridgeUserDataFetch,
+  ipcUserDataBackend,
   z,
-  type AuthenticatedFetch,
+  type UserDataBackend,
 } from '@mongodb-js/compass-user-data';
 
 export class HistoryStorage {
   fileName = 'shell-history';
   userData;
 
-  /** `fetch` defaults to the preload script's bridge to main */
-  constructor(fetch: AuthenticatedFetch = createBridgeUserDataFetch()) {
-    this.userData = new UserData(z.string().array(), 'ShellHistory', {
-      kind: 'local',
-      fetch,
-    });
+  constructor(backend: UserDataBackend = ipcUserDataBackend) {
+    this.userData = new UserData(z.string().array(), 'ShellHistory', backend);
   }
 
   /**

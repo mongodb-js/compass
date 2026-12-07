@@ -1,8 +1,9 @@
 import { EJSON } from 'bson';
 import {
+  AtlasUserDataBackend,
   UserData,
-  createBridgeUserDataFetch,
-  type AuthenticatedFetch,
+  ipcUserDataBackend,
+  type UserDataBackend,
 } from '@mongodb-js/compass-user-data';
 import type { AtlasService } from '@mongodb-js/atlas-service/provider';
 import { RecentQuerySchema, FavoriteQuerySchema } from './query-storage-schema';
@@ -13,115 +14,78 @@ import {
 } from './base-query-storage';
 import { BaseCompassPipelineStorage } from './base-pipeline-storage';
 
-// Web-specific factory functions
 export type WebStorageOptions = {
   orgId: string;
   projectId: string;
   atlasService: AtlasService;
 };
 
+export type ElectronStorageOptions = {
+  backend?: UserDataBackend;
+};
+
+const atlasBackend = ({ orgId, projectId, atlasService }: WebStorageOptions) =>
+  new AtlasUserDataBackend(atlasService, { orgId, projectId });
+
+// Local files are indented so they stay readable on disk
+const ejson = (space?: number) => ({
+  serialize: (content: unknown) => EJSON.stringify(content, undefined, space),
+  deserialize: (content: string) => EJSON.parse(content),
+});
+
 export function createWebRecentQueryStorage(options: WebStorageOptions) {
-  const userData = new UserData(
-    RecentQuerySchema,
-    'RecentQueries',
-    {
-      kind: 'atlas',
-      orgId: options.orgId,
-      projectId: options.projectId,
-      atlasService: options.atlasService,
-    },
-    {
-      serialize: (content) => EJSON.stringify(content),
-      deserialize: (content: string) => EJSON.parse(content),
-    }
+  return new BaseCompassRecentQueryStorage(
+    new UserData(
+      RecentQuerySchema,
+      'RecentQueries',
+      atlasBackend(options),
+      ejson()
+    )
   );
-  return new BaseCompassRecentQueryStorage(userData);
 }
 
 export function createWebFavoriteQueryStorage(options: WebStorageOptions) {
-  const userData = new UserData(
-    FavoriteQuerySchema,
-    'FavoriteQueries',
-    {
-      kind: 'atlas',
-      orgId: options.orgId,
-      projectId: options.projectId,
-      atlasService: options.atlasService,
-    },
-    {
-      serialize: (content) => EJSON.stringify(content),
-      deserialize: (content: string) => EJSON.parse(content),
-    }
+  return new BaseCompassFavoriteQueryStorage(
+    new UserData(
+      FavoriteQuerySchema,
+      'FavoriteQueries',
+      atlasBackend(options),
+      ejson()
+    )
   );
-  return new BaseCompassFavoriteQueryStorage(userData);
 }
 
 export function createWebPipelineStorage(options: WebStorageOptions) {
-  const userData = new UserData(
-    PipelineSchema,
-    'SavedPipelines',
-    {
-      kind: 'atlas',
-      orgId: options.orgId,
-      projectId: options.projectId,
-      atlasService: options.atlasService,
-    },
-    {
-      serialize: (content) => EJSON.stringify(content),
-      deserialize: (content: string) => EJSON.parse(content),
-    }
+  return new BaseCompassPipelineStorage(
+    new UserData(
+      PipelineSchema,
+      'SavedPipelines',
+      atlasBackend(options),
+      ejson()
+    )
   );
-  return new BaseCompassPipelineStorage<typeof PipelineSchema>(userData);
 }
 
-// Electron-specific factory functions
-export type ElectronStorageOptions = {
-  /** Defaults to the preload script's bridge to main */
-  fetch?: AuthenticatedFetch;
-};
-
-const localEnvironment = ({ fetch }: ElectronStorageOptions) => ({
-  kind: 'local' as const,
-  fetch: fetch ?? createBridgeUserDataFetch(),
-});
-
-export function createElectronRecentQueryStorage(
-  options: ElectronStorageOptions = {}
-) {
-  const userData = new UserData(
-    RecentQuerySchema,
-    'RecentQueries',
-    localEnvironment(options),
-    {
-      serialize: (content) => EJSON.stringify(content, undefined, 2),
-      deserialize: (content: string) => EJSON.parse(content),
-    }
+export function createElectronRecentQueryStorage({
+  backend = ipcUserDataBackend,
+}: ElectronStorageOptions = {}) {
+  return new BaseCompassRecentQueryStorage(
+    new UserData(RecentQuerySchema, 'RecentQueries', backend, ejson(2))
   );
-  return new BaseCompassRecentQueryStorage(userData);
 }
 
-export function createElectronFavoriteQueryStorage(
-  options: ElectronStorageOptions = {}
-) {
-  const userData = new UserData(
-    FavoriteQuerySchema,
-    'FavoriteQueries',
-    localEnvironment(options),
-    {
-      serialize: (content) => EJSON.stringify(content, undefined, 2),
-      deserialize: (content: string) => EJSON.parse(content),
-    }
+export function createElectronFavoriteQueryStorage({
+  backend = ipcUserDataBackend,
+}: ElectronStorageOptions = {}) {
+  return new BaseCompassFavoriteQueryStorage(
+    new UserData(FavoriteQuerySchema, 'FavoriteQueries', backend, ejson(2))
   );
-  return new BaseCompassFavoriteQueryStorage(userData);
 }
 
-export function createElectronPipelineStorage(
-  options: ElectronStorageOptions = {}
-) {
-  const userData = new UserData(
-    PipelineSchema,
-    'SavedPipelines',
-    localEnvironment(options)
+export function createElectronPipelineStorage({
+  backend = ipcUserDataBackend,
+}: ElectronStorageOptions = {}) {
+  return new BaseCompassPipelineStorage(
+    new UserData(PipelineSchema, 'SavedPipelines', backend)
   );
-  return new BaseCompassPipelineStorage<typeof PipelineSchema>(userData);
 }

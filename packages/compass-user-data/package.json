@@ -26,12 +26,12 @@
       "import": "./dist/.esm-wrapper.mjs",
       "require": "./dist/index.js"
     },
-    "./local": "./dist/local.js",
+    "./fs": "./dist/fs.js",
     "./bridge": "./dist/bridge.js"
   },
   "compass:exports": {
     ".": "./src/index.ts",
-    "./local": "./src/local.ts",
+    "./fs": "./src/fs.ts",
     "./bridge": "./src/bridge.ts"
   },
   "types": "./dist/index.d.ts",

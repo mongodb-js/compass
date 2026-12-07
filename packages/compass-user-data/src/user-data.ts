@@ -1,10 +1,5 @@
 import { createLogger } from '@mongodb-js/compass-logging';
 import type { z } from 'zod';
-import type {
-  UserDataBridge,
-  UserDataRequest,
-  UserDataResponse,
-} from './bridge';
 
 const { log, mongoLogId } = createLogger('COMPASS-USER-STORAGE');
 
@@ -32,6 +27,12 @@ type ScopedArgs<
   Rest extends unknown[],
 > = Type extends UserScopedUserDataType ? Rest : [id: string, ...Rest];
 
+/**
+ * The id user-scoped documents are stored under: the file name Compass has
+ * always kept AppPreferences in. The Atlas backend ignores it.
+ */
+export const USER_SCOPED_ID = 'General';
+
 export function isUserScopedUserDataType(
   type: UserDataType
 ): type is UserScopedUserDataType {
@@ -46,12 +47,23 @@ export function assertsUserDataType(
   }
 }
 
+/**
+ * Where a `UserData` keeps its documents. A backend only moves serialized
+ * documents; validation, (de)serialization and error handling stay in
+ * `UserData`. Documents cross the backend as strings so EJSON values survive
+ * the IPC boundary between the renderer and main.
+ */
+export interface UserDataBackend {
+  /** Every document of a collection type; unreadable ones may be skipped */
+  list(type: UserDataType): Promise<string[]>;
+  /** `undefined` when the document does not exist, which is not an error */
+  get(type: UserDataType, id: string): Promise<string | undefined>;
+  put(type: UserDataType, id: string, data: string): Promise<void>;
+  delete(type: UserDataType, id: string): Promise<void>;
+}
+
 type SerializeContent<I> = (content: I) => string;
 type DeserializeContent = (content: string) => unknown;
-export type AuthenticatedFetch = (
-  url: RequestInfo | URL,
-  options?: RequestInit
-) => Promise<Response>;
 
 type ReadOptions = {
   ignoreErrors: boolean;
@@ -62,98 +74,19 @@ export interface ReadAllResult<T extends z.ZodType> {
   errors: Error[];
 }
 
-// This type exists to avoid a circular dependency between user-data and atlas-service.
-export type AtlasServiceLike = {
-  userDataEndpoint: (
-    orgId: string,
-    projectId: string,
-    dataType: UserDataType,
-    id?: string
-  ) => string;
-  userScopedUserDataEndpoint: (dataType: UserDataType) => string;
-  authenticatedFetch: AuthenticatedFetch;
-};
-
-/** Where local user data is addressed; `createLocalUserDataHandler` serves it */
-export const LOCAL_USER_DATA_BASE_URL = 'compass-user-data://local';
-
-/**
- * Where a `UserData` reads and writes. Atlas is the user-data service; local
- * is Compass's own storage, reached through a fetch that speaks the same
- * routes (see `createLocalUserDataHandler`).
- */
-export type UserDataEnvironment<Type extends UserDataType = UserDataType> =
-  | ({
-      kind: 'atlas';
-      atlasService: AtlasServiceLike;
-    } & (Type extends UserScopedUserDataType
-      ? unknown
-      : { orgId: string; projectId: string }))
-  | { kind: 'local'; fetch: AuthenticatedFetch };
-
-/** Thrown for error statuses; `statusCode` matches AtlasServiceError's */
-export class UserDataRequestError extends Error {
-  statusCode: number;
-  constructor(statusCode: number, body: string) {
-    super(`${statusCode}: ${body}`);
-    this.name = 'UserDataRequestError';
-    this.statusCode = statusCode;
-  }
-}
-
-/**
- * Turns a function that answers plain `UserDataRequest`s into the fetch a
- * `UserData` uses. It throws on error statuses, as AtlasService's fetch does.
- */
-export function createUserDataFetch(
-  send: (request: UserDataRequest) => Promise<UserDataResponse>
-): AuthenticatedFetch {
-  return async (url, init) => {
-    const { status, body } = await send({
-      method: init?.method ?? 'GET',
-      url: url instanceof Request ? url.url : url.toString(),
-      body: typeof init?.body === 'string' ? init.body : undefined,
-    });
-    if (status >= 400) {
-      throw new UserDataRequestError(status, body);
-    }
-    return new Response(status === 204 ? null : body, { status });
-  };
-}
-
-/**
- * The fetch for local user data in the desktop renderer, which reaches it
- * through the bridge the preload script exposes. The bridge is looked up per
- * request, so creating this before the bridge exists is fine.
- */
-export function createBridgeUserDataFetch(): AuthenticatedFetch {
-  return createUserDataFetch((request) => {
-    const bridge = (globalThis as { compassUserData?: unknown })
-      .compassUserData as UserDataBridge | undefined;
-    if (!bridge) {
-      return Promise.reject(new Error('User data bridge is not available'));
-    }
-    return bridge.request(request);
-  });
-}
-
-function isNotFound(error: unknown): boolean {
-  return (error as { statusCode?: unknown } | null)?.statusCode === 404;
-}
-
 export class UserData<
   T extends z.ZodType,
   Type extends UserDataType = Exclude<UserDataType, UserScopedUserDataType>,
 > {
   private readonly validator: T;
   private readonly dataType: Type;
+  private readonly backend: UserDataBackend;
   private readonly serialize: SerializeContent<z.input<T>>;
   private readonly deserialize: DeserializeContent;
-  private readonly env: UserDataEnvironment<Type>;
   constructor(
     validator: T,
     dataType: Type,
-    env: UserDataEnvironment<Type>,
+    backend: UserDataBackend,
     {
       serialize = (content: z.input<T>) => JSON.stringify(content, null, 2),
       deserialize = JSON.parse,
@@ -165,68 +98,37 @@ export class UserData<
     assertsUserDataType(dataType);
     this.validator = validator;
     this.dataType = dataType;
+    this.backend = backend;
     this.serialize = serialize;
     this.deserialize = deserialize;
-    this.env = env;
   }
 
-  private get fetch(): AuthenticatedFetch {
-    return this.env.kind === 'atlas'
-      ? this.env.atlasService.authenticatedFetch
-      : this.env.fetch;
+  private withId<Rest extends unknown[]>(
+    args: ScopedArgs<Type, Rest>
+  ): [string, ...Rest] {
+    return (
+      isUserScopedUserDataType(this.dataType) ? [USER_SCOPED_ID, ...args] : args
+    ) as [string, ...Rest];
   }
 
-  private endpointFor(id?: string): string {
-    if (this.env.kind === 'local') {
-      const path = [this.dataType, id].filter((part) => part !== undefined);
-      return [LOCAL_USER_DATA_BASE_URL, ...path.map(encodeURIComponent)].join(
-        '/'
-      );
-    }
-    // TODO: update endpoints to reflect the merged api endpoints https://jira.mongodb.org/browse/CLOUDP-329716
-    if (isUserScopedUserDataType(this.dataType)) {
-      return this.env.atlasService.userScopedUserDataEndpoint(this.dataType);
-    }
-    const { orgId, projectId } = this.env as Partial<{
-      orgId: string;
-      projectId: string;
-    }>;
-    return this.env.atlasService.userDataEndpoint(
-      orgId ?? '',
-      projectId ?? '',
-      this.dataType,
-      id
-    );
-  }
-
-  private async put(id: string | undefined, content: z.input<T>) {
-    await this.fetch(this.endpointFor(id), {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        data: this.serialize(content),
-        createdAt: new Date(),
-      }),
-    });
+  private parse(data: string): z.output<T> {
+    return this.validator.parse(this.deserialize(data));
   }
 
   async write(
     ...args: ScopedArgs<Type, [content: z.input<T>]>
   ): Promise<boolean> {
-    const [id, content] = isUserScopedUserDataType(this.dataType)
-      ? ([undefined, args[0]] as [undefined, z.input<T>])
-      : (args as [string, z.input<T>]);
+    const [id, content] = this.withId(args);
     // Invalid content is a caller bug, so it throws rather than reading as a
     // failed write
     this.validator.parse(content);
     try {
-      await this.put(id, content);
+      await this.backend.put(this.dataType, id, this.serialize(content));
       return true;
     } catch (error) {
       log.error(mongoLogId(1_001_000_373), 'User Data', 'Error writing data', {
-        url: this.endpointFor(id),
+        type: this.dataType,
+        id,
         error: (error as Error).message,
       });
       return false;
@@ -234,18 +136,14 @@ export class UserData<
   }
 
   async delete(...args: ScopedArgs<Type, []>): Promise<boolean> {
-    const [id] = isUserScopedUserDataType(this.dataType)
-      ? [undefined]
-      : (args as [string]);
-    const url = this.endpointFor(id);
+    const [id] = this.withId(args);
     try {
-      await this.fetch(url, {
-        method: 'DELETE',
-      });
+      await this.backend.delete(this.dataType, id);
       return true;
     } catch (error) {
       log.error(mongoLogId(1_001_000_374), 'User Data', 'Error deleting data', {
-        url,
+        type: this.dataType,
+        id,
         error: (error as Error).message,
       });
       return false;
@@ -259,37 +157,27 @@ export class UserData<
       data: [],
       errors: [],
     };
-    let docs: { data: string }[];
+    let docs: string[];
     try {
-      const response = await this.fetch(this.endpointFor(undefined), {
-        method: 'GET',
-      });
-      const json = await response.json();
-      // The user-scoped route returns a single document; wrap it so the
-      // parsing loop below stays list-shaped for both scopes.
-      docs = isUserScopedUserDataType(this.dataType) ? [json] : json;
-    } catch (error) {
-      if (isUserScopedUserDataType(this.dataType) && isNotFound(error)) {
-        return result;
+      if (isUserScopedUserDataType(this.dataType)) {
+        const doc = await this.backend.get(this.dataType, USER_SCOPED_ID);
+        docs = doc === undefined ? [] : [doc];
+      } else {
+        docs = await this.backend.list(this.dataType);
       }
+    } catch (error) {
       if (!options.ignoreErrors) {
         throw error;
       }
       result.errors.push(error as Error);
       return result;
     }
-    try {
-      for (const item of docs) {
-        try {
-          const parsedData = this.deserialize(item.data);
-          result.data.push(this.validator.parse(parsedData));
-        } catch (error) {
-          result.errors.push(error as Error);
-        }
+    for (const doc of docs) {
+      try {
+        result.data.push(this.parse(doc));
+      } catch (error) {
+        result.errors.push(error as Error);
       }
-    } catch (error) {
-      // Not a list
-      result.errors.push(error as Error);
     }
     return result;
   }
@@ -297,17 +185,20 @@ export class UserData<
   async updateAttributes(
     ...args: ScopedArgs<Type, [data: Partial<z.input<T>>]>
   ): Promise<boolean> {
-    const [id, data] = isUserScopedUserDataType(this.dataType)
-      ? ([undefined, args[0]] as [undefined, Partial<z.input<T>>])
-      : (args as [string, Partial<z.input<T>>]);
+    const [id, data] = this.withId(args);
     try {
       const prevData = (await this.readOneById(id, { ignoreErrors: true })) as
         Record<string, unknown> | undefined;
-      await this.put(id, { ...prevData, ...data } as z.input<T>);
+      await this.backend.put(
+        this.dataType,
+        id,
+        this.serialize({ ...prevData, ...data } as z.input<T>)
+      );
       return true;
     } catch (error) {
       log.error(mongoLogId(1_001_000_375), 'User Data', 'Error updating data', {
-        url: this.endpointFor(id),
+        type: this.dataType,
+        id,
         error: (error as Error).message,
       });
       return false;
@@ -317,22 +208,16 @@ export class UserData<
   // A missing document is not an error: it reads as undefined even when
   // errors are not ignored, so callers can tell "never written" from "broken"
   private async readOneById(
-    id: string | undefined,
+    id: string,
     options: ReadOptions
   ): Promise<z.output<T> | undefined> {
-    const url = this.endpointFor(id);
     try {
-      const getResponse = await this.fetch(url, {
-        method: 'GET',
-      });
-      const json = await getResponse.json();
-      return this.validator.parse(this.deserialize(json.data as string));
+      const doc = await this.backend.get(this.dataType, id);
+      return doc === undefined ? undefined : this.parse(doc);
     } catch (error) {
-      if (isNotFound(error)) {
-        return undefined;
-      }
       log.error(mongoLogId(1_001_000_376), 'User Data', 'Error reading data', {
-        url,
+        type: this.dataType,
+        id,
         error: (error as Error).message,
       });
       if (!options.ignoreErrors) {
@@ -345,11 +230,7 @@ export class UserData<
   async readOne(
     ...args: ScopedArgs<Type, [options?: ReadOptions]>
   ): Promise<z.output<T> | undefined> {
-    const [id, options = { ignoreErrors: true }] = isUserScopedUserDataType(
-      this.dataType
-    )
-      ? [undefined, args[0] as ReadOptions | undefined]
-      : (args as [string, ReadOptions?]);
+    const [id, options = { ignoreErrors: true }] = this.withId(args);
     return this.readOneById(id, options);
   }
 }

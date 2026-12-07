@@ -1,5 +1,5 @@
 import { UserData, z } from '@mongodb-js/compass-user-data';
-import { createLocalUserDataFetch } from '@mongodb-js/compass-user-data/local';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 import { safeStorage } from 'electron';
 
 const AtlasPluginStateSchema = z.string().optional();
@@ -11,10 +11,11 @@ export class SecretStore {
   >;
   private readonly fileName = 'AtlasPluginState';
   constructor(basePath?: string) {
-    this.userData = new UserData(AtlasPluginStateSchema, 'AtlasState', {
-      kind: 'local',
-      fetch: createLocalUserDataFetch({ basePath }),
-    });
+    this.userData = new UserData(
+      AtlasPluginStateSchema,
+      'AtlasState',
+      new FsUserDataBackend({ basePath })
+    );
   }
 
   async getState(): Promise<string | undefined> {

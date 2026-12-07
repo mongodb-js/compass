@@ -1,33 +1,30 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
+import type { UserDataBackend } from '@mongodb-js/compass-user-data';
 import { exposeUserDataBridge } from './user-data';
 
 describe('exposeUserDataBridge', function () {
-  const request = { method: 'GET', url: 'compass-user-data://local/Users' };
   let ipcRenderer: { invoke: sinon.SinonStub };
   let contextBridge: { exposeInMainWorld: sinon.SinonStub };
 
   beforeEach(function () {
     ipcRenderer = {
-      invoke: sinon.stub().resolves({ status: 200, body: '[]' }),
+      invoke: sinon.stub().resolves(['{}']),
     };
     contextBridge = { exposeInMainWorld: sinon.stub() };
   });
 
-  it('forwards bridge requests to main', async function () {
-    const target = {} as Window & { compassUserData?: unknown };
+  it('forwards bridge calls to main', async function () {
+    const target = {} as Window & { compassUserData?: UserDataBackend };
     exposeUserDataBridge(target, ipcRenderer, contextBridge, false);
 
-    const response = await (
-      target.compassUserData as {
-        request(r: typeof request): Promise<unknown>;
-      }
-    ).request(request);
+    const docs = await target.compassUserData?.list('Users');
 
-    expect(response).to.deep.equal({ status: 200, body: '[]' });
+    expect(docs).to.deep.equal(['{}']);
     expect(ipcRenderer.invoke).to.have.been.calledOnceWithExactly(
       'compass:user-data',
-      request
+      'list',
+      'Users'
     );
     expect(contextBridge.exposeInMainWorld).to.not.have.been.called;
   });

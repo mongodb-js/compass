@@ -1,31 +1,47 @@
 /**
- * How the desktop renderer reaches Compass's local user data: the preload
- * script exposes a `UserDataBridge` as `globalThis.compassUserData`, and main
- * answers its requests on the `compass:user-data` IPC channel.
+ * How the desktop renderer reaches Compass's local user data without Node.js
+ * APIs: the preload script exposes a `UserDataBackend` as
+ * `globalThis.compassUserData`, and main answers its calls on one IPC channel
+ * (see `handleUserDataRequests`). This module has no runtime imports so the
+ * preload script can bundle it.
  */
+import type { UserDataBackend } from './user-data';
 
-/** A user-data request as plain data, so it can cross IPC or a contextBridge */
-export type UserDataRequest = {
-  method: string;
-  url: string;
-  body?: string;
-};
+export const USER_DATA_CHANNEL = 'compass:user-data';
 
-export type UserDataResponse = {
-  status: number;
-  body: string;
-};
-
-export type UserDataBridge = {
-  request(request: UserDataRequest): Promise<UserDataResponse>;
-};
-
-/** Requests arrive from the renderer, so main checks their shape first */
-export function isUserDataRequest(value: unknown): value is UserDataRequest {
-  const { method, url, body } = (value ?? {}) as Record<string, unknown>;
-  return (
-    typeof method === 'string' &&
-    typeof url === 'string' &&
-    (body === undefined || typeof body === 'string')
-  );
+/** The bridge the preload script exposes, forwarding each call to main */
+export function createUserDataBridge(
+  invoke: (channel: string, ...args: unknown[]) => Promise<unknown>
+): UserDataBackend {
+  return {
+    list: (type) =>
+      invoke(USER_DATA_CHANNEL, 'list', type) as Promise<string[]>,
+    get: (type, id) =>
+      invoke(USER_DATA_CHANNEL, 'get', type, id) as Promise<string | undefined>,
+    put: (type, id, data) =>
+      invoke(USER_DATA_CHANNEL, 'put', type, id, data) as Promise<void>,
+    delete: (type, id) =>
+      invoke(USER_DATA_CHANNEL, 'delete', type, id) as Promise<void>,
+  };
 }
+
+function bridge(): UserDataBackend {
+  const found = (globalThis as { compassUserData?: UserDataBackend })
+    .compassUserData;
+  if (!found) {
+    throw new Error('User data bridge is not available');
+  }
+  return found;
+}
+
+/**
+ * Local user data in the desktop renderer. The bridge is looked up per call,
+ * so storage can be created where there is no bridge (tests) and fails only
+ * when used.
+ */
+export const ipcUserDataBackend: UserDataBackend = {
+  list: async (type) => bridge().list(type),
+  get: async (type, id) => bridge().get(type, id),
+  put: async (type, id, data) => bridge().put(type, id, data),
+  delete: async (type, id) => bridge().delete(type, id),
+};

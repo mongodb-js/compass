@@ -31,8 +31,10 @@ import {
   translateToElectronProxyConfig,
 } from '@mongodb-js/devtools-proxy-support';
 import { utilityPortChannel } from '@mongodb-js/compass-events';
-import { isUserDataRequest } from '@mongodb-js/compass-user-data/bridge';
-import { createLocalUserDataHandler } from '@mongodb-js/compass-user-data/local';
+import {
+  FsUserDataBackend,
+  handleUserDataRequests,
+} from '@mongodb-js/compass-user-data/fs';
 import { setupProtocolHandlers } from './protocol-handling';
 import { setupTheme } from './theme';
 import type { AutoUpdateManagerState } from './auto-update-manager';
@@ -339,12 +341,9 @@ class CompassApplication {
       },
     });
 
-    const handleUserDataRequest = createLocalUserDataHandler();
-    ipcMain?.handle('compass:user-data', (_evt, request: unknown) =>
-      isUserDataRequest(request)
-        ? handleUserDataRequest(request)
-        : { status: 400, body: JSON.stringify({ error: 'Bad Request' }) }
-    );
+    if (ipcMain) {
+      handleUserDataRequests(ipcMain, new FsUserDataBackend());
+    }
 
     ipcMain?.handle('coverage', () => {
       return (global as any).__coverage__;

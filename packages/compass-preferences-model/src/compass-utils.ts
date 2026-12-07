@@ -4,7 +4,7 @@ import type { UserStorage } from './user-storage';
 import { UserStorageImpl } from './user-storage';
 import { getActiveUserId } from './utils';
 import { setupPreferences } from './setup-preferences';
-import type { PreferencesSafeStorage } from './setup-preferences';
+import type { PreferencesSafeStorage } from './preferences-user-data-storage';
 
 export async function setupPreferencesAndUser(
   globalPreferences: ParsedGlobalPreferencesResult,
