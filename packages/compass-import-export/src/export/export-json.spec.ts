@@ -2,7 +2,7 @@
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Readable, Writable } from 'node:stream';
+import { Writable } from 'node:stream';
 import { EJSON, Long } from 'bson';
 import chai from 'chai';
 import sinon from 'sinon';
@@ -11,7 +11,8 @@ import chaiAsPromised from 'chai-as-promised';
 import temp from 'temp';
 import { connect } from '@mongodb-js/mongodb-data-service';
 import type { DataService } from '@mongodb-js/mongodb-data-service';
-import type { FindCursor } from 'mongodb';
+import { Collection } from 'mongodb';
+import type { Document } from 'mongodb';
 
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import { createSandboxFromDefaultPreferences } from '@mongodb-js/compass-preferences-model';
@@ -398,6 +399,42 @@ describe('exportJSON', function () {
     expect(resultText).to.deep.equal(expectedText);
   });
 
+  it('closes the aggregation cursor when aborted mid-export', async function () {
+    await dataService.insertMany(
+      testNS,
+      [1, 2, 3, 4, 5].map((n) => ({ n }))
+    );
+    const aggregateSpy = sinon.spy(Collection.prototype, 'aggregate');
+    const abortController = new AbortController();
+    let writes = 0;
+    const output = new Writable({
+      write(_chunk, _encoding, callback) {
+        // Abort only after the first document was written so that the
+        // aggregation is in-flight with more batches to fetch.
+        if (++writes > 1) {
+          abortController.abort();
+        }
+        callback();
+      },
+    });
+
+    const result = await exportJSONFromAggregation({
+      dataService,
+      ns: testNS,
+      aggregation: {
+        stages: [{ $match: {} }],
+        options: { batchSize: 1 },
+      },
+      output,
+      variant: 'default',
+      abortSignal: abortController.signal,
+      preferences: await createSandboxFromDefaultPreferences(),
+    });
+
+    expect(result.aborted).to.be.true;
+    expect(aggregateSpy.firstCall.returnValue.closed).to.be.true;
+  });
+
   it('handles an empty collection', async function () {
     const abortController = new AbortController();
 
@@ -461,17 +498,13 @@ describe('exportJSON', function () {
   it('throws when the database stream errors', async function () {
     const abortController = new AbortController();
 
-    const mockReadStream = new Readable({
-      objectMode: true,
-      read: function () {
-        this.emit('error', new Error('example error cannot fetch docs'));
-      },
-    });
-
     sinon.stub(dataService, 'findCursor').returns({
-      stream: () => mockReadStream,
-      close: () => {},
-    } as unknown as FindCursor);
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
+        yield { example: 1 };
+        throw new Error('example error cannot fetch docs');
+      },
+    } as unknown as AsyncGenerator<Document>);
 
     await expect(
       exportJSONFromQuery({
