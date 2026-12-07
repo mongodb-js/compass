@@ -97,7 +97,10 @@ async function submitFolderModal(
 async function dragConnection(
   browser: CompassBrowser,
   connectionName: string,
-  targetSelector: string
+  targetSelector: string,
+  // Offset from the target's center; the drop area wraps the whole tree, so
+  // aim below the rows.
+  y = 0
 ) {
   const source = browser.$(Selectors.sidebarConnection(connectionName));
   await source.waitForDisplayed();
@@ -111,7 +114,7 @@ async function dragConnection(
   await target.waitForDisplayed();
   await browser
     .action('pointer')
-    .move({ origin: await target.getElement(), duration: 300 })
+    .move({ origin: await target.getElement(), y, duration: 300 })
     .up({ button: 0 })
     .perform();
 }
@@ -300,10 +303,13 @@ describe('Connection folders', function () {
     await dragConnection(browser, second, Selectors.sidebarConnection(first));
     await expectSidebarTree(browser, secondInWork);
 
+    // No uncategorized rows are left, so the empty space is the only target
+    const dropArea = browser.$(Selectors.SidebarUncategorizedDropArea);
     await dragConnection(
       browser,
       second,
-      Selectors.SidebarUncategorizedDropArea
+      Selectors.SidebarUncategorizedDropArea,
+      Math.floor((await dropArea.getSize('height')) / 2) - 10
     );
     await expectSidebarTree(browser, organizedTree);
 
