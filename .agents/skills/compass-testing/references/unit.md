@@ -7,14 +7,14 @@
 cd packages/<package-name>
 npm test src/path/to/file.spec.ts
 
-# Or from the monorepo root
+# Or from the monorepo root (the path is still relative to the package)
 npm test -w @mongodb-js/<package-name> src/path/to/file.spec.ts
 
 # Filter by describe/it title (from the package directory)
 npm test -- --grep="test description pattern"
 ```
 
-Use `--grep="pattern"` with an equals sign, not `--grep "pattern"`.
+The `--` is required; without it npm consumes `--grep` itself.
 
 ## Test components, not the store
 
@@ -30,10 +30,10 @@ To render fully wired Compass plugins, use the helpers built on top of Testing L
 // ❌ Asserting on Redux store internals
 render(<ItemList />);
 userEvent.click(screen.getByText(/buy milk/i));
-expect(store.getState().items.selectedId).toBe('1');
+expect(store.getState().items.selectedId).to.equal('1');
 
 // ✅ Asserting on what the user sees
 render(<ItemList />);
 userEvent.click(screen.getByText(/buy milk/i));
-expect(screen.getByRole('heading')).toHaveTextContent(/buy milk/i);
+expect(screen.getByRole('heading')).to.contain.text('buy milk');
 ```

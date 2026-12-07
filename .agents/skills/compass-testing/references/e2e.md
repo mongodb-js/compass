@@ -15,8 +15,9 @@ npm test -- --test-filter=collection-rename
 # Exclude specs with a leading !
 npm test -- --test-filter='collection-*' --test-filter='!collection-import'
 
-# compass-web sandbox
-npm run test-web -- --test-filter=collection-rename
+# compass-web sandbox. test-web wraps a nested `npm run test web`, so flags
+# need a second `--` or npm silently drops them (and runs the whole suite)
+npm run test-web -- -- --test-filter=collection-rename
 
 # Reuse servers you started yourself, stop on first failure
 npm run start-servers
@@ -27,7 +28,12 @@ npm run stop-servers
 
 By default `npm test` compiles Compass and starts and stops the local test servers itself. Pass `--no-compile` on repeat runs when nothing outside the e2e package changed.
 
-Failure screenshots go to `.log/screenshots`, Compass logs to `.log/output` (both under `packages/compass-e2e-tests`; `npm run clean` deletes them).
+Debug artifacts land in `packages/compass-e2e-tests/.log` (`npm run clean` deletes it):
+
+- `screenshots/` — failure screenshots
+- `compass-log.<name>.log` — Compass application log
+- `render.<name>.json` — renderer console log
+- `chromedriver.*.log`, `webdriver/` — driver logs; `electron-*.log` — Electron logs (desktop only)
 
 ## Writing a test
 
@@ -44,7 +50,7 @@ Start from a sibling spec in `tests/` for the `init` / `screenshotIfFailed` / `c
 
 The e2e matrix covers every supported OS (Windows, Ubuntu, RHEL, macOS), all major supported MongoDB versions, and the web runtime, both standalone (the compass-web sandbox) and inside MMS.
 
-Most e2e tests run on every PR commit but **aren't required checks**. If you're unsure, wait for them to pass before merging.
+Most e2e tests run on every PR commit but **don't block merging**. If you're unsure, wait for them to pass before merging. The `e2e-coverage-*` tasks are, however, required for publishing desktop releases.
 
 These **don't run on PRs**:
 
@@ -59,6 +65,8 @@ If your change touches these areas, run the relevant tests locally or start a ma
 
 E2E runs against a real non-prod Atlas Cloud environment, so turning an experiment on there can break existing tests.
 
-- Check that the e2e suite passes with the experiment enabled. Locally: `npm run test-web -- --test-in-atlas-cloud` (web) or `npm test -- --test-with-atlas-user` (desktop), with `--atlas-cloud-environment=dev|qa|staging|prod` (default `qa`). These create real Atlas users, orgs, projects and clusters.
+- Check that the e2e suite passes with the experiment enabled. Locally: `npm run test-web -- -- --test-in-atlas-cloud` (web) or `npm test -- --test-with-atlas-user` (desktop), with `--atlas-cloud-environment=dev|qa|staging|prod` (default `qa`). These create real Atlas users, orgs, projects and clusters.
+  - Both fail at startup unless `ATLAS_CLOUD_TEST_UTILS` is set: a base64-encoded JSON object of Atlas test-utility endpoints and test-user settings (shape: `ATLAS_CLOUD_TEST_UTILS` in `helpers/test-runner-context.ts`). In CI it comes from the Evergreen project variable `atlas_cloud_test_utils` (`.evergreen/functions.yml`); ask the team for the value rather than reconstructing it, and never commit it.
+  - Some specs also need `E2E_TESTS_ATLAS_*` variables (connection strings, X.509/IAM credentials; see `.evergreen/functions.yml`).
 - Consider also gating the change behind a Compass feature flag so tests can control it with `setFeature`.
 - The feature still needs its own e2e tests; don't just make the existing ones ignore it.
