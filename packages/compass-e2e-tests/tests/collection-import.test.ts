@@ -91,7 +91,17 @@ async function selectFieldType(
   );
   await fieldTypeSelectSpan.waitForDisplayed();
   await fieldTypeSelectSpan.scrollIntoView();
-  await browser.pause(1000);
+
+  // The column header's mixed-types warning tooltip opens while the pointer
+  // rests on the select and can cover the menu options, so move it away.
+  await browser.action('pointer').move({ x: 0, y: 0 }).perform();
+  await browser.waitUntil(async () => {
+    return !(await browser
+      .$$('[role="tooltip"]')
+      .some((tooltip) => tooltip.isDisplayed()));
+  });
+
+  await browser.waitForAnimations(fieldTypeSelectSpan);
   await fieldTypeSelectSpan.click();
 
   // Wait so that the menu animation can complete.
@@ -440,8 +450,10 @@ describe('Collection import', function () {
     await importJSONFile(browser, jsonPath);
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 25 of 16116');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 25 of 16116';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -483,8 +495,10 @@ describe('Collection import', function () {
     await importJSONFile(browser, jsonPath);
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 1 of 1');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 1 of 1';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -756,8 +770,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 25 of 16116');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 25 of 16116';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -949,8 +965,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 3 of 3');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 3 of 3';
+    });
 
     // show the array and object fields
     await browser.clickVisible(Selectors.ShowMoreFieldsButton);
@@ -1029,8 +1047,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 1 of 1');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 1 of 1';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -1172,8 +1192,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 1 of 1');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 1 of 1';
+    });
 
     const result = await browser.getFirstListDocument();
 

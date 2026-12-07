@@ -755,7 +755,10 @@ export interface DataService {
   ): Promise<number>;
 
   /**
-   * Returns a cursor to a sample on the collection.
+   * Returns an async iterator of documents sampled from the collection. The
+   * underlying cursor is closed when the iteration ends or is stopped early
+   * (ie. when the consumer calls `return()` or breaks out of a `for await`
+   * loop).
    *
    * @param ns  - The namespace to sample.
    * @param args - The sampling options.
@@ -766,7 +769,7 @@ export interface DataService {
     args?: SampleOptions,
     options?: AggregateOptions & Abortable,
     executionOptions?: ExecutionOptionsWithFallbackReadPreference
-  ): AggregationCursor;
+  ): AsyncGenerator<Document>;
 
   /**
    * Sample documents from the collection.
@@ -1066,6 +1069,16 @@ function op<T extends unknown[], K>(
       }
     };
   };
+}
+
+async function* iterateCursorDocuments(
+  cursor: FindCursor | AggregationCursor
+): AsyncGenerator<Document> {
+  await using _ = cursor;
+  for await (const doc of cursor) {
+    yield doc;
+    yield* cursor.readBufferedDocuments();
+  }
 }
 
 class DataServiceImpl extends WithLogContext implements DataService {
@@ -2635,16 +2648,18 @@ class DataServiceImpl extends WithLogContext implements DataService {
     samplingOptions: SampleOptions = {},
     options: AggregateOptions & Abortable = {},
     executionOptions?: ExecutionOptionsWithFallbackReadPreference
-  ): AggregationCursor {
+  ): AsyncGenerator<Document> {
     const pipeline = this._buildSamplingPipeline(samplingOptions);
 
-    return this.aggregateCursor(ns, pipeline, {
+    const cursor = this.aggregateCursor(ns, pipeline, {
       allowDiskUse: true,
       // When the read preference isn't set in the connection string explicitly,
       // then we allow consumers to default to a read preference, for instance
       // secondaryPreferred to avoid using the primary for analyzing documents.
       ...this._getOptionsWithFallbackReadPreference(options, executionOptions),
     });
+
+    return iterateCursorDocuments(cursor);
   }
 
   sample(

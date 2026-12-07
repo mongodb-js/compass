@@ -32,13 +32,30 @@ describe('guessFileType', function () {
   });
 
   it('detects unknown for a file where the second line is very long', async function () {
-    const chars: string[] = ['x', '\n']; // there is one line break
-    for (let i = 0; i < 1000001; i++) {
-      chars.push('x');
+    const text = `x\n${'x'.repeat(2_000_000)}`; // there is one line break
+    const chunks: string[] = [];
+    for (let offset = 0; offset < text.length; offset += 64 * 1024) {
+      chunks.push(text.slice(offset, offset + 64 * 1024));
     }
-    const input = Readable.from(chars.join(''));
+    // In chunks: a single chunk holding the whole file can be checked in full
+    const input = Readable.from(chunks);
     const { type } = await guessFileType({ input });
     expect(type).to.equal('unknown');
+  });
+
+  it('detects csv delivered in one chunk bigger than the detection limit', async function () {
+    const rows = ['a,b'];
+    while (rows.length * 4 < 2 * 1024 * 1024) {
+      rows.push('1,2');
+    }
+    // Chromium's File.stream() can hand over chunks of several MiB
+    const input = Readable.from([Buffer.from(rows.join('\n'))]);
+    const result = await guessFileType({ input });
+    expect(result).to.deep.equal({
+      type: 'csv',
+      csvDelimiter: ',',
+      newline: '\n',
+    });
   });
 
   it('detects json as long as there is one square bracket', async function () {
