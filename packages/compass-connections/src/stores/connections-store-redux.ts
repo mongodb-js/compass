@@ -9,6 +9,11 @@ import {
   getConnectionTitle,
   type ConnectionInfo,
 } from '@mongodb-js/connection-info';
+import {
+  isFolderNameEqual,
+  deserializeFolders,
+  mergeImportedFolders,
+} from '@mongodb-js/connection-storage/provider';
 import type {
   ConnectionStorage,
   Folder,
@@ -2468,6 +2473,32 @@ export const showEndOfLifeMongoDBWarningModal = (
   };
 };
 
+// Connections are already saved when this runs, so a failure here has to say
+// which part failed rather than reading as a failed import.
+async function importFolders(
+  folderStorage: FolderStorage,
+  { content, options }: { content: string; options?: ImportConnectionOptions }
+): Promise<void> {
+  try {
+    const imported = deserializeFolders(content);
+    const connectionIds =
+      options?.filterConnectionIds ?? Object.keys(imported.folderAssignments);
+    await folderStorage.save({
+      folderOrganization: mergeImportedFolders(
+        await folderStorage.load(),
+        imported,
+        connectionIds
+      ),
+    });
+  } catch (err) {
+    throw new Error(
+      `Connections were imported, but their folders could not be saved: ${
+        (err as Error).message
+      }`
+    );
+  }
+}
+
 export const importConnections = (options: {
   content: string;
   options?: ImportConnectionOptions;
@@ -2476,17 +2507,31 @@ export const importConnections = (options: {
   Promise<void>,
   ConnectionsImportStartAction | ConnectionsImportFinishAction
 > => {
-  return async (dispatch, _getState, { connectionStorage }) => {
+  return async (
+    dispatch,
+    _getState,
+    { connectionStorage, folderStorage, preferences }
+  ) => {
     dispatch({ type: ActionTypes.ConnectionsImportStart });
     let connections: ConnectionInfo[] = [];
     let error;
-    try {
-      if (connectionStorage.importConnections) {
+    if (connectionStorage.importConnections) {
+      try {
         await connectionStorage.importConnections(options);
-        connections = await connectionStorage.loadAll();
+        if (preferences.getPreferences().enableConnectionFolders) {
+          await importFolders(folderStorage, options);
+        }
+      } catch (err) {
+        error = err;
       }
-    } catch (err) {
-      error = err;
+      // Reload even on failure: connections may have been saved before the
+      // folder step threw, and the sidebar should show them.
+      try {
+        connections = await connectionStorage.loadAll();
+        await dispatch(loadFolders());
+      } catch (err) {
+        error ??= err;
+      }
     }
     dispatch({
       type: ActionTypes.ConnectionsImportFinish,
@@ -2534,9 +2579,8 @@ export function validateFolderName(
   }
 
   if (
-    existingNames.some(
-      (existingName) =>
-        existingName.toLocaleLowerCase() === trimmedName.toLocaleLowerCase()
+    existingNames.some((existingName) =>
+      isFolderNameEqual(existingName, trimmedName)
     )
   ) {
     return 'A folder with this name already exists';

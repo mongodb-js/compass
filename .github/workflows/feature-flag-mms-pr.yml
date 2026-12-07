@@ -29,7 +29,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 24.22.2
+          node-version: 24.23.0
           cache: 'npm'
 
       - name: Install npm@11.16.0
@@ -62,7 +62,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 24.22.2
+          node-version: 24.23.0
       - name: Install npm@11.16.0
         run: |
           npm install -g npm@11.16.0

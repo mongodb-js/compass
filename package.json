@@ -86,7 +86,7 @@
     "reflux": "^0.4.1"
   },
   "engines": {
-    "node": ">=24.22.2",
+    "node": ">=24.23.0",
     "npm": ">=11.16.0"
   },
   "bugs": {
@@ -100,6 +100,9 @@
   ],
   "overrides": {
     "autoevals": "^0.4.1",
+    "@mongodb-js/mcp-tools-mongodb": {
+      "mongodb": "7.5.0"
+    },
     "mongodb-connection-string-url@^7.0.3": {
       "whatwg-url": "14.0.0"
     },

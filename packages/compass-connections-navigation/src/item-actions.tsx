@@ -39,7 +39,11 @@ export const commonConnectionItemActions = ({
   connectionInfo: ConnectionInfo;
 } & FolderOptions): NavigationItemAction[] => {
   const isAtlas = !!connectionInfo.atlasMetadata;
-  const otherFolders = folders.filter((folder) => folder.id !== folderId);
+  const otherFolders = folders
+    .filter((folder) => folder.id !== folderId)
+    .sort((a, b) =>
+      a.name.toLocaleLowerCase().localeCompare(b.name.toLocaleLowerCase())
+    );
   const showFolderActions = isFoldersEnabled && !isAtlas;
   return stripNullActions([
     {
