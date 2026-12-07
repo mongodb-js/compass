@@ -33,6 +33,16 @@ export const listBodyStyles = css({
 const listItemStyles = css({
   padding: `${spacing[100]}px 0px`,
 });
+const listItemWithIconStyles = css({
+  display: 'flex',
+  alignItems: 'center',
+});
+const iconLabelStyles = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: spacing[100],
+  flex: 1,
+});
 
 export const selectAllLabelStyles = css({ lineHeight: '16px' });
 
@@ -40,6 +50,7 @@ export type SelectItem = {
   id: string;
   selected: boolean;
   disabled?: boolean;
+  icon?: React.ReactNode;
 };
 
 type SelectListProps<T extends SelectItem> = {
@@ -112,7 +123,11 @@ export function SelectList<T extends SelectItem>(
       <div className={listBodyStyles}>
         {items.map((item, index) => (
           <div
-            className={cx(listItemStyles, index % 2 === 0 && evenRowStyles)}
+            className={cx(
+              listItemStyles,
+              !!item.icon && listItemWithIconStyles,
+              index % 2 === 0 && evenRowStyles
+            )}
             key={`select-list-item-${item.id}`}
             data-testid={`select-list-item-${item.id}`}
           >
@@ -122,7 +137,11 @@ export function SelectList<T extends SelectItem>(
               id={`select-${item.id}`}
               name={`select-${item.id}`}
               data-testid={`select-${item.id}`}
-              label={item[label.displayLabelKey] as React.ReactNode}
+              label={
+                item.icon
+                  ? undefined
+                  : (item[label.displayLabelKey] as React.ReactNode)
+              }
               aria-label={
                 item[label.ariaLabelKey ?? label.displayLabelKey] as string
               }
@@ -130,6 +149,12 @@ export function SelectList<T extends SelectItem>(
               checked={item.selected}
               disabled={item.disabled || disabled}
             />
+            {!!item.icon && (
+              <div className={iconLabelStyles}>
+                {item.icon}
+                {item[label.displayLabelKey] as React.ReactNode}
+              </div>
+            )}
           </div>
         ))}
       </div>

@@ -810,6 +810,148 @@ describe('Multiple Connections Sidebar Component', function () {
           expect(screen.getByTestId(folders[0].id)).to.have.text('Work');
         });
       });
+
+      context('create folder modal', function () {
+        let folderStorage: InMemoryFolderStorage;
+
+        beforeEach(async function () {
+          folderStorage = new InMemoryFolderStorage({
+            folders: [{ id: 'personal', name: 'Personal' }],
+            assignments: { [savedFavoriteConnection.id]: 'personal' },
+          });
+          doRender(
+            undefined,
+            [savedFavoriteConnection, savedRecentConnection],
+            undefined,
+            { folderStorage, preferences: { enableConnectionFolders: true } }
+          );
+          await waitFor(() => screen.getByRole('tree'));
+
+          userEvent.click(screen.getByLabelText('Create folder'));
+          userEvent.type(await screen.findByLabelText('Folder name'), 'Work');
+          userEvent.click(screen.getByText('Create and add connections'));
+          await screen.findByText('Manage Connections');
+        });
+
+        it('creates the folder before connections are picked', async function () {
+          const { folders, assignments } = await folderStorage.load();
+          expect(folders.map(({ name }) => name)).to.deep.equal([
+            'Personal',
+            'Work',
+          ]);
+          expect(assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: 'personal',
+          });
+        });
+
+        it("shows the connection's current folder", function () {
+          expect(
+            screen.getByTestId(`select-list-item-${savedFavoriteConnection.id}`)
+          ).to.contain.text('Personal');
+          expect(
+            screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
+          ).not.to.contain.text('Personal');
+        });
+
+        it('lists connections with a favorite icon', function () {
+          expect(
+            within(
+              screen.getByTestId(
+                `select-list-item-${savedFavoriteConnection.id}`
+              )
+            ).getByLabelText('Favorite Icon')
+          ).to.exist;
+          expect(
+            within(
+              screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
+            ).getByLabelText('Outline Favorite Icon')
+          ).to.exist;
+        });
+
+        it('moves the selected connections into the folder', async function () {
+          const addButton = screen
+            .getByText('Add connections')
+            .closest('button');
+          expect(addButton).to.have.attribute('aria-disabled', 'true');
+
+          userEvent.click(
+            screen.getByTestId(`select-${savedRecentConnection.id}`),
+            undefined,
+            { skipPointerEventsCheck: true }
+          );
+          userEvent.click(screen.getByText('Add connections'));
+
+          await waitFor(() => {
+            expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+              'open'
+            );
+          });
+          const { folders, assignments } = await folderStorage.load();
+          expect(assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: 'personal',
+            [savedRecentConnection.id]: folders.find(
+              ({ name }) => name === 'Work'
+            )?.id,
+          });
+        });
+
+        it('closes without moving connections on skip', async function () {
+          userEvent.click(screen.getByText('Skip'));
+
+          await waitFor(() => {
+            expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+              'open'
+            );
+          });
+          expect((await folderStorage.load()).assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: 'personal',
+          });
+        });
+
+        it('filters connections by name', function () {
+          userEvent.type(screen.getByLabelText('Search connections'), '27020');
+          expect(
+            screen.queryByTestId(
+              `select-list-item-${savedFavoriteConnection.id}`
+            )
+          ).to.not.exist;
+          expect(
+            screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
+          ).to.exist;
+
+          userEvent.type(screen.getByLabelText('Search connections'), 'nope');
+          expect(screen.getByTestId('no-search-results')).to.have.text(
+            'No results found'
+          );
+        });
+
+        it('keeps selections hidden by the search', async function () {
+          userEvent.click(
+            screen.getByTestId(`select-${savedFavoriteConnection.id}`),
+            undefined,
+            { skipPointerEventsCheck: true }
+          );
+          userEvent.type(screen.getByLabelText('Search connections'), '27020');
+          userEvent.click(
+            screen.getByTestId(`select-${savedRecentConnection.id}`),
+            undefined,
+            { skipPointerEventsCheck: true }
+          );
+          userEvent.click(screen.getByText('Add connections'));
+
+          await waitFor(() => {
+            expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+              'open'
+            );
+          });
+          const { folders, assignments } = await folderStorage.load();
+          const workId = folders.find(({ name }) => name === 'Work')?.id;
+          expect(assignments).to.deep.equal({
+            [savedFavoriteConnection.id]: workId,
+            [savedRecentConnection.id]: workId,
+          });
+        });
+      });
     });
   });
 
@@ -921,7 +1063,22 @@ describe('Multiple Connections Sidebar Component', function () {
       expect(
         await screen.findByText('New folder Production created in sidebar.')
       ).to.be.visible;
-      expect(screen.getByText('Production')).to.be.visible;
+      expect(within(screen.getByRole('tree')).getByText('Production')).to.be
+        .visible;
+    });
+
+    it('should not close the folder modal while the folder is saving', async function () {
+      await renderWithFolders(true);
+      sinon.stub(folderStorage, 'save').returns(new Promise(() => {}));
+
+      userEvent.click(screen.getByLabelText('Create folder'));
+      userEvent.type(await screen.findByLabelText('Folder name'), 'Production');
+      userEvent.click(screen.getByTestId('submit-button'));
+
+      const cancelButton = screen.getByText('Cancel').closest('button');
+      expect(cancelButton).to.have.attribute('aria-disabled', 'true');
+      userEvent.keyboard('{Escape}');
+      expect(screen.getByTestId('folder-modal')).to.have.attribute('open');
     });
 
     it('should not create a folder whose name duplicates an existing one', async function () {
