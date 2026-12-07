@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from 'react';
-import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { pointerWithin, useDraggable, useDroppable } from '@dnd-kit/core';
+import type { CollisionDetection } from '@dnd-kit/core';
 import { css, cx, palette, spacing } from '@mongodb-js/compass-components';
 import { ROW_HEIGHT } from './constants';
 import type { SidebarTreeItem } from './tree-data';
@@ -100,15 +101,28 @@ export function DragPreview({ name }: { name: string }) {
   return <div className={dragOverlayStyles}>{name}</div>;
 }
 
+// The drop area wraps the rows, so prefer a row whenever the pointer is on one.
+export const collisionDetection: CollisionDetection = (args) => {
+  const collisions = pointerWithin(args);
+  const rows = collisions.filter(({ id }) => id !== UNCATEGORIZED_DROP_AREA_ID);
+  return rows.length > 0 ? rows : collisions;
+};
+
 const uncategorizedDropAreaStyles = css({
-  height: '100%',
+  flex: '1 1 auto',
+  minWidth: 0,
+  minHeight: 0,
 });
 
 const uncategorizedDropAreaActiveStyles = css({
   backgroundColor: 'var(--item-bg-color-active)',
 });
 
-export function UncategorizedDropArea() {
+export function UncategorizedDropArea({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { dropTarget } = useContext(FolderDndContext);
   const { setNodeRef } = useDroppable({ id: UNCATEGORIZED_DROP_AREA_ID });
   return (
@@ -119,6 +133,8 @@ export function UncategorizedDropArea() {
         dropTarget?.folderId === null && uncategorizedDropAreaActiveStyles
       )}
       data-testid="sidebar-uncategorized-drop-area"
-    />
+    >
+      {children}
+    </div>
   );
 }
