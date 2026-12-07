@@ -102,21 +102,27 @@ describe('Connection folders', function () {
   let compass: Compass;
   let browser: CompassBrowser;
   let exportFile: string;
-
-  const first = getDefaultConnectionNames(0);
-  const second = getDefaultConnectionNames(1);
+  let first: string;
+  let second: string;
+  let organizedTree: string[];
   const personal = 'Personal connection';
-  // Folders first, then uncategorized connections
-  const organizedTree = [
-    'Side projects',
-    `  ${personal}`,
-    'Work',
-    `  ${first}`,
-    second,
-  ];
 
   before(async function () {
     skipForWeb(this, 'connection folders are not enabled in compass-web yet');
+
+    // Default connections don't exist in compass-web/Atlas Cloud test runs,
+    // so this must stay after the skip above rather than at the top of the
+    // describe body, which always runs during spec collection.
+    first = getDefaultConnectionNames(0);
+    second = getDefaultConnectionNames(1);
+    // Folders first, then uncategorized connections
+    organizedTree = [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${first}`,
+      second,
+    ];
 
     const tmpdir = path.join(
       os.tmpdir(),
