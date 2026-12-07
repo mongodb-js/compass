@@ -1,6 +1,6 @@
 # E2E tests
 
-All e2e tests live in `packages/compass-e2e-tests`, powered by [webdriver.io](https://webdriver.io/docs/api) and mocha. Spec files in `tests/` are grouped by feature, usually one per Compass tab or area (`collection-indexes-tab.test.ts`, `connection-form.test.ts`, ...). Ignore `tests/README.md`; it's an outdated smoke checklist.
+All e2e tests live in `packages/compass-e2e-tests`, powered by [webdriver.io](https://webdriver.io/docs/api) and mocha. Spec files in `tests/` are grouped by feature, usually one per Compass tab or area (`collection-indexes-tab.test.ts`, `connection-form.test.ts`, ...).
 
 ## Running
 
