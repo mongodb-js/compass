@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import Sinon from 'sinon';
+import AppRegistry from '@mongodb-js/compass-app-registry';
 
 import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { createSandboxFromDefaultPreferences } from '@mongodb-js/compass-preferences-model';
@@ -106,6 +107,42 @@ describe('aiQueryReducer', function () {
         expect(store.getState().aiQuery.aiQueryRequestId).to.equal(null);
         expect(store.getState().aiQuery.errorMessage).to.equal(undefined);
         expect(store.getState().aiQuery.status).to.equal('success');
+      });
+    });
+
+    describe('when the response has no query and an empty pipeline', function () {
+      it('shows an error without generating an aggregation', async function () {
+        const localAppRegistry = new AppRegistry();
+        const onGenerateAggregation = sandbox.stub();
+        localAppRegistry.on(
+          'generate-aggregation-from-query',
+          onGenerateAggregation
+        );
+
+        const store = createStore({}, {
+          localAppRegistry,
+          atlasAiService: {
+            getQueryFromUserInput: sandbox.stub().resolves({
+              content: { query: {}, aggregation: { pipeline: '' } },
+            }),
+          },
+          connectionInfoRef,
+          dataService: {
+            sample() {
+              return Promise.resolve([]);
+            },
+          },
+          preferences,
+          logger: createNoopLogger(),
+          track: createNoopTrack(),
+          collection: mockCollectionModel,
+        } as any);
+        await store.dispatch(runAIQuery('test') as any);
+
+        expect(onGenerateAggregation).to.not.have.been.called;
+        expect(store.getState().aiQuery.errorMessage).to.equal(
+          'No query was returned from the ai. Consider re-wording your prompt.'
+        );
       });
     });
 
