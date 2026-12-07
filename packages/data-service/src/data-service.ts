@@ -1074,13 +1074,10 @@ function op<T extends unknown[], K>(
 async function* iterateCursorDocuments(
   cursor: FindCursor | AggregationCursor
 ): AsyncGenerator<Document> {
-  try {
-    for await (const doc of cursor) {
-      yield doc;
-      yield* cursor.readBufferedDocuments();
-    }
-  } finally {
-    await cursor.close();
+  await using _ = cursor;
+  for await (const doc of cursor) {
+    yield doc;
+    yield* cursor.readBufferedDocuments();
   }
 }
 

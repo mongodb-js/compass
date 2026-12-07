@@ -1218,7 +1218,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true }
         );
-        await cursor.return?.(undefined);
+        await cursor.return(undefined);
       });
 
       it('allows to pass down aggregation options to the driver', async function () {
@@ -1232,7 +1232,7 @@ describe('DataService', function () {
             bsonRegExp: true,
           }
         );
-        await cursor.return?.(undefined);
+        await cursor.return(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(dataService.aggregateCursor).to.have.been.calledWith(
@@ -1263,7 +1263,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: false }
         );
-        await cursor.return?.(undefined);
+        await cursor.return(undefined);
       });
 
       it('allows to pass fallbackReadPreference and sets the read preference when unset', async function () {
@@ -1323,7 +1323,7 @@ describe('DataService', function () {
             fallbackReadPreference: 'secondaryPreferred',
           }
         );
-        await cursor.return?.(undefined);
+        await cursor.return(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(dataService.aggregateCursor).to.have.been.calledWith(
