@@ -37,21 +37,9 @@ const connection: ConnectionInfo = {
   connectionOptions: { connectionString: 'mongodb://localhost:27017' },
 };
 
-function cursorOf(documents: unknown[]) {
-  return {
-    [Symbol.asyncIterator]() {
-      let index = 0;
-      return {
-        next(): Promise<IteratorResult<unknown>> {
-          return Promise.resolve(
-            index < documents.length
-              ? { done: false, value: documents[index++] }
-              : { done: true, value: undefined }
-          );
-        },
-      };
-    },
-  };
+// eslint-disable-next-line @typescript-eslint/require-await
+async function* cursorOf(documents: unknown[]) {
+  yield* documents;
 }
 
 // Exercise the collection plugin's public eligibility prop without loading the CRUD plugin.
