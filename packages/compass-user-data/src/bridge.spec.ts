@@ -69,7 +69,7 @@ describe('user data bridge', function () {
       [
         ['get', 'NotAType', 'a'],
         ['get', 'FavoriteQueries', 1],
-        ['put', 'FavoriteQueries', 'a', { name: 'x' }],
+        ['update', 'FavoriteQueries', 'a', { name: 'x' }],
         ['rename', 'FavoriteQueries', 'a'],
       ].map((args) =>
         listener({}, ...args).then(

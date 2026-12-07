@@ -18,8 +18,8 @@ export function createUserDataBridge(
       invoke(USER_DATA_CHANNEL, 'list', type) as Promise<string[]>,
     get: (type, id) =>
       invoke(USER_DATA_CHANNEL, 'get', type, id) as Promise<string | undefined>,
-    put: (type, id, data) =>
-      invoke(USER_DATA_CHANNEL, 'put', type, id, data) as Promise<void>,
+    update: (type, id, data) =>
+      invoke(USER_DATA_CHANNEL, 'update', type, id, data) as Promise<void>,
     delete: (type, id) =>
       invoke(USER_DATA_CHANNEL, 'delete', type, id) as Promise<void>,
   };
@@ -42,6 +42,6 @@ function bridge(): UserDataBackend {
 export const ipcUserDataBackend: UserDataBackend = {
   list: async (type) => bridge().list(type),
   get: async (type, id) => bridge().get(type, id),
-  put: async (type, id, data) => bridge().put(type, id, data),
+  update: async (type, id, data) => bridge().update(type, id, data),
   delete: async (type, id) => bridge().delete(type, id),
 };

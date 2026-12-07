@@ -58,7 +58,7 @@ export interface UserDataBackend {
   list(type: UserDataType): Promise<string[]>;
   /** `undefined` when the document does not exist, which is not an error */
   get(type: UserDataType, id: string): Promise<string | undefined>;
-  put(type: UserDataType, id: string, data: string): Promise<void>;
+  update(type: UserDataType, id: string, data: string): Promise<void>;
   delete(type: UserDataType, id: string): Promise<void>;
 }
 
@@ -123,7 +123,7 @@ export class UserData<
     // failed write
     this.validator.parse(content);
     try {
-      await this.backend.put(this.dataType, id, this.serialize(content));
+      await this.backend.update(this.dataType, id, this.serialize(content));
       return true;
     } catch (error) {
       log.error(mongoLogId(1_001_000_373), 'User Data', 'Error writing data', {
@@ -189,7 +189,7 @@ export class UserData<
     try {
       const prevData = (await this.readOneById(id, { ignoreErrors: true })) as
         Record<string, unknown> | undefined;
-      await this.backend.put(
+      await this.backend.update(
         this.dataType,
         id,
         this.serialize({ ...prevData, ...data } as z.input<T>)

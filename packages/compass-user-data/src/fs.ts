@@ -91,7 +91,7 @@ export class FsUserDataBackend implements UserDataBackend {
     }
   }
 
-  async put(type: UserDataType, id: string, data: string): Promise<void> {
+  async update(type: UserDataType, id: string, data: string): Promise<void> {
     const file = this.file(type, id);
     await fs.mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, data, { encoding: 'utf-8' });
@@ -136,9 +136,9 @@ export function handleUserDataRequests(
     switch (method) {
       case 'get':
         return backend.get(type, id);
-      case 'put':
+      case 'update':
         assertString(data, 'data');
-        return backend.put(type, id, data);
+        return backend.update(type, id, data);
       case 'delete':
         return backend.delete(type, id);
       default:

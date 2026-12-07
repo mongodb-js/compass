@@ -31,7 +31,7 @@ describe('FsUserDataBackend', function () {
   });
 
   it('stores the data as the document file', async function () {
-    await backend.put('RecentQueries', id, '{"name":"a"}');
+    await backend.update('RecentQueries', id, '{"name":"a"}');
 
     expect(
       await fs.readFile(
@@ -47,8 +47,8 @@ describe('FsUserDataBackend', function () {
   });
 
   it('lists every document of a type', async function () {
-    await backend.put('SavedPipelines', id, '1');
-    await backend.put('SavedPipelines', 'other', '2');
+    await backend.update('SavedPipelines', id, '1');
+    await backend.update('SavedPipelines', 'other', '2');
 
     expect((await backend.list('SavedPipelines')).sort()).to.deep.equal([
       '1',
@@ -57,7 +57,7 @@ describe('FsUserDataBackend', function () {
   });
 
   it('skips entries in a type folder that are not readable documents', async function () {
-    await backend.put('SavedPipelines', id, '1');
+    await backend.update('SavedPipelines', id, '1');
     await fs.writeFile(path.join(basePath, 'SavedPipelines', 'notes.txt'), 'x');
     await fs.mkdir(path.join(basePath, 'SavedPipelines', 'folder.json'));
 
@@ -65,7 +65,7 @@ describe('FsUserDataBackend', function () {
   });
 
   it('deletes a document', async function () {
-    await backend.put('RecentQueries', id, '1');
+    await backend.update('RecentQueries', id, '1');
 
     await backend.delete('RecentQueries', id);
 
@@ -80,7 +80,7 @@ describe('FsUserDataBackend', function () {
 
   it('rejects an id that would leave the type folder', async function () {
     const error = await backend
-      .put('RecentQueries', '../Connections/x', '1')
+      .update('RecentQueries', '../Connections/x', '1')
       .catch((err: unknown) => err);
 
     expect(error)

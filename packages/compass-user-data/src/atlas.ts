@@ -80,7 +80,7 @@ export class AtlasUserDataBackend implements UserDataBackend {
     }
   }
 
-  async put(type: UserDataType, id: string, data: string): Promise<void> {
+  async update(type: UserDataType, id: string, data: string): Promise<void> {
     await this.atlasService.authenticatedFetch(this.endpoint(type, id), {
       method: 'PUT',
       headers: {
