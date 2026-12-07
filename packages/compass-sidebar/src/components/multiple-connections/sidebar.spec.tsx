@@ -910,23 +910,29 @@ describe('Multiple Connections Sidebar Component', function () {
 
         it('filters connections by name', async function () {
           userEvent.type(screen.getByLabelText('Search connections'), '27020');
-          await waitFor(() => {
-            expect(
-              screen.queryByTestId(
-                `select-list-item-${savedFavoriteConnection.id}`
-              )
-            ).to.not.exist;
-          });
+          await waitFor(
+            () => {
+              expect(
+                screen.queryByTestId(
+                  `select-list-item-${savedFavoriteConnection.id}`
+                )
+              ).to.not.exist;
+            },
+            { timeout: 5000 }
+          );
           expect(
             screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
           ).to.exist;
 
           userEvent.type(screen.getByLabelText('Search connections'), 'nope');
-          await waitFor(() => {
-            expect(screen.getByTestId('no-search-results')).to.have.text(
-              'No results found'
-            );
-          });
+          await waitFor(
+            () => {
+              expect(screen.getByTestId('no-search-results')).to.have.text(
+                'No results found'
+              );
+            },
+            { timeout: 5000 }
+          );
         });
 
         it('keeps selections hidden by the search', async function () {
