@@ -396,6 +396,8 @@ buildvariants:
       - name: test-can-bundle-compass-web
 
   - name: test-web-sandbox-atlas-cloud
+    tags:
+      - run-on-pr
     display_name: Test Compass Web (w/ Atlas Cloud login and Free Tier cluster)
     run_on: ubuntu2404-latest-large
     tasks:
