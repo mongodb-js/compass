@@ -33,7 +33,7 @@ npm run test -w packages/<package-name>
 npx lerna run test --scope @mongodb-js/<package-name>
 
 # Only packages changed since main
-npx lerna run test --since
+npm run test-changed
 
 # Changed packages one at a time, pausing on failure so you can fix and continue
 npm run changed test -- --interactive [--force-all]
