@@ -186,12 +186,12 @@ class FileSizeEnforcer extends Transform {
     enc: unknown,
     cb: (err: null | Error, chunk?: Buffer) => void
   ) {
-    this.length += chunk.length;
     if (this.length > MAX_LENGTH) {
       cb(new Error(`CSV still not detected after ${MAX_LENGTH} bytes`));
-    } else {
-      cb(null, chunk);
+      return;
     }
+    this.length += chunk.length;
+    cb(null, chunk);
   }
 }
 
