@@ -92,6 +92,17 @@ async function selectFieldType(
   await fieldTypeSelectSpan.waitForDisplayed();
   await fieldTypeSelectSpan.scrollIntoView();
   await browser.pause(1000);
+
+  // The column header's mixed-types warning tooltip opens while the pointer
+  // rests on the select and can cover the menu options, so move it away.
+  await browser.action('pointer').move({ x: 0, y: 0 }).perform();
+  await browser.waitUntil(async () => {
+    const shown = await browser
+      .$$('[role="tooltip"]')
+      .map((tooltip) => tooltip.isDisplayed());
+    return !shown.includes(true);
+  });
+
   await fieldTypeSelectSpan.click();
 
   // Wait so that the menu animation can complete.
