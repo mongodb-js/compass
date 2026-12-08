@@ -293,6 +293,7 @@ export const ActionTypes = {
   FoldersLoadSuccess: 'FoldersLoadSuccess',
   CreateFolder: 'CreateFolder',
   RenameFolder: 'RenameFolder',
+  SetFolderColor: 'SetFolderColor',
   DeleteFolder: 'DeleteFolder',
   MoveConnectionsToFolder: 'MoveConnectionsToFolder',
 } as const;
@@ -446,6 +447,12 @@ type RenameFolderAction = {
   type: typeof ActionTypes.RenameFolder;
   folderId: string;
   name: string;
+};
+
+type SetFolderColorAction = {
+  type: typeof ActionTypes.SetFolderColor;
+  folderId: string;
+  color: string | undefined;
 };
 
 type DeleteFolderAction = {
@@ -1301,6 +1308,22 @@ const reducer: Reducer<State, Action> = (state = INITIAL_STATE, action) => {
         byId: {
           ...state.folders.byId,
           [action.folderId]: { ...folder, name: action.name },
+        },
+      },
+    };
+  }
+  if (isAction<SetFolderColorAction>(action, ActionTypes.SetFolderColor)) {
+    const folder = state.folders.byId[action.folderId];
+    if (!folder) {
+      return state;
+    }
+    return {
+      ...state,
+      folders: {
+        ...state.folders,
+        byId: {
+          ...state.folders.byId,
+          [action.folderId]: { ...folder, color: action.color },
         },
       },
     };
@@ -2749,6 +2772,73 @@ export const renameFolder = (
       variant: 'success',
     });
     track('Folder Renamed', {});
+  };
+};
+
+export const setFolderColor = (
+  folderId: string,
+  color: string | undefined,
+  applyToConnections: boolean
+): ConnectionsThunkAction<
+  Promise<void>,
+  SetFolderColorAction | SaveConnectionInfoAction
+> => {
+  return async (
+    dispatch,
+    getState,
+    { folderStorage, track, logger: { log, mongoLogId } }
+  ) => {
+    const state = getState();
+    if (!state.folders.byId[folderId]) {
+      return;
+    }
+
+    try {
+      const folders = state.folders.ids.map((id) =>
+        id === folderId
+          ? { ...state.folders.byId[id], color }
+          : state.folders.byId[id]
+      );
+
+      await folderStorage.save({
+        folderOrganization: { folders, assignments: state.folderAssignments },
+      });
+    } catch (err) {
+      log.error(
+        mongoLogId(1_001_000_464),
+        'Connection UI',
+        'Failed to set folder color',
+        { error: (err as Error).message }
+      );
+      openToast(FOLDER_TOAST_ID, {
+        title: 'Failed to assign folder color',
+        description: (err as Error).message,
+        variant: 'warning',
+      });
+      return;
+    }
+
+    dispatch({ type: ActionTypes.SetFolderColor, folderId, color });
+
+    if (applyToConnections) {
+      await Promise.all(
+        state.connections.ids
+          .filter((id) => state.folderAssignments[id] === folderId)
+          .map((id) => {
+            const { info } = state.connections.byId[id];
+            return dispatch(
+              saveConnectionInfo({
+                ...info,
+                favorite: { name: '', ...info.favorite, color },
+              })
+            );
+          })
+      );
+    }
+
+    track('Folder Color Assigned', {
+      applied_to_connections: applyToConnections,
+    });
   };
 };
 

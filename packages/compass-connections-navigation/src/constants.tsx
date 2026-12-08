@@ -32,6 +32,7 @@ export type Actions =
   | 'refresh-databases'
   // folder item related actions
   | 'rename-folder'
+  | 'assign-folder-color'
   | 'delete-folder'
   // database item related actions
   | 'select-database'

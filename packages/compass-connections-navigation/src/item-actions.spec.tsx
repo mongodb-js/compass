@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import type { ConnectionInfo } from '@mongodb-js/connection-info';
-import { commonConnectionItemActions } from './item-actions';
+import { commonConnectionItemActions, folderItemActions } from './item-actions';
 
 const connectionInfo: ConnectionInfo = {
   id: 'conn_1',
@@ -121,5 +121,13 @@ describe('commonConnectionItemActions', function () {
     });
     expect(findMoveTo(actions)).to.exist;
     expect(findAction(actions, 'remove-from-folder')).to.exist;
+  });
+});
+
+describe('folderItemActions', function () {
+  it('lists assign color between rename and delete', function () {
+    expect(
+      folderItemActions().map((item) => 'action' in item && item.action)
+    ).to.deep.equal(['rename-folder', 'assign-folder-color', 'delete-folder']);
   });
 });

@@ -119,6 +119,23 @@ async function dragConnection(
     .perform();
 }
 
+async function getConnectionColor(
+  browser: CompassBrowser,
+  connectionName: string
+) {
+  await browser.selectConnectionMenuItem(
+    connectionName,
+    Selectors.EditConnectionItem
+  );
+  await browser.waitForOpenModal(Selectors.ConnectionModal);
+  const color = await browser
+    .$(Selectors.ConnectionFormConnectionColor)
+    .getValue();
+  await browser.clickVisible(Selectors.ConnectionModalCloseButton);
+  await browser.waitForOpenModal(Selectors.ConnectionModal, { reverse: true });
+  return color;
+}
+
 async function dismissToast(browser: CompassBrowser, toast: string) {
   await browser.$(toast).waitForDisplayed();
   await browser.clickVisible(Selectors.closeToastButton(toast));
@@ -357,5 +374,36 @@ describe('Connection folders', function () {
       `  ${second}`,
       first,
     ]);
+  });
+
+  it('assigns a color to a folder and its connections', async function () {
+    const firstColor = await getConnectionColor(browser, first);
+
+    await selectFolderMenuItem(browser, 'Work', 'Assign color');
+    await browser.waitForOpenModal(Selectors.FolderColorModal);
+    await browser.clickVisible(Selectors.folderColorSwatch('color3'));
+    await browser.clickParent(Selectors.FolderColorApplyToConnectionsCheckbox);
+    await browser.clickVisible(Selectors.FolderColorModalSubmitButton);
+    await browser.waitForOpenModal(Selectors.FolderColorModal, {
+      reverse: true,
+    });
+
+    expect(await getConnectionColor(browser, second)).to.equal('color3');
+    expect(await getConnectionColor(browser, first)).to.equal(firstColor);
+
+    // The folder keeps its color
+    await selectFolderMenuItem(browser, 'Work', 'Assign color');
+    await browser.waitForOpenModal(Selectors.FolderColorModal);
+    expect(
+      await browser
+        .$(Selectors.FolderColorSelectedSwatch)
+        .getAttribute('data-testid')
+    ).to.equal('color-swatch-color3');
+    await browser.clickVisible(
+      browser.$(Selectors.FolderColorModal).$('aria/Cancel')
+    );
+    await browser.waitForOpenModal(Selectors.FolderColorModal, {
+      reverse: true,
+    });
   });
 });
