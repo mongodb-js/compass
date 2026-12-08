@@ -227,6 +227,7 @@ export { ChevronCollapse } from './components/chevron-collapse-icon';
 export { formatDate, formatDuration } from './utils/format-date';
 export { compactBytes, compactNumber } from './utils/format';
 export { nbsp } from './utils/nbsp';
+export { getIdSelector } from './utils/id-selector';
 export {
   VirtualList,
   type VirtualListRef,
