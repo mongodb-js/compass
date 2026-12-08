@@ -29,12 +29,11 @@ import {
   COMPASS_CONNECTION_ID,
   ToolsConnectionManager,
 } from '../../tools-connection-manager';
+import type { ToolsConnectParams } from '../../tools-connection-manager';
 import { ToolsConnectionRegistry } from '../../tools-connection-registry';
 import { removeZodTransforms } from '../../remove-zod-transforms';
 import { READ_ONLY_DATABASE_TOOLS } from '../../available-tools';
 import type { ToolsRpcMethod } from './protocol';
-import type { ConnectParamsWire } from './connect-params';
-import { decodeConnectParams } from './connect-params';
 import { serveToolsRequests } from './session';
 
 export type ToolDefinitionInfo = {
@@ -231,16 +230,11 @@ export class ToolsHost {
           }));
       }
       case 'performToolCall': {
-        const {
-          toolName,
-          toolArgs,
-          connectParams: encodedConnectParams,
-        } = params as {
+        const { toolName, toolArgs, connectParams } = params as {
           toolName: string;
           toolArgs: unknown;
-          connectParams: ConnectParamsWire;
+          connectParams: ToolsConnectParams;
         };
-        const connectParams = decodeConnectParams(encodedConnectParams);
         const server = this.ensureServerStarted();
         const toolBase = server.tools.find((t) => t.name === toolName);
         if (!toolBase) {

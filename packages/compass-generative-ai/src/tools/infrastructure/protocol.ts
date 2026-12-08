@@ -1,3 +1,9 @@
+import type {
+  BSONValues,
+  SerializedError,
+  SignalParents,
+} from '@mongodb-js/structured-transfer';
+
 export type ToolsRpcMethod =
   /**
    * Keeps the MCP server's runtime config in sync with Compass preferences.
@@ -16,8 +22,8 @@ export type ToolsRpcMethod =
   /**
    * Executes one database tool. Sent by the renderer per AI tool call.
    * The utility connects the driver to the given connection, invokes the tool
-   * with the request's abort signal (identified via the abort-for-id pattern,
-   * see `rpc-client.ts`), disconnects in `finally`, and resolves with the
+   * with the request's abort signal (carried by
+   * `@mongodb-js/structured-transfer`), disconnects in `finally`, and resolves with the
    * tool result, which is plain data.
    */
   | 'performToolCall'
@@ -28,18 +34,30 @@ export type ToolsRpcMethod =
    */
   | 'stopServer';
 
+/**
+ * `payload` holds the params and the request's AbortSignal, prepared by
+ * `@mongodb-js/structured-transfer`: BSON values are listed in `bsonValues`,
+ * and the signal is swapped for a stand-in listed in `signalParents`.
+ */
 export type ToolsRpcRequest = {
   kind: 'request';
   id: number;
   method: ToolsRpcMethod;
-  params: unknown;
+  payload: { params: unknown; signal: AbortSignal };
+  bsonValues: BSONValues;
+  signalParents: SignalParents;
 };
 
 export type ToolsRpcResponse = { kind: 'response'; id: number } & (
-  { ok: true; result: unknown } | { ok: false; error: string }
+  | { ok: true; result: unknown; bsonValues: BSONValues }
+  | ({ ok: false } & SerializedError)
 );
 
-export type ToolsRpcAbort = { kind: 'abort'; id: number };
+export type ToolsRpcAbort = {
+  kind: 'abort';
+  abortSignalId: number;
+  reason: SerializedError;
+};
 
 export type ToolsRpcMessage =
   ToolsRpcRequest | ToolsRpcResponse | ToolsRpcAbort;
