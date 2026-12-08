@@ -1,10 +1,16 @@
 import { expect } from 'chai';
 import sinon from 'sinon';
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
+import { RpcServer } from '@mongodb-js/compass-events';
 import { DataServiceRenderer } from './data-service-renderer';
 import { serveDataService } from './utility';
 import type { UnboundDataServiceImplLogger } from './logger';
 import { mongoLogId } from './logger';
+import type {
+  DataServiceRpcEvents,
+  DataServiceRpcMethods,
+  DataServiceState,
+} from './rpc-protocol';
 
 const noopLogger: UnboundDataServiceImplLogger = {
   debug() {},
@@ -105,5 +111,87 @@ describe('DataServiceRenderer', function () {
     await dataService.disconnect();
     expect(listener).to.have.been.calledOnce;
     expect(dataService.isConnected()).to.equal(false);
+  });
+});
+
+describe('DataServiceRenderer with a stub utility', function () {
+  const state: DataServiceState = {
+    isConnected: true,
+    mongoClientConnectionOptions: undefined,
+    lastSeenTopology: null,
+    isWritable: true,
+    csfleMode: 'unavailable',
+  };
+  let channel: MessageChannel;
+  let utility: {
+    connect: sinon.SinonStub;
+    finishReauthentication: sinon.SinonStub;
+  };
+  let server: RpcServer<DataServiceRpcEvents>;
+  let finished: Promise<unknown[]>;
+
+  beforeEach(function () {
+    channel = new MessageChannel();
+    let resolveFinished: (args: unknown[]) => void;
+    finished = new Promise((resolve) => (resolveFinished = resolve));
+    utility = {
+      connect: sinon.stub().resolves(state),
+      finishReauthentication: sinon.stub().callsFake((...args: unknown[]) => {
+        resolveFinished(args);
+      }),
+    };
+    server = RpcServer.create<DataServiceRpcMethods, DataServiceRpcEvents>(
+      channel.port2,
+      utility as unknown as DataServiceRpcMethods
+    );
+  });
+
+  afterEach(function () {
+    server[Symbol.dispose]();
+    channel.port1.close();
+  });
+
+  it('keeps the device flow callback local and forwards its calls', async function () {
+    const notified = Promise.withResolvers<unknown>();
+    const notifyDeviceFlow = sinon.spy(notified.resolve);
+    const dataService = new DataServiceRenderer(channel.port1, {
+      connectionString: 'mongodb://localhost:27017',
+      oidc: { notifyDeviceFlow } as Record<string, unknown>,
+    });
+    await dataService.connect();
+    const [params] = utility.connect.firstCall.args;
+    expect(params.notifyDeviceFlow).to.equal(true);
+    expect(params.connectionOptions.oidc).to.deep.equal({});
+
+    const information = { verificationUrl: 'http://x', userCode: 'abc' };
+    server.emit('notifyDeviceFlow', information);
+    expect(await notified.promise).to.deep.equal(information);
+    expect(notifyDeviceFlow).to.have.been.calledOnce;
+  });
+
+  it('finishes reauthentication after running every handler', async function () {
+    const dataService = new DataServiceRenderer(channel.port1, {
+      connectionString: 'mongodb://localhost:27017',
+    });
+    const first = sinon.stub().resolves();
+    const second = sinon.stub().resolves();
+    dataService.addReauthenticationHandler(first);
+    dataService.addReauthenticationHandler(second);
+    server.emit('reauthenticationRequested', 7);
+    expect(await finished).to.deep.equal([7, undefined]);
+    expect(first).to.have.been.calledBefore(second);
+  });
+
+  it('finishes reauthentication with the handler error', async function () {
+    const dataService = new DataServiceRenderer(channel.port1, {
+      connectionString: 'mongodb://localhost:27017',
+    });
+    dataService.addReauthenticationHandler(() =>
+      Promise.reject(new Error('Reauthentication declined'))
+    );
+    server.emit('reauthenticationRequested', 3);
+    const [id, error] = await finished;
+    expect(id).to.equal(3);
+    expect(error).to.have.property('message', 'Reauthentication declined');
   });
 });

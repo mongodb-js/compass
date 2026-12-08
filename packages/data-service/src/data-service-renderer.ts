@@ -14,7 +14,12 @@ import type {
 import type { ReauthenticationHandler } from './connect-mongo-client';
 import { configuredKMSProviders } from './kms-providers';
 import { FORWARDED_METHODS } from './rpc-protocol';
-import type { DataServiceRpcMethods, DataServiceState } from './rpc-protocol';
+import type {
+  DataServiceRpcEvents,
+  DataServiceRpcMethods,
+  DataServiceState,
+  DeviceFlowInformation,
+} from './rpc-protocol';
 
 /** Forwarded methods the stand-in implements itself */
 const OWN_METHODS = [
@@ -48,7 +53,10 @@ const DISCONNECTED: DataServiceState = {
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 class DataServiceRenderer implements DataService {
   readonly id = nextId++;
-  private readonly _client: RpcClient<DataServiceRpcMethods>;
+  private readonly _client: RpcClient<
+    DataServiceRpcMethods,
+    DataServiceRpcEvents
+  >;
   private readonly _connectionOptions: Readonly<ConnectionOptions>;
   private readonly _proxyOptions: DevtoolsProxyOptions | undefined;
   private _state: DataServiceState = DISCONNECTED;
@@ -61,7 +69,13 @@ class DataServiceRenderer implements DataService {
     connectionOptions: Readonly<ConnectionOptions>,
     proxyOptions?: DevtoolsProxyOptions
   ) {
-    this._client = RpcClient.create<DataServiceRpcMethods>(port);
+    this._client = RpcClient.create<
+      DataServiceRpcMethods,
+      DataServiceRpcEvents
+    >(port);
+    this._client.on('reauthenticationRequested', (id) => {
+      void this._reauthenticate(id);
+    });
     this._connectionOptions = connectionOptions;
     this._proxyOptions = proxyOptions;
   }
@@ -91,10 +105,21 @@ class DataServiceRenderer implements DataService {
     productName,
     productDocsLink,
   }: ConnectOptions = {}): Promise<void> {
+    // Set at runtime by the connection form, though the type leaves it out
+    const { notifyDeviceFlow, ...oidc } = (this._connectionOptions.oidc ??
+      {}) as NonNullable<ConnectionOptions['oidc']> & {
+      notifyDeviceFlow?: (information: DeviceFlowInformation) => void;
+    };
+    if (notifyDeviceFlow) {
+      this._client.on('notifyDeviceFlow', notifyDeviceFlow);
+    }
     this._state = await this._client.call(
       'connect',
       {
-        connectionOptions: this._connectionOptions,
+        connectionOptions: this._connectionOptions.oidc
+          ? { ...this._connectionOptions, oidc }
+          : this._connectionOptions,
+        notifyDeviceFlow: !!notifyDeviceFlow,
         proxyOptions: this._proxyOptions,
         productName,
         productDocsLink,
@@ -172,8 +197,20 @@ class DataServiceRenderer implements DataService {
   }
 
   addReauthenticationHandler(handler: ReauthenticationHandler): void {
-    // TODO(COMPASS-11273): call these when the utility asks to reauthenticate
     this._reauthenticationHandlers.add(handler);
+  }
+
+  /** Runs the handlers in order, as DataServiceImpl does in-process */
+  private async _reauthenticate(id: number): Promise<void> {
+    let error: unknown;
+    try {
+      for (const handler of this._reauthenticationHandlers) await handler();
+    } catch (handlerError) {
+      error = handlerError ?? new Error('Reauthentication failed');
+    }
+    await this._client
+      .call('finishReauthentication', id, error)
+      .catch(() => {});
   }
 
   aggregateCursor(
