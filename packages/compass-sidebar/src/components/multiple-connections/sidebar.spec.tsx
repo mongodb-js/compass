@@ -814,6 +814,14 @@ describe('Multiple Connections Sidebar Component', function () {
       context('create folder modal', function () {
         let folderStorage: InMemoryFolderStorage;
 
+        const typeInSearch = (text: string) =>
+          userEvent.type(
+            within(screen.getByTestId('folder-modal')).getByPlaceholderText(
+              'Search connections'
+            ),
+            text
+          );
+
         beforeEach(async function () {
           folderStorage = new InMemoryFolderStorage({
             folders: [{ id: 'personal', name: 'Personal' }],
@@ -909,7 +917,7 @@ describe('Multiple Connections Sidebar Component', function () {
         });
 
         it('filters connections by name', function () {
-          userEvent.type(screen.getByLabelText('Search connections'), '27020');
+          typeInSearch('27020');
           expect(
             screen.queryByTestId(
               `select-list-item-${savedFavoriteConnection.id}`
@@ -919,7 +927,7 @@ describe('Multiple Connections Sidebar Component', function () {
             screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
           ).to.exist;
 
-          userEvent.type(screen.getByLabelText('Search connections'), 'nope');
+          typeInSearch('nope');
           expect(screen.getByTestId('no-search-results')).to.have.text(
             'No results found'
           );
@@ -931,7 +939,7 @@ describe('Multiple Connections Sidebar Component', function () {
             undefined,
             { skipPointerEventsCheck: true }
           );
-          userEvent.type(screen.getByLabelText('Search connections'), '27020');
+          typeInSearch('27020');
           userEvent.click(
             screen.getByTestId(`select-${savedRecentConnection.id}`),
             undefined,
