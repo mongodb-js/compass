@@ -1,7 +1,13 @@
 import { EventEmitter } from 'node:events';
 import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
-import { ExplainVerbosity, ClientEncryption, ReadPreference } from 'mongodb';
+import {
+  ExplainVerbosity,
+  ClientEncryption,
+  MongoBulkWriteError,
+  ReadPreference,
+} from 'mongodb';
 import type {
+  BulkWriteResult,
   AggregateOptions,
   AggregationCursor,
   AnyBulkWriteOperation,
@@ -133,6 +139,7 @@ import type {
   ShardKey,
   UpdateExpression,
   UpdatedSecrets,
+  BulkWriteSummary,
   CollectionStats,
   TopologySummary,
 } from './data-service';
@@ -269,6 +276,19 @@ function op<T extends unknown[], K>(
         return handleError(error);
       }
     };
+  };
+}
+
+function summarizeBulkWriteResult(result: BulkWriteResult): BulkWriteSummary {
+  return {
+    insertedCount: result.insertedCount,
+    matchedCount: result.matchedCount,
+    modifiedCount: result.modifiedCount,
+    deletedCount: result.deletedCount,
+    upsertedCount: result.upsertedCount,
+    insertedIds: result.insertedIds,
+    upsertedIds: result.upsertedIds,
+    writeErrors: result.getWriteErrors().map((writeError) => writeError.err),
   };
 }
 
@@ -1763,12 +1783,24 @@ class DataServiceImpl extends WithLogContext implements DataService {
     return result;
   }
 
-  bulkWrite(
+  async bulkWrite(
     ns: string,
     operations: AnyBulkWriteOperation<Document>[],
     options: BulkWriteOptions
-  ) {
-    return this._collection(ns, 'CRUD').bulkWrite(operations, options);
+  ): Promise<BulkWriteSummary> {
+    try {
+      return summarizeBulkWriteResult(
+        await this._collection(ns, 'CRUD').bulkWrite(operations, options)
+      );
+    } catch (err) {
+      if (err instanceof MongoBulkWriteError && err.result) {
+        // The error's own counters are getters over `result`, so they keep
+        // working with the summary in its place.
+        (err as { result: BulkWriteResult | BulkWriteSummary }).result =
+          summarizeBulkWriteResult(err.result);
+      }
+      throw err;
+    }
   }
 
   @op(mongoLogId(1_001_000_053))

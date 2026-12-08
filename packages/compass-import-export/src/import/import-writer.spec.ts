@@ -7,7 +7,7 @@ const BATCH_SIZE = 1000;
 
 type FakeError = Error & {
   result: {
-    getWriteErrors?: () => Error[];
+    writeErrors: Error[];
   };
 };
 
@@ -32,15 +32,11 @@ function getDataService({
         if (throwErrors) {
           const error = new Error('fake bulkWrite error');
           (error as FakeError).result = {
-            getWriteErrors: () => {
-              const errors: Error[] = [];
-              for (let i = 0; i < docs.length; ++i) {
-                const writeError = new Error(`Fake error for doc ${i}`);
-                delete writeError.stack;
-                errors.push(writeError);
-              }
-              return errors;
-            },
+            writeErrors: docs.map((_doc, i) => {
+              const writeError = new Error(`Fake error for doc ${i}`);
+              delete writeError.stack;
+              return writeError;
+            }),
           };
           delete error.stack; // slows down tests due to excess output
           return reject(error);
