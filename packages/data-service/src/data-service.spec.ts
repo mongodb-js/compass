@@ -703,6 +703,14 @@ describe('DataService', function () {
         await iterator.return(undefined);
         expect(closeSpy).to.have.been.called;
       });
+
+      it('rethrows the error a consumer throws into it mid-batch', async function () {
+        const iterator = dataService.findCursor(testNamespace, {}, {});
+        await iterator.next();
+        const abortError = new Error('aborted');
+        const error = await iterator.throw(abortError).catch((e: Error) => e);
+        expect(error).to.equal(abortError);
+      });
     });
 
     describe('#findOneAndReplace', function () {
@@ -1381,11 +1389,11 @@ describe('DataService', function () {
       });
 
       it('always sets default sample size and allowDiskUse: true', async function () {
-        sandbox.spy(dataService, 'aggregateCursor');
+        sandbox.spy(dataService, 'aggregateCursorBatches');
         const cursor = dataService.sampleCursor('db.coll');
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
-        expect(dataService.aggregateCursor).to.have.been.calledWith(
+        expect(dataService.aggregateCursorBatches).to.have.been.calledWith(
           'db.coll',
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true }
@@ -1394,7 +1402,7 @@ describe('DataService', function () {
       });
 
       it('allows to pass down aggregation options to the driver', async function () {
-        sandbox.spy(dataService, 'aggregateCursor');
+        sandbox.spy(dataService, 'aggregateCursorBatches');
         const cursor = dataService.sampleCursor(
           'db.coll',
           {},
@@ -1407,7 +1415,7 @@ describe('DataService', function () {
         await cursor.return(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
-        expect(dataService.aggregateCursor).to.have.been.calledWith(
+        expect(dataService.aggregateCursorBatches).to.have.been.calledWith(
           'db.coll',
           [{ $sample: { size: 1000 } }],
           {
@@ -1420,7 +1428,7 @@ describe('DataService', function () {
       });
 
       it('allows to override allowDiskUse', async function () {
-        sandbox.spy(dataService, 'aggregateCursor');
+        sandbox.spy(dataService, 'aggregateCursorBatches');
         const cursor = dataService.sampleCursor(
           'db.coll',
           {},
@@ -1430,7 +1438,7 @@ describe('DataService', function () {
         );
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
-        expect(dataService.aggregateCursor).to.have.been.calledWith(
+        expect(dataService.aggregateCursorBatches).to.have.been.calledWith(
           'db.coll',
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: false }
@@ -1439,7 +1447,7 @@ describe('DataService', function () {
       });
 
       it('allows to pass fallbackReadPreference and sets the read preference when unset', async function () {
-        sandbox.spy(dataService, 'aggregateCursor');
+        sandbox.spy(dataService, 'aggregateCursorBatches');
         const cursor1 = dataService.sampleCursor(
           'db.coll',
           undefined,
@@ -1450,7 +1458,7 @@ describe('DataService', function () {
         );
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
-        expect(dataService.aggregateCursor).to.have.been.calledWith(
+        expect(dataService.aggregateCursorBatches).to.have.been.calledWith(
           'db.coll',
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true, readPreference: 'secondaryPreferred' }
@@ -1467,7 +1475,7 @@ describe('DataService', function () {
         );
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
-        expect(dataService.aggregateCursor).to.have.been.calledWith(
+        expect(dataService.aggregateCursorBatches).to.have.been.calledWith(
           'db.coll',
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true, readPreference: 'secondaryPreferred' }
@@ -1476,7 +1484,7 @@ describe('DataService', function () {
       });
 
       it('allows to pass fallbackReadPreference and does not set the read preference when it is already set', async function () {
-        sandbox.spy(dataService, 'aggregateCursor');
+        sandbox.spy(dataService, 'aggregateCursorBatches');
         const connectionStringReplacement = new ConnectionString(
           cluster().connectionString
         );
@@ -1498,7 +1506,7 @@ describe('DataService', function () {
         await cursor.return(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
-        expect(dataService.aggregateCursor).to.have.been.calledWith(
+        expect(dataService.aggregateCursorBatches).to.have.been.calledWith(
           'db.coll',
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true }

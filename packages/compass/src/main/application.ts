@@ -45,7 +45,7 @@ import { handleSquirrelWindowsStartup } from './squirrel-startup';
 const { debug, log, mongoLogId } = createLogger('COMPASS-MAIN');
 const track = createIpcTrack();
 
-const UTILITIES = ['embedded-shell', 'ai-assistant'];
+const UTILITIES = ['embedded-shell', 'ai-assistant', 'data-service'];
 
 type ExitHandler = () => Promise<unknown>;
 type CompassApplicationMode = 'CLI' | 'GUI';

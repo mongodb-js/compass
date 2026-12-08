@@ -113,6 +113,7 @@ import type {
   UnboundDataServiceImplLogger,
 } from './logger';
 import { WithLogContext, debug, mongoLogId } from './logger';
+import type { DataServiceCursorBatches } from './rpc-protocol';
 
 import type {
   DataService,
@@ -304,19 +305,32 @@ function summarizeTopology(description: TopologyDescription): TopologySummary {
   };
 }
 
-async function* iterateCursorDocuments(
+/** Yields what each network round trip returned, closing the cursor when done */
+async function* iterateCursorBatches(
   cursor: FindCursor | AggregationCursor
-): AsyncGenerator<Document> {
+): AsyncGenerator<Document[]> {
   await using _ = cursor;
   for await (const doc of cursor) {
-    yield doc;
-    for (const buffered of cursor.readBufferedDocuments()) {
-      yield buffered;
+    yield [doc, ...cursor.readBufferedDocuments()];
+  }
+}
+
+async function* flattenBatches(
+  batches: AsyncGenerator<Document[]>
+): AsyncGenerator<Document> {
+  for await (const batch of batches) {
+    // Not `yield* batch`: that forwards the consumer's `throw()` (which
+    // Readable.from sends on abort) to the array iterator, which has none
+    for (const doc of batch) {
+      yield doc;
     }
   }
 }
 
-class DataServiceImpl extends WithLogContext implements DataService {
+class DataServiceImpl
+  extends WithLogContext
+  implements DataService, DataServiceCursorBatches
+{
   private readonly _connectionOptions: Readonly<ConnectionOptions>;
   private readonly _proxyOptions: Readonly<DevtoolsProxyOptions>;
   private _isConnecting = false;
@@ -1258,7 +1272,16 @@ class DataServiceImpl extends WithLogContext implements DataService {
     pipeline: Document[],
     options: AggregateOptions & Abortable = {}
   ): AsyncGenerator<Document> {
-    return iterateCursorDocuments(
+    return flattenBatches(this.aggregateCursorBatches(ns, pipeline, options));
+  }
+
+  /** `aggregateCursor` one network round trip at a time, for the RPC */
+  aggregateCursorBatches(
+    ns: string,
+    pipeline: Document[],
+    options: AggregateOptions & Abortable = {}
+  ): AsyncGenerator<Document[]> {
+    return iterateCursorBatches(
       this._collection(ns, 'CRUD').aggregate(pipeline, options)
     );
   }
@@ -1327,13 +1350,22 @@ class DataServiceImpl extends WithLogContext implements DataService {
     );
   }
 
-  @op(mongoLogId(1_001_000_043))
   findCursor(
     ns: string,
     filter: Filter<Document>,
     options: FindOptions = {}
   ): AsyncGenerator<Document> {
-    return iterateCursorDocuments(
+    return flattenBatches(this.findCursorBatches(ns, filter, options));
+  }
+
+  /** `findCursor` one network round trip at a time, for the RPC */
+  @op(mongoLogId(1_001_000_043))
+  findCursorBatches(
+    ns: string,
+    filter: Filter<Document>,
+    options: FindOptions = {}
+  ): AsyncGenerator<Document[]> {
+    return iterateCursorBatches(
       this._collection(ns, 'CRUD').find(filter, options)
     );
   }
@@ -1900,9 +1932,21 @@ class DataServiceImpl extends WithLogContext implements DataService {
     options: AggregateOptions & Abortable = {},
     executionOptions?: ExecutionOptionsWithFallbackReadPreference
   ): AsyncGenerator<Document> {
+    return flattenBatches(
+      this.sampleCursorBatches(ns, samplingOptions, options, executionOptions)
+    );
+  }
+
+  /** `sampleCursor` one network round trip at a time, for the RPC */
+  sampleCursorBatches(
+    ns: string,
+    samplingOptions: SampleOptions = {},
+    options: AggregateOptions & Abortable = {},
+    executionOptions?: ExecutionOptionsWithFallbackReadPreference
+  ): AsyncGenerator<Document[]> {
     const pipeline = this._buildSamplingPipeline(samplingOptions);
 
-    return this.aggregateCursor(ns, pipeline, {
+    return this.aggregateCursorBatches(ns, pipeline, {
       allowDiskUse: true,
       // When the read preference isn't set in the connection string explicitly,
       // then we allow consumers to default to a read preference, for instance
@@ -2575,7 +2619,9 @@ class DataServiceImpl extends WithLogContext implements DataService {
     };
 
     const assertNoExtraProps = <T>(
-      _cls: new (...args: never[]) => NoExtraProps<DataService, T>
+      _cls: new (
+        ...args: never[]
+      ) => NoExtraProps<DataService & DataServiceCursorBatches, T>
     ) => {
       // Checking that we are not exposing anything unexpected on our data service
       // implementation. This file will not compile if there are more public methods
