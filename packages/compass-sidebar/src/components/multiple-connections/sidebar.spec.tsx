@@ -909,7 +909,31 @@ describe('Multiple Connections Sidebar Component', function () {
         });
 
         it('filters connections by name', async function () {
+          // Diagnostic only: narrow down whether the modal is already gone
+          // before we even type, or closes as a reaction to typing/focus.
+          const modalBefore = screen.queryByTestId('folder-modal');
+          // eslint-disable-next-line no-console
+          console.log('[diag] before type', {
+            modalPresent: !!modalBefore,
+            modalOpenAttr: modalBefore?.getAttribute('open'),
+            searchInputPresent: !!screen.queryByLabelText('Search connections'),
+            activeElement: document.activeElement?.outerHTML?.slice(0, 200),
+          });
+
           userEvent.type(screen.getByLabelText('Search connections'), '27020');
+
+          const modalAfterType = screen.queryByTestId('folder-modal');
+          // eslint-disable-next-line no-console
+          console.log('[diag] immediately after type', {
+            modalPresent: !!modalAfterType,
+            modalOpenAttr: modalAfterType?.getAttribute('open'),
+            searchInputValue: (
+              screen.queryByLabelText('Search connections') as
+                HTMLInputElement | undefined
+            )?.value,
+            activeElement: document.activeElement?.outerHTML?.slice(0, 200),
+          });
+
           try {
             await waitFor(
               () => {
