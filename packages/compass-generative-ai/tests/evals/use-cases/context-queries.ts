@@ -25,6 +25,25 @@ export const findContextQueries: GenAiUsecase[] = [
     expectedOutput: `<filter>{title: {$regex: "alien", $options: "i"}}</filter>`,
     name: 'context find: ignore unrelated query context',
   },
+  {
+    namespace: 'netflix.movies',
+    userInput: 'db.movies.find({year: 1983}, {title: 1}) but for 1984 instead',
+    expectedOutput: `
+      <filter>{year: 1984}</filter>
+      <project>{title: 1}</project>
+    `,
+    name: 'pasted find: apply only the requested edit',
+  },
+  {
+    namespace: 'netflix.movies',
+    userInput: 'SELECT title FROM movies WHERE year = 1983 ORDER BY title',
+    expectedOutput: `
+      <filter>{year: 1983}</filter>
+      <project>{title: 1, _id: 0}</project>
+      <sort>{title: 1}</sort>
+    `,
+    name: 'pasted find: translate SQL',
+  },
 ];
 
 export const aggregateContextQueries: GenAiUsecase[] = [
@@ -56,5 +75,14 @@ export const aggregateContextQueries: GenAiUsecase[] = [
       {$sort: {count: -1}}
     ]</aggregation>`,
     name: 'context aggregate: ignore unrelated aggregation context',
+  },
+  {
+    namespace: 'netflix.comments',
+    userInput: `[{$group: {_id: "$movie_id", count: {$sum: 1}}}] add a $limit 10 stage at the end`,
+    expectedOutput: `<aggregation>[
+      {$group: {_id: "$movie_id", count: {$sum: 1}}},
+      {$limit: 10}
+    ]</aggregation>`,
+    name: 'pasted aggregate: apply only the requested edit',
   },
 ];

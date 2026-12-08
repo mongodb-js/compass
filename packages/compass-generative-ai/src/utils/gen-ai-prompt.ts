@@ -18,6 +18,17 @@ function getCurrentDateInstructions() {
   ];
 }
 
+// Users often paste a query they already wrote (including SQL) into the request
+// itself, rather than relying on the one set in the UI.
+function getPastedQueryInstructions() {
+  return [
+    '- If the request contains a query (MongoDB or SQL), use it as the starting point and apply only the edit asked for. ' +
+      'For example, given "{ year: 1983 } change the year to 1984" return the same query with the year set to 1984.',
+    "- If you cannot apply the requested edit, return the user's query unchanged in the expected format " +
+      'instead of an empty result. Do not add explanations: only the tagged output is read.',
+  ];
+}
+
 function buildInstructionsForFindQuery() {
   return [
     'Reduce prose to the minimum, your output will be parsed by a machine. ' +
@@ -36,6 +47,7 @@ function buildInstructionsForFindQuery() {
     '- If a <user_query_context> block is provided, it contains the query currently set in the query bar. ' +
       'It may or may not be relevant to the request: if the request is an iteration on it, build on it ' +
       'and preserve its structure and comments; otherwise ignore it.',
+    ...getPastedQueryInstructions(),
     ...getCurrentDateInstructions(),
   ].join('\n');
 }
@@ -55,6 +67,7 @@ function buildInstructionsForAggregateQuery() {
     '- Do not use database-level aggregation stages ' +
       'such as $documents, $changeStream, $changeStreamSplitLargeEvent, $currentOp, $listLocalSessions, or $queryStats. ' +
       'This aggregation runs against a collection, not a database.',
+    ...getPastedQueryInstructions(),
     ...getCurrentDateInstructions(),
   ].join('\n');
 }
