@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Readable, Writable } from 'node:stream';
+import { Writable } from 'node:stream';
 import _ from 'lodash';
 import chai from 'chai';
 import sinon from 'sinon';
@@ -10,7 +10,6 @@ import sinonChai from 'sinon-chai';
 import chaiAsPromised from 'chai-as-promised';
 import temp from 'temp';
 import type { Document } from 'bson';
-import type { FindCursor } from 'mongodb';
 
 import type { DataService } from '@mongodb-js/mongodb-data-service';
 import { connect } from '@mongodb-js/mongodb-data-service';
@@ -470,17 +469,13 @@ describe('exportCSV', function () {
   it('throws when the database stream errors', async function () {
     const abortController = new AbortController();
 
-    const mockReadStream = new Readable({
-      objectMode: true,
-      read: function () {
-        this.emit('error', new Error('example error cannot fetch docs'));
-      },
-    });
-
     sinon.stub(dataService, 'findCursor').returns({
-      stream: () => mockReadStream,
-      close: () => {},
-    } as unknown as FindCursor);
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
+        yield { example: 1 };
+        throw new Error('example error cannot fetch docs');
+      },
+    } as unknown as AsyncGenerator<Document>);
 
     await expect(
       exportCSVFromQuery({

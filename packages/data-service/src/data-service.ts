@@ -614,7 +614,9 @@ export interface DataService {
   ): Promise<Document[]>;
 
   /**
-   * Returns an aggregation cursor on the collection.
+   * Returns an async iterator of the aggregation results. The underlying
+   * cursor is closed when the iteration ends or is stopped early (ie. when
+   * the consumer calls `return()` or breaks out of a `for await` loop).
    *
    * @param ns - The namespace to search on.
    * @param pipeline - The aggregation pipeline.
@@ -624,7 +626,7 @@ export interface DataService {
     ns: string,
     pipeline: Document[],
     options?: AggregateOptions & Abortable
-  ): AggregationCursor;
+  ): AsyncGenerator<Document>;
 
   explainAggregate(
     ns: string,
@@ -651,7 +653,9 @@ export interface DataService {
   ): Promise<Document[]>;
 
   /**
-   * Returns a find cursor on the collection.
+   * Returns an async iterator of the matching documents. The underlying
+   * cursor is closed when the iteration ends or is stopped early (ie. when
+   * the consumer calls `return()` or breaks out of a `for await` loop).
    *
    * @param ns - The namespace to search on.
    * @param filter - The query filter.
@@ -661,7 +665,7 @@ export interface DataService {
     ns: string,
     filter: Filter<Document>,
     options?: FindOptions
-  ): FindCursor;
+  ): AsyncGenerator<Document>;
 
   /**
    * Returns explain plan for the provided filter and options on the collection.
@@ -1077,7 +1081,9 @@ async function* iterateCursorDocuments(
   await using _ = cursor;
   for await (const doc of cursor) {
     yield doc;
-    yield* cursor.readBufferedDocuments();
+    for (const buffered of cursor.readBufferedDocuments()) {
+      yield buffered;
+    }
   }
 }
 
@@ -2022,8 +2028,10 @@ class DataServiceImpl extends WithLogContext implements DataService {
     ns: string,
     pipeline: Document[],
     options: AggregateOptions & Abortable = {}
-  ): AggregationCursor {
-    return this._collection(ns, 'CRUD').aggregate(pipeline, options);
+  ): AsyncGenerator<Document> {
+    return iterateCursorDocuments(
+      this._collection(ns, 'CRUD').aggregate(pipeline, options)
+    );
   }
 
   // @ts-expect-error generic in the method trips up TS here resulting in
@@ -2095,8 +2103,10 @@ class DataServiceImpl extends WithLogContext implements DataService {
     ns: string,
     filter: Filter<Document>,
     options: FindOptions = {}
-  ): FindCursor {
-    return this._collection(ns, 'CRUD').find(filter, options);
+  ): AsyncGenerator<Document> {
+    return iterateCursorDocuments(
+      this._collection(ns, 'CRUD').find(filter, options)
+    );
   }
 
   @op(mongoLogId(1_001_000_044))
@@ -2651,15 +2661,13 @@ class DataServiceImpl extends WithLogContext implements DataService {
   ): AsyncGenerator<Document> {
     const pipeline = this._buildSamplingPipeline(samplingOptions);
 
-    const cursor = this.aggregateCursor(ns, pipeline, {
+    return this.aggregateCursor(ns, pipeline, {
       allowDiskUse: true,
       // When the read preference isn't set in the connection string explicitly,
       // then we allow consumers to default to a read preference, for instance
       // secondaryPreferred to avoid using the primary for analyzing documents.
       ...this._getOptionsWithFallbackReadPreference(options, executionOptions),
     });
-
-    return iterateCursorDocuments(cursor);
   }
 
   sample(

@@ -4,7 +4,7 @@ import { bsonType, Int32, ObjectId, UUID } from 'bson';
 import chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
 import type { Sort } from 'mongodb';
-import { MongoClient, MongoServerError } from 'mongodb';
+import { Collection, MongoClient, MongoServerError } from 'mongodb';
 import type { Document } from 'bson';
 import sinon from 'sinon';
 import ConnectionString from 'mongodb-connection-string-url';
@@ -425,18 +425,35 @@ describe('DataService', function () {
     });
 
     describe('#aggregateCursor', function () {
-      it('returns a cursor for the documents', async function () {
-        let count = 0;
-        await dataService
-          .aggregateCursor(
-            testNamespace,
-            [{ $match: {} }, { $group: { _id: '$a', total: { $sum: '$a' } } }],
-            { cursor: { batchSize: 10000 } }
-          )
-          .forEach(function () {
-            count++;
-          });
-        expect(count).to.equal(2);
+      const pipeline = [
+        { $match: {} },
+        { $group: { _id: '$a', total: { $sum: '$a' } } },
+      ];
+
+      it('returns an iterator of the documents', async function () {
+        const docs: Document[] = [];
+        for await (const doc of dataService.aggregateCursor(
+          testNamespace,
+          pipeline,
+          { cursor: { batchSize: 10000 } }
+        )) {
+          docs.push(doc);
+        }
+        expect(docs.length).to.equal(2);
+      });
+
+      it('closes the underlying cursor when iteration stops early', async function () {
+        const aggregateSpy = sandbox.spy(Collection.prototype, 'aggregate');
+        const iterator = dataService.aggregateCursor(testNamespace, pipeline, {
+          batchSize: 1,
+        });
+        await iterator.next();
+        const closeSpy = sandbox.spy(
+          aggregateSpy.firstCall.returnValue,
+          'close'
+        );
+        await iterator.return(undefined);
+        expect(closeSpy).to.have.been.called;
       });
     });
 
@@ -551,28 +568,46 @@ describe('DataService', function () {
     });
 
     describe('#findCursor', function () {
-      it('returns a cursor for the documents', async function () {
-        const cursor = dataService.findCursor(testNamespace, {}, { skip: 1 });
-        const docs = await cursor.toArray();
+      async function collect(iterable: AsyncIterable<Document>) {
+        const docs: Document[] = [];
+        for await (const doc of iterable) {
+          docs.push(doc);
+        }
+        return docs;
+      }
+
+      it('returns an iterator of the documents', async function () {
+        const docs = await collect(
+          dataService.findCursor(testNamespace, {}, { skip: 1 })
+        );
         expect(docs.length).to.equal(1);
       });
 
-      it('returns a cursor for the matching documents when a filter is provided', async function () {
-        const cursor = dataService.findCursor(testNamespace, { a: 1 }, {});
-        const docs = await cursor.toArray();
+      it('returns an iterator of the matching documents when a filter is provided', async function () {
+        const docs = await collect(
+          dataService.findCursor(testNamespace, { a: 1 }, {})
+        );
         expect(docs.length).to.equal(1);
       });
 
-      it('returns a cursor for all documents when no filter is provided', async function () {
-        const cursor = dataService.findCursor(testNamespace, {}, {});
-        const docs = await cursor.toArray();
+      it('returns an iterator of all documents when no filter is provided', async function () {
+        const docs = await collect(
+          dataService.findCursor(testNamespace, {}, {})
+        );
         expect(docs.length).to.equal(2);
       });
 
-      it('returns a cursor for the documents when options are provided', async function () {
-        const cursor = dataService.findCursor(testNamespace, {}, { skip: 1 });
-        const docs = await cursor.toArray();
-        expect(docs.length).to.equal(1);
+      it('closes the underlying cursor when iteration stops early', async function () {
+        const findSpy = sandbox.spy(Collection.prototype, 'find');
+        const iterator = dataService.findCursor(
+          testNamespace,
+          {},
+          { batchSize: 1 }
+        );
+        await iterator.next();
+        const closeSpy = sandbox.spy(findSpy.firstCall.returnValue, 'close');
+        await iterator.return(undefined);
+        expect(closeSpy).to.have.been.called;
       });
     });
 
@@ -1193,7 +1228,7 @@ describe('DataService', function () {
       });
 
       it('closes the underlying cursor when iteration stops early', async function () {
-        const aggregateCursorSpy = sandbox.spy(dataService, 'aggregateCursor');
+        const aggregateSpy = sandbox.spy(Collection.prototype, 'aggregate');
         const iterator = dataService.sampleCursor(
           testNamespace,
           { size: 2 },
@@ -1201,7 +1236,7 @@ describe('DataService', function () {
         );
         await iterator.next();
         const closeSpy = sandbox.spy(
-          aggregateCursorSpy.firstCall.returnValue,
+          aggregateSpy.firstCall.returnValue,
           'close'
         );
         await iterator.return?.(undefined);
@@ -1675,9 +1710,11 @@ describe('DataService', function () {
 
       it('can create data keys', async function () {
         const uuid = await csfleDataService.createDataKey('local');
-        const keyDoc = await csfleDataService
-          .findCursor(`${testDatabaseName}.keyvault`, {}, {})
-          .next();
+        const keyDoc = (
+          await csfleDataService
+            .findCursor(`${testDatabaseName}.keyvault`, {}, {})
+            .next()
+        ).value;
         expect(uuid).to.deep.equal(keyDoc._id);
       });
     });
