@@ -24,6 +24,7 @@ export { connect, configuredKMSProviders, createConnectionAttempt };
 
 export type { ReauthenticationHandler } from './connect-mongo-client';
 export type {
+  BulkWriteSummary,
   ExplainExecuteOptions,
   ServerHeartbeatFailure,
   TopologySummary,

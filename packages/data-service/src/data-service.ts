@@ -3,6 +3,7 @@ import type {
   AggregateOptions,
   AnyBulkWriteOperation,
   BulkWriteOptions,
+  BulkWriteOperationError,
   BulkWriteResult,
   CountDocumentsOptions,
   CreateCollectionOptions,
@@ -85,6 +86,19 @@ export interface DataServiceEventMap {
   close: () => void;
   oidcAuthFailed: (error: string) => void;
 }
+
+export type BulkWriteSummary = Pick<
+  BulkWriteResult,
+  | 'insertedCount'
+  | 'matchedCount'
+  | 'modifiedCount'
+  | 'deletedCount'
+  | 'upsertedCount'
+  | 'insertedIds'
+  | 'upsertedIds'
+> & {
+  writeErrors: BulkWriteOperationError[];
+};
 
 export type UpdatePreviewChange = {
   before: Document;
@@ -745,12 +759,15 @@ export interface DataService {
    * @param options `bulkWrite()` options
    *
    * @see {@link https://www.mongodb.com/docs/manual/reference/method/db.collection.bulkWrite/}
+   *
+   * On failure it rejects with the driver's `MongoBulkWriteError`, with its
+   * `result` replaced by a `BulkWriteSummary`.
    */
   bulkWrite(
     ns: string,
     operations: AnyBulkWriteOperation[],
     options: BulkWriteOptions
-  ): Promise<BulkWriteResult>;
+  ): Promise<BulkWriteSummary>;
 
   /*** Delete ***/
 

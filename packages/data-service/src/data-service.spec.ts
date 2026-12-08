@@ -4,7 +4,12 @@ import { bsonType, Int32, ObjectId, UUID } from 'bson';
 import chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
 import type { Sort, TopologyDescriptionChangedEvent } from 'mongodb';
-import { Collection, MongoClient, MongoServerError } from 'mongodb';
+import {
+  Collection,
+  MongoBulkWriteError,
+  MongoClient,
+  MongoServerError,
+} from 'mongodb';
 import type { Document } from 'bson';
 import sinon from 'sinon';
 import ConnectionString from 'mongodb-connection-string-url';
@@ -1262,6 +1267,49 @@ describe('DataService', function () {
         await dataService.insertMany(testNamespace, [{ a: 500 }, { a: 500 }]);
         const docs = await dataService.find(testNamespace, { a: 500 });
         expect(docs.length).to.equal(2);
+      });
+    });
+
+    describe('#bulkWrite', function () {
+      it('resolves with a plain summary', async function () {
+        const _id = new ObjectId();
+        const result = await dataService.bulkWrite(
+          testNamespace,
+          [{ insertOne: { document: { _id } } }],
+          {}
+        );
+        expect(result).to.deep.equal({
+          insertedCount: 1,
+          matchedCount: 0,
+          modifiedCount: 0,
+          deletedCount: 0,
+          upsertedCount: 0,
+          insertedIds: { 0: _id },
+          upsertedIds: {},
+          writeErrors: [],
+        });
+        expect(Object.getPrototypeOf(result)).to.equal(Object.prototype);
+      });
+
+      it('rejects with a plain summary as the error result', async function () {
+        const _id = new ObjectId();
+        const error = await dataService
+          .bulkWrite(
+            testNamespace,
+            [
+              { insertOne: { document: { _id } } },
+              { insertOne: { document: { _id } } },
+            ],
+            { ordered: false }
+          )
+          .catch((err: unknown) => err);
+        expect(error).to.be.instanceOf(MongoBulkWriteError);
+        const { result, insertedCount } = error as MongoBulkWriteError;
+        expect(insertedCount).to.equal(1);
+        expect(result).to.deep.include({ insertedCount: 1 });
+        expect(result).to.have.property('writeErrors').with.lengthOf(1);
+        expect(result).to.have.nested.property('writeErrors[0].code', 11000);
+        expect(Object.getPrototypeOf(result)).to.equal(Object.prototype);
       });
     });
 
