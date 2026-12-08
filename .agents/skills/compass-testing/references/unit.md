@@ -7,8 +7,7 @@
 cd packages/<package-name>
 npm test src/path/to/file.spec.ts
 
-# Or from the monorepo root (the path is still relative to the package).
-# Use the folder, since several package names differ from their folders
+# Or from the monorepo root (the path is still relative to the package)
 npm test -w packages/<package-name> src/path/to/file.spec.ts
 
 # Filter by describe/it title (from the package directory)

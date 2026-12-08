@@ -16,7 +16,7 @@ New workspace tabs and modals must be registered in both `compass/src/app/compon
 
 ### Commands
 
-Requires Node.js >=24.23 and npm >=11.16 (`engine-strict`). Use `-w packages/<dir>`, since several package names differ from their folders.
+The Node.js and npm versions are set in the root `package.json` `engines` field and enforced by `engine-strict`. Use `-w packages/<dir>`, since several package names differ from their folders.
 
 ```bash
 npm run check -w packages/<dir>    # typecheck, eslint, prettier, depcheck
@@ -27,8 +27,10 @@ npm run check-changed              # changed packages plus repo-wide checks
 - Unit tests load monorepo dependencies from `src`, so they need no compile step.
 - `typecheck` reads dependency types from `dist`, so run `npm run bootstrap` first, and recompile any dependency whose types you change.
 - `check-changed` compares against `origin/HEAD`; if that is missing, run `git remote set-head origin -a`.
+- `check-changed` skips dependents. If you change a package's public types, recompile it and run `check` on the packages that use it.
+- `depcheck` version alignment, `check-logids`, and `check-leafygreen-dependency-usage` run only from the root `precheck`, so `check -w packages/<dir>` misses them.
 - `npm start` (desktop) and `npm run start-web` (web sandbox) bundle from source and need only `npm install`.
-- `npm start` rebuilds native modules for Electron. If node unit tests then fail loading them, run `npm run node-rebuild`.
+- `npm start` rebuilds native modules for Electron and compiles the webpack config, so the first start is slow. If node unit tests then fail loading them, run `npm run node-rebuild`.
 - `npm install` downloads fonts and the csfle library from MongoDB servers, and tests that start a server download `mongod`. If these fail with a network error, report it rather than mocking around it.
 
 For running and writing unit and E2E tests, see the `compass-testing` skill.
@@ -188,13 +190,13 @@ export default connect((state) => ({
 Follow the [Redux style guide](https://redux.js.org/style-guide/), with the Compass exceptions below.
 
 - Keep store state normalized, minimal, and shaped around the data, not the components.
-- Don't store values that can be derived from existing state.
+- Be vigilant about whether something is state or a value derived from existing state.
 - Let reducers own the state shape and compute as much of it as possible.
 - Model actions as events, don't dispatch them in batches, and keep complex feature logic, especially logic that needs state or services, in thunks instead of the UI.
 
 #### Not all state belongs in Redux
 
-Put state in Redux when other parts of the app use it, several components share it, you derive data from it, or you want to cache it. Otherwise, use local component state. See the [Redux FAQ](https://redux.js.org/faq/organizing-state#do-i-have-to-put-all-my-state-into-redux-should-i-ever-use-reacts-usestate-or-usereducer).
+Put state in Redux when other parts of the app use it, several components share it, you derive data from it, you want to cache it, want to restore it with time-travel debugging, or want to keep it across hot reloads. Otherwise, use local component state. See the [Redux FAQ](https://redux.js.org/faq/organizing-state#do-i-have-to-put-all-my-state-into-redux-should-i-ever-use-reacts-usestate-or-usereducer).
 
 ## MongoDB Specifics
 
