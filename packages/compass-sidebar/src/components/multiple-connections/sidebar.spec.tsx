@@ -910,16 +910,24 @@ describe('Multiple Connections Sidebar Component', function () {
 
         it('filters connections by name', async function () {
           userEvent.type(screen.getByLabelText('Search connections'), '27020');
-          await waitFor(
-            () => {
-              expect(
-                screen.queryByTestId(
-                  `select-list-item-${savedFavoriteConnection.id}`
-                )
-              ).to.not.exist;
-            },
-            { timeout: 5000 }
-          );
+          try {
+            await waitFor(
+              () => {
+                expect(
+                  screen.queryByTestId(
+                    `select-list-item-${savedFavoriteConnection.id}`
+                  )
+                ).to.not.exist;
+              },
+              { timeout: 5000 }
+            );
+          } catch (err) {
+            // Diagnostic only: print the full DOM (unlike chai-dom's default
+            // assertion message, which truncates before reaching the modal's
+            // portal content) so a CI failure shows what's actually rendered.
+            screen.debug(document.body, 50000);
+            throw err;
+          }
           expect(
             screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
           ).to.exist;
