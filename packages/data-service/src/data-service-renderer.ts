@@ -13,7 +13,7 @@ import type {
 } from './data-service';
 import type { ReauthenticationHandler } from './connect-mongo-client';
 import { configuredKMSProviders } from './kms-providers';
-import { FORWARDED_METHODS } from './rpc-protocol';
+import { FORWARDED_EVENTS, FORWARDED_METHODS } from './rpc-protocol';
 import type {
   DataServiceRpcEvents,
   DataServiceRpcMethods,
@@ -73,6 +73,14 @@ class DataServiceRenderer implements DataService {
       DataServiceRpcMethods,
       DataServiceRpcEvents
     >(port);
+    this._client.on('stateChanged', (state) => {
+      this._state = state;
+    });
+    for (const event of FORWARDED_EVENTS) {
+      this._client.on(event, (...args: unknown[]) => {
+        this._emitter.emit(event, ...args);
+      });
+    }
     this._client.on('reauthenticationRequested', (id) => {
       void this._reauthenticate(id);
     });
