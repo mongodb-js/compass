@@ -310,6 +310,16 @@ describe('GenAI Prompts', function () {
       expect(prompt.match(/<user_query_context>/g)).to.have.lengthOf(1);
     });
 
+    it('passes the context through in shell syntax verbatim', function () {
+      const currentQuery = [
+        '// recent users',
+        "filter: {email: 'user@example.com', _id: ObjectId('68a2dfe93d5adb16ebf4c866'), date: { $gte: ISODate('2026-01-01T00:00:00.000Z') }}",
+        'sort: {date: -1}',
+      ].join('\n');
+      const { prompt } = buildFindQueryPrompt({ ...OPTIONS, currentQuery });
+      expect(prompt).to.include(currentQuery);
+    });
+
     it('drops sample documents before dropping the context when too large', function () {
       const { prompt } = buildFindQueryPrompt({
         ...OPTIONS,
