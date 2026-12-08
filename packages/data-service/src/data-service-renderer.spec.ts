@@ -95,6 +95,16 @@ describe('DataServiceRenderer', function () {
     expect(docs).to.deep.equal([0, 1, 2, 3, 4].map((a) => ({ a })));
   });
 
+  it('forwards topology changes from the utility', async function () {
+    const listener = sinon.spy();
+    dataService.on('topologyDescriptionChanged', listener);
+    await dataService.connect();
+    expect(listener).to.have.been.called;
+    expect(listener.lastCall.args[0].newDescription.type).to.equal(
+      dataService.getCurrentTopologyType()
+    );
+  });
+
   it('removes a once listener with off', async function () {
     const listener = sinon.spy();
     dataService.once('close', listener);
@@ -167,6 +177,21 @@ describe('DataServiceRenderer with a stub utility', function () {
     server.emit('notifyDeviceFlow', information);
     expect(await notified.promise).to.deep.equal(information);
     expect(notifyDeviceFlow).to.have.been.calledOnce;
+  });
+
+  it('updates state before calling listeners of a forwarded event', async function () {
+    const dataService = new DataServiceRenderer(channel.port1, {
+      connectionString: 'mongodb://localhost:27017',
+    });
+    const seen = new Promise<boolean>((resolve) => {
+      dataService.on('connectionInfoSecretsChanged', () =>
+        resolve(dataService.isWritable())
+      );
+    });
+    expect(dataService.isWritable()).to.equal(false);
+    server.emit('stateChanged', state);
+    server.emit('connectionInfoSecretsChanged');
+    expect(await seen).to.equal(true);
   });
 
   it('finishes reauthentication after running every handler', async function () {
