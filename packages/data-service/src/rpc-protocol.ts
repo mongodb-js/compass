@@ -4,6 +4,7 @@ import type { ConnectionOptions } from './connection-options';
 import type {
   CSFLEMode,
   DataService,
+  DataServiceEventMap,
   MongoClientConnectionOptions,
   TopologySummary,
 } from './data-service';
@@ -120,8 +121,24 @@ export type DataServiceRpcMethods = Pick<
   finishReauthentication(id: number, error?: unknown): void;
 };
 
-/** What the utility asks of the renderer while serving */
-export type DataServiceRpcEvents = {
+/**
+ * The `DataService` events the utility forwards. `close` is left out: the
+ * stand-in emits it itself once `disconnect` settles.
+ */
+export const FORWARDED_EVENTS = [
+  'topologyDescriptionChanged',
+  'serverHeartbeatFailed',
+  'connectionInfoSecretsChanged',
+  'oidcAuthFailed',
+] as const satisfies readonly (keyof DataServiceEventMap)[];
+
+/** What the utility tells or asks the renderer while serving */
+export type DataServiceRpcEvents = Pick<
+  DataServiceEventMap,
+  (typeof FORWARDED_EVENTS)[number]
+> & {
+  /** Sent ahead of every forwarded event, so listeners see fresh getters */
+  stateChanged(state: DataServiceState): void;
   notifyDeviceFlow(information: DeviceFlowInformation): void;
   /** Answered with `finishReauthentication` */
   reauthenticationRequested(id: number): void;
