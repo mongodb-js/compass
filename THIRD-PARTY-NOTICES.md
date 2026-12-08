@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **Mongodb Compass**.
-This document was automatically generated on Mon Dec 07 2026.
+This document was automatically generated on Tue Dec 08 2026.
 
 ## List of dependencies
 
@@ -435,7 +435,7 @@ This document was automatically generated on Mon Dec 07 2026.
 | **[mkdirp-classic](#e79cc875152b50c2eb57a97163d99f0155bf4e4af7ba4a7e01c12a17a4a3305c)**                                     | 0.5.3        | MIT                                 |
 | **[modify-filename](#7153be07939379ccf0072006c519fba2bdf5ab79ca8bb59bc5273f87a7bacbf6)**                                    | 1.1.0        | MIT                                 |
 | **[mongodb-client-encryption](#d51bc496aad712aff10716acb139c248545f100815af800ea4cfa8d2e9d73db3)**                          | 7.2.1        | Apache-2.0                          |
-| **[mongodb-cloud-info](#e07539a6fcd451c39f7934e7f2b8d013aa6f67f25fa692a73795adde37e6d9d3)**                                 | 2.3.24       | Apache-2.0                          |
+| **[mongodb-cloud-info](#b817541002e8c8d88c2f5239744ba442dd7d213bdbb91f377fa9d699c7d20625)**                                 | 2.3.26       | Apache-2.0                          |
 | **[mongodb-connection-string-url](#e68e0b7b36fd8406815720371a126602916bbf12ffad08c0a60c0289f3cbed7a)**                      | 7.0.3        | Apache-2.0                          |
 | **[mongodb-log-writer](#b78847d07c7dd1ce2789bf7c4265339a01a842565a53acd95f992815960e4234)**                                 | 3.0.6        | Apache-2.0                          |
 | **[mongodb-redact](#7a64fca86edf562f6a1448a1e8435611a12a370751fbc851b2515266424880cd)**                                     | 1.4.6        | Apache-2.0                          |
@@ -527,7 +527,7 @@ This document was automatically generated on Mon Dec 07 2026.
 | **[scheduler](#c37719b1d20720b1746f6a67302c724ccccefd9fe1e78baed2cf721d9bec48c0)**                                          | 0.23.2       | MIT                                 |
 | **[select](#12d30053a00882385c42a50004536696d477e8e694b047d6d39513947e5a39e9)**                                             | 1.1.2        | MIT                                 |
 | **[semver](#8b8f657069cf84b7ca932ab17eb24a0a55a8053ccd2a36c03185dadab64db3f8)**                                             | 6.3.1        | ISC                                 |
-| **[semver](#82a86616e50ded7925322daf1aa73ade1c2c4b1f4f9ac088bc8cb5b82de067bd)**                                             | 7.8.5        | ISC                                 |
+| **[semver](#302f8da5f167ba57bc8e154367582890e9e609cedacd938a6ae8cdaa6aaeec48)**                                             | 7.8.6        | ISC                                 |
 | **[send](#2519670ce9ac452c40f095ea0d317f224ac8cd684c920a1383a9b9d42f4c2d29)**                                               | 1.2.1        | MIT                                 |
 | **[serve-static](#aa686afa5272f44cbfeadf82857770f564b35953cf4f2a2d6d8a5802b312863b)**                                       | 2.2.1        | MIT                                 |
 | **[set-function-length](#88ee3e1c8e8c22ac3653a290c1cdc68787d064f17a743020a070b31290bb4eb9)**                                | 1.2.2        | MIT                                 |
@@ -29284,9 +29284,9 @@ License files:
          See the License for the specific language governing permissions and
          limitations under the License.
 
-<a id="e07539a6fcd451c39f7934e7f2b8d013aa6f67f25fa692a73795adde37e6d9d3"></a>
+<a id="b817541002e8c8d88c2f5239744ba442dd7d213bdbb91f377fa9d699c7d20625"></a>
 
-### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.24)
+### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.26)
 
 License tags: Apache-2.0
 
@@ -39775,9 +39775,9 @@ License files:
       ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
       IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-<a id="82a86616e50ded7925322daf1aa73ade1c2c4b1f4f9ac088bc8cb5b82de067bd"></a>
+<a id="302f8da5f167ba57bc8e154367582890e9e609cedacd938a6ae8cdaa6aaeec48"></a>
 
-### [semver](https://www.npmjs.com/package/semver) (version 7.8.5)
+### [semver](https://www.npmjs.com/package/semver) (version 7.8.6)
 
 License tags: ISC
 
