@@ -7,8 +7,9 @@
 cd packages/<package-name>
 npm test src/path/to/file.spec.ts
 
-# Or from the monorepo root (the path is still relative to the package)
-npm test -w @mongodb-js/<package-name> src/path/to/file.spec.ts
+# Or from the monorepo root (the path is still relative to the package).
+# Use the folder, since several package names differ from their folders
+npm test -w packages/<package-name> src/path/to/file.spec.ts
 
 # Filter by describe/it title (from the package directory)
 npm test -- --grep="test description pattern"
@@ -25,6 +26,10 @@ Follow the [Redux](https://redux.js.org/usage/writing-tests#guiding-principles) 
 - Don't write dedicated tests for every reducer, selector, or action creator; integration tests usually cover them.
 
 To render fully wired Compass plugins, use the helpers built on top of Testing Library in [`@mongodb-js/testing-library-compass`](https://github.com/mongodb-js/compass/tree/main/configs/testing-library-compass). They handle the plugin, service, and store wiring.
+
+- Import `render`, `screen`, `userEvent`, and the rest from `@mongodb-js/testing-library-compass`; eslint bans `@testing-library/*`.
+- Use `createPluginTestHelpers` for plugins and `renderWithActiveConnection` when a connection is needed.
+- Pass `preferences` in the render options to set feature flags.
 
 ```tsx
 // ❌ Asserting on Redux store internals

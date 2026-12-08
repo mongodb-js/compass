@@ -1,3 +1,48 @@
+## Working in this repository
+
+### Layout
+
+npm workspaces monorepo managed with lerna. Shared tooling lives in `configs/`, everything else in `packages/`:
+
+- **App shells:** `compass` (Electron desktop app) and `compass-web` (browser build embedded in Atlas Data Explorer).
+- **Plugins:** feature packages such as `compass-crud`, `compass-aggregations`, and `compass-indexes`. `compass-workspaces` hosts them as tabs. See the [`compass-app-registry` README](./packages/compass-app-registry/README.md) for plugins, services, and app registries.
+- **Services:** packages such as `compass-logging`, `compass-telemetry`, and `compass-preferences-model` expose `*Locator`s from a `/provider` entry point. Plugins receive them through the second argument of `registerCompassPlugin`, narrowing `DataServiceLocator<...>` to the methods they use.
+- **Data access:** `data-service` wraps the Node.js driver. Plugins should run operations through it and import only types from `mongodb`.
+- **UI:** `compass-components` is the only package that may depend on `@leafygreen-ui/*` or `@emotion/*` (enforced by eslint). Import UI from there and define `css()` styles at module scope.
+
+### Desktop and web
+
+New workspace tabs and modals must be registered in both `compass/src/app/components/workspace.tsx` and `compass-web/src/entrypoint.tsx`. Code reachable from `compass-web` cannot use Electron, IPC, or Node.js built-ins. Gate desktop-only features behind a preference that `compass-web` disables in `DEFAULT_COMPASS_WEB_PREFERENCES`.
+
+### Commands
+
+Requires Node.js >=24.23 and npm >=11.16 (`engine-strict`). Use `-w packages/<dir>`, since several package names differ from their folders.
+
+```bash
+npm run check -w packages/<dir>    # typecheck, eslint, prettier, depcheck
+npm run reformat -w packages/<dir> # eslint --fix and prettier --write
+npm run check-changed              # changed packages plus repo-wide checks
+```
+
+- Unit tests load monorepo dependencies from `src`, so they need no compile step.
+- `typecheck` reads dependency types from `dist`, so run `npm run bootstrap` first, and recompile any dependency whose types you change.
+- `check-changed` compares against `origin/HEAD`; if that is missing, run `git remote set-head origin -a`.
+- `npm start` (desktop) and `npm run start-web` (web sandbox) bundle from source and need only `npm install`.
+- `npm start` rebuilds native modules for Electron. If node unit tests then fail loading them, run `npm run node-rebuild`.
+- `npm install` downloads fonts and the csfle library from MongoDB servers, and tests that start a server download `mongod`. If these fail with a network error, report it rather than mocking around it.
+
+For running and writing unit and E2E tests, see the `compass-testing` skill.
+
+### Conventions
+
+- **New packages:** `npm run create-workspace` is interactive, so ask the user to run it.
+- **Logging:** every `mongoLogId()` must be unique and in the Compass range. `npm run check-logids` validates this and prints the next free ID.
+- **Telemetry:** add the event type, with doc comments, to `packages/compass-telemetry/src/telemetry-events.ts` and to the `TelemetryEvent` union at the bottom. Then run `npm run update-tracking-plan`.
+- **Feature flags:** add them to `FEATURE_FLAG_DEFINITIONS` in `packages/compass-preferences-model/src/feature-flags.ts`. Read them with `usePreference('name')` in components and `preferences.getPreferences()` in store code.
+- **Dependencies:** versions must match across workspaces, as enforced by `npm run depcheck`.
+- **Legacy patterns:** `compass-crud` and `compass-serverstats` still use Reflux. Don't extend it or copy it into new code; use Redux.
+- **CI:** most tests run on Evergreen. See `.evergreen/AGENTS.md` before changing CI config.
+
 ## Performance Red Flags
 
 - Spot inefficient loops and algorithmic issues

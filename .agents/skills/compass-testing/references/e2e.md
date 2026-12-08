@@ -26,7 +26,7 @@ npm run test-noserver-nocompile -- --test-filter=...   # also skip recompiling a
 npm run stop-servers
 ```
 
-By default `npm test` compiles Compass and starts and stops the local test servers itself. Pass `--no-compile` on repeat runs when nothing outside the e2e package changed.
+By default `npm test` compiles Compass and starts and stops the local test servers itself. Pass `--no-compile` on repeat runs when nothing outside the e2e package changed. Desktop runs also rebuild native modules for Electron, which breaks Node.js unit tests until `npm run node-rebuild`; pass `--no-native-modules` to skip that.
 
 Debug artifacts land in `packages/compass-e2e-tests/.log` (`npm run clean` deletes it):
 
