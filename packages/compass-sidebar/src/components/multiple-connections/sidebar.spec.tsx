@@ -908,62 +908,33 @@ describe('Multiple Connections Sidebar Component', function () {
           });
         });
 
-        it('filters connections by name', async function () {
-          // Diagnostic only: narrow down whether the modal is already gone
-          // before we even type, or closes as a reaction to typing/focus.
-          const modalBefore = screen.queryByTestId('folder-modal');
-          // eslint-disable-next-line no-console
-          console.log('[diag] before type', {
-            modalPresent: !!modalBefore,
-            modalOpenAttr: modalBefore?.getAttribute('open'),
-            searchInputPresent: !!screen.queryByLabelText('Search connections'),
-            activeElement: document.activeElement?.outerHTML?.slice(0, 200),
-          });
-
-          userEvent.type(screen.getByLabelText('Search connections'), '27020');
-
-          const modalAfterType = screen.queryByTestId('folder-modal');
-          // eslint-disable-next-line no-console
-          console.log('[diag] immediately after type', {
-            modalPresent: !!modalAfterType,
-            modalOpenAttr: modalAfterType?.getAttribute('open'),
-            searchInputValue: (
-              screen.queryByLabelText('Search connections') as
-                HTMLInputElement | undefined
-            )?.value,
-            activeElement: document.activeElement?.outerHTML?.slice(0, 200),
-          });
-
-          try {
-            await waitFor(
-              () => {
-                expect(
-                  screen.queryByTestId(
-                    `select-list-item-${savedFavoriteConnection.id}`
-                  )
-                ).to.not.exist;
-              },
-              { timeout: 5000 }
-            );
-          } catch (err) {
-            // Diagnostic only: print the full DOM (unlike chai-dom's default
-            // assertion message, which truncates before reaching the modal's
-            // portal content) so a CI failure shows what's actually rendered.
-            screen.debug(document.body, 50000);
-            throw err;
-          }
+        it('filters connections by name', function () {
+          // Scoped to the modal: the placeholder text and aria-label on
+          // this search input ("Search connections") coincidentally match
+          // the sidebar's own always-present connection filter input, and
+          // the aria-label additionally resolves to the SearchInput's
+          // non-interactive wrapper div rather than the real <input>. Both
+          // ambiguities go away once queried within the modal by placeholder.
+          const folderModal = screen.getByTestId('folder-modal');
+          userEvent.type(
+            within(folderModal).getByPlaceholderText('Search connections'),
+            '27020'
+          );
+          expect(
+            screen.queryByTestId(
+              `select-list-item-${savedFavoriteConnection.id}`
+            )
+          ).to.not.exist;
           expect(
             screen.getByTestId(`select-list-item-${savedRecentConnection.id}`)
           ).to.exist;
 
-          userEvent.type(screen.getByLabelText('Search connections'), 'nope');
-          await waitFor(
-            () => {
-              expect(screen.getByTestId('no-search-results')).to.have.text(
-                'No results found'
-              );
-            },
-            { timeout: 5000 }
+          userEvent.type(
+            within(folderModal).getByPlaceholderText('Search connections'),
+            'nope'
+          );
+          expect(screen.getByTestId('no-search-results')).to.have.text(
+            'No results found'
           );
         });
 
@@ -973,7 +944,12 @@ describe('Multiple Connections Sidebar Component', function () {
             undefined,
             { skipPointerEventsCheck: true }
           );
-          userEvent.type(screen.getByLabelText('Search connections'), '27020');
+          userEvent.type(
+            within(screen.getByTestId('folder-modal')).getByPlaceholderText(
+              'Search connections'
+            ),
+            '27020'
+          );
           userEvent.click(
             screen.getByTestId(`select-${savedRecentConnection.id}`),
             undefined,
