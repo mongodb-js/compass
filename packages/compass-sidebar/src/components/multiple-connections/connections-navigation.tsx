@@ -382,18 +382,6 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     useState<SidebarFolderTreeItem | null>(null);
   const [isColorModalOpen, setColorModalOpen] = useState(false);
 
-  const colorModalConnectionsCount = useMemo(
-    () =>
-      colorModalFolder
-        ? connections.filter(
-            ({ connectionInfo }) =>
-              sidebarFolderAssignments[connectionInfo.id] ===
-              colorModalFolder.folderId
-          ).length
-        : 0,
-    [colorModalFolder, connections, sidebarFolderAssignments]
-  );
-
   const onAddToNewFolder = useCallback((connectionId: string) => {
     setFolderModalTarget({ mode: 'create-and-move', connectionId });
     setFolderModalOpen(true);
@@ -1033,20 +1021,24 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           connectionsStep={folderModalConnectionsStep}
         />
       )}
-      {enableConnectionFolders && (
+      {enableConnectionFolders && colorModalFolder && (
         <FolderColorModal
           open={isColorModalOpen}
-          folderName={colorModalFolder?.name ?? ''}
-          initialColor={colorModalFolder?.colorCode}
-          connectionsCount={colorModalConnectionsCount}
+          folderName={colorModalFolder.name}
+          initialColor={colorModalFolder.colorCode}
+          connectionsCount={
+            connections.filter(
+              ({ connectionInfo }) =>
+                sidebarFolderAssignments[connectionInfo.id] ===
+                colorModalFolder.folderId
+            ).length
+          }
           onSubmit={(color, applyToConnections) => {
-            if (colorModalFolder) {
-              void onSetFolderColor(
-                colorModalFolder.folderId,
-                color,
-                applyToConnections
-              );
-            }
+            void onSetFolderColor(
+              colorModalFolder.folderId,
+              color,
+              applyToConnections
+            );
             setColorModalOpen(false);
           }}
           onClose={() => setColorModalOpen(false)}

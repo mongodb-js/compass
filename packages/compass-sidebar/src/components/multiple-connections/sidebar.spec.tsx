@@ -1247,7 +1247,7 @@ describe('Multiple Connections Sidebar Component', function () {
       userEvent.click(within(modal).getByLabelText('Green'));
       userEvent.click(
         within(modal).getByLabelText(
-          'Apply this color to all 1 connection in the folder'
+          'Apply this color to the connection in the folder'
         ),
         undefined,
         { skipPointerEventsCheck: true }

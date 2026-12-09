@@ -5,6 +5,7 @@ import {
   css,
   spacing,
 } from '@mongodb-js/compass-components';
+import { useConnectionColor } from '@mongodb-js/connection-form';
 import { ColorSwatchPicker } from './color-swatch-picker';
 
 const checkboxStyles = css({
@@ -29,7 +30,13 @@ export function FolderColorModal({
   onSubmit,
   onClose,
 }: FolderColorModalProps) {
-  const [color, setColor] = useState(initialColor);
+  const { connectionColorCodes } = useConnectionColor();
+  const validInitialColor = (connectionColorCodes() as string[]).includes(
+    initialColor ?? ''
+  )
+    ? initialColor
+    : undefined;
+  const [color, setColor] = useState(validInitialColor);
   const [applyToConnections, setApplyToConnections] = useState(false);
 
   // Re-seed on open, same as FolderModal.
@@ -37,7 +44,7 @@ export function FolderColorModal({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setColor(initialColor);
+      setColor(validInitialColor);
       setApplyToConnections(false);
     }
   }
@@ -52,17 +59,15 @@ export function FolderColorModal({
       onSubmit={() => onSubmit(color, applyToConnections)}
       onCancel={onClose}
     >
-      <ColorSwatchPicker
-        name="folder-color"
-        value={color}
-        onChange={setColor}
-      />
+      <ColorSwatchPicker value={color} onChange={setColor} />
       {connectionsCount > 0 && (
         <Checkbox
           className={checkboxStyles}
           data-testid="folder-color-apply-to-connections"
-          label={`Apply this color to all ${connectionsCount} ${
-            connectionsCount === 1 ? 'connection' : 'connections'
+          label={`Apply this color to ${
+            connectionsCount === 1
+              ? 'the connection'
+              : `all ${connectionsCount} connections`
           } in the folder`}
           checked={applyToConnections}
           onChange={(event) => setApplyToConnections(event.target.checked)}

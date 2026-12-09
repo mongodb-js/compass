@@ -9,6 +9,7 @@ import {
 } from '@mongodb-js/compass-components';
 import {
   ColorCircleGlyph,
+  NoColorCircleGlyph,
   useConnectionColor,
 } from '@mongodb-js/connection-form';
 
@@ -16,16 +17,16 @@ const swatchListStyles = css({
   display: 'flex',
   flexWrap: 'wrap',
   gap: spacing[200],
+  margin: `${spacing[400]}px 0px`,
 });
 
 const swatchStyles = css({
   display: 'flex',
-  padding: spacing[100],
   borderRadius: '50%',
   cursor: 'pointer',
   boxShadow: '0 0 0 2px transparent',
   '&:has(input:checked)': {
-    boxShadow: `0 0 0 2px ${palette.gray.dark1}`,
+    boxShadow: `0 0 0 2px ${palette.black}`,
   },
   '&:has(input:focus-visible)': {
     outline: `3px solid ${palette.blue.light1}`,
@@ -35,18 +36,17 @@ const swatchStyles = css({
 
 const swatchDarkModeStyles = css({
   '&:has(input:checked)': {
-    boxShadow: `0 0 0 2px ${palette.gray.light1}`,
+    boxShadow: `0 0 0 2px ${palette.gray.light2}`,
   },
 });
 
 const NO_COLOR = 'no-color';
+const GLYPH_SIZE = spacing[600] + spacing[100];
 
 export function ColorSwatchPicker({
-  name,
   value,
   onChange,
 }: {
-  name: string;
   value: string | undefined;
   onChange(value: string | undefined): void;
 }) {
@@ -55,7 +55,7 @@ export function ColorSwatchPicker({
     useConnectionColor();
 
   const options = [
-    { code: NO_COLOR, label: 'No color', hex: 'transparent' },
+    { code: NO_COLOR, label: 'No color', hex: null },
     ...connectionColorCodes().map((code) => ({
       code,
       label: connectionColorToName(code),
@@ -75,14 +75,18 @@ export function ColorSwatchPicker({
           <VisuallyHidden>
             <input
               type="radio"
-              name={name}
+              name="folder-color"
               value={code}
               aria-label={label}
               checked={(value ?? NO_COLOR) === code}
               onChange={() => onChange(code === NO_COLOR ? undefined : code)}
             />
           </VisuallyHidden>
-          <ColorCircleGlyph hexColor={hex} />
+          {hex ? (
+            <ColorCircleGlyph hexColor={hex} size={GLYPH_SIZE} />
+          ) : (
+            <NoColorCircleGlyph size={GLYPH_SIZE} />
+          )}
         </label>
       ))}
     </div>

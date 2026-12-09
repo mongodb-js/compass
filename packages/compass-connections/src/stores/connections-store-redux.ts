@@ -2821,11 +2821,12 @@ export const setFolderColor = (
     dispatch({ type: ActionTypes.SetFolderColor, folderId, color });
 
     if (applyToConnections) {
+      const { connections, folderAssignments } = getState();
       await Promise.all(
-        state.connections.ids
-          .filter((id) => state.folderAssignments[id] === folderId)
+        connections.ids
+          .filter((id) => folderAssignments[id] === folderId)
           .map((id) => {
-            const { info } = state.connections.byId[id];
+            const { info } = connections.byId[id];
             return dispatch(
               saveConnectionInfo({
                 ...info,
