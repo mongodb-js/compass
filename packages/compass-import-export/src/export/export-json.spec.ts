@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import sinonChai from 'sinon-chai';
 import chaiAsPromised from 'chai-as-promised';
 import temp from 'temp';
-import { connect } from '@mongodb-js/mongodb-data-service';
+import connect from '@mongodb-js/mongodb-data-service/connect';
 import type { DataService } from '@mongodb-js/mongodb-data-service';
 import { Collection } from 'mongodb';
 import type { Document } from 'mongodb';

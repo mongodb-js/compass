@@ -13,7 +13,7 @@ import sinonChai from 'sinon-chai';
 import chaiAsPromised from 'chai-as-promised';
 
 import type { DataService } from '@mongodb-js/mongodb-data-service';
-import { connect } from '@mongodb-js/mongodb-data-service';
+import connect from '@mongodb-js/mongodb-data-service/connect';
 
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import { getBsonType } from '@mongodb-js/hadron-type-checker';
