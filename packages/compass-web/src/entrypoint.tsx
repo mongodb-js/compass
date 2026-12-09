@@ -91,6 +91,8 @@ import {
 } from '@mongodb-js/my-queries-storage/provider';
 import {
   CompassAssistantProvider,
+  CompassAiAssistantSdkProvider,
+  CompassAiAssistantSdkDrawer,
   APP_NAMES_FOR_PROMPT,
 } from '@mongodb-js/compass-assistant';
 import {
@@ -375,6 +377,7 @@ function CompassWorkspace({
                   <DropNamespacePlugin></DropNamespacePlugin>
                   <RenameCollectionPlugin></RenameCollectionPlugin>
                   <CompassAssistantDrawerWithConnections appName="Data Explorer" />
+                  <CompassAiAssistantSdkDrawer appName="Data Explorer" />
                 </>
               );
             }}
@@ -612,65 +615,74 @@ const CompassWebWithPreferences = ({
                               }
                               projectId={projectId}
                             >
-                              <CompassConnections
-                                appName={appName ?? 'Compass Web'}
-                                showErrorStateOnConnectionLoadError
-                                onExtraConnectionDataRequest={() => {
-                                  return Promise.resolve([{}, null] as [
-                                    Record<string, unknown>,
-                                    null,
-                                  ]);
-                                }}
-                                onAutoconnectInfoRequest={(connectionStore) => {
-                                  if (autoconnectId) {
-                                    return connectionStore.loadAll().then(
-                                      (connections) => {
-                                        return connections.find(
-                                          (connectionInfo) =>
-                                            connectionInfo.id === autoconnectId
-                                        );
-                                      },
-                                      (err) => {
-                                        const { log, mongoLogId } = logger;
-                                        log.warn(
-                                          mongoLogId(1_001_000_329),
-                                          'Compass Web',
-                                          'Could not load connections when trying to autoconnect',
-                                          { err: err.message }
-                                        );
-                                        return undefined;
-                                      }
-                                    );
-                                  }
-                                  return Promise.resolve(undefined);
-                                }}
+                              <CompassAiAssistantSdkProvider
+                                appNameForPrompt={
+                                  APP_NAMES_FOR_PROMPT.DataExplorer
+                                }
                               >
-                                <CompassInstanceStorePlugin>
-                                  <FieldStorePlugin>
-                                    <WithConnectionsStore>
-                                      <CompassWorkspace
-                                        initialWorkspaceTabs={
-                                          initialWorkspaceTabs
+                                <CompassConnections
+                                  appName={appName ?? 'Compass Web'}
+                                  showErrorStateOnConnectionLoadError
+                                  onExtraConnectionDataRequest={() => {
+                                    return Promise.resolve([{}, null] as [
+                                      Record<string, unknown>,
+                                      null,
+                                    ]);
+                                  }}
+                                  onAutoconnectInfoRequest={(
+                                    connectionStore
+                                  ) => {
+                                    if (autoconnectId) {
+                                      return connectionStore.loadAll().then(
+                                        (connections) => {
+                                          return connections.find(
+                                            (connectionInfo) =>
+                                              connectionInfo.id ===
+                                              autoconnectId
+                                          );
+                                        },
+                                        (err) => {
+                                          const { log, mongoLogId } = logger;
+                                          log.warn(
+                                            mongoLogId(1_001_000_329),
+                                            'Compass Web',
+                                            'Could not load connections when trying to autoconnect',
+                                            { err: err.message }
+                                          );
+                                          return undefined;
                                         }
-                                        onActiveWorkspaceTabChange={
-                                          onActiveWorkspaceTabChange
-                                        }
-                                        onOpenConnectViaModal={
-                                          onOpenConnectViaModal
-                                        }
-                                        onBeforeUnloadCallbackRequest={
-                                          onBeforeUnloadCallbackRequest
-                                        }
-                                      ></CompassWorkspace>
-                                    </WithConnectionsStore>
-                                  </FieldStorePlugin>
-                                  <CompassGenerativeAIPlugin
-                                    projectId={projectId}
-                                    isCloudOptIn={true}
-                                  />
-                                  <CompassSettingsPluginWithPreferences />
-                                </CompassInstanceStorePlugin>
-                              </CompassConnections>
+                                      );
+                                    }
+                                    return Promise.resolve(undefined);
+                                  }}
+                                >
+                                  <CompassInstanceStorePlugin>
+                                    <FieldStorePlugin>
+                                      <WithConnectionsStore>
+                                        <CompassWorkspace
+                                          initialWorkspaceTabs={
+                                            initialWorkspaceTabs
+                                          }
+                                          onActiveWorkspaceTabChange={
+                                            onActiveWorkspaceTabChange
+                                          }
+                                          onOpenConnectViaModal={
+                                            onOpenConnectViaModal
+                                          }
+                                          onBeforeUnloadCallbackRequest={
+                                            onBeforeUnloadCallbackRequest
+                                          }
+                                        ></CompassWorkspace>
+                                      </WithConnectionsStore>
+                                    </FieldStorePlugin>
+                                    <CompassGenerativeAIPlugin
+                                      projectId={projectId}
+                                      isCloudOptIn={true}
+                                    />
+                                    <CompassSettingsPluginWithPreferences />
+                                  </CompassInstanceStorePlugin>
+                                </CompassConnections>
+                              </CompassAiAssistantSdkProvider>
                             </CompassAssistantProvider>
                           </ToolsControllerProvider>
                         </AtlasCloudConnectionStorageProvider>
