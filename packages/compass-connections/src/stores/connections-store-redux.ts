@@ -2824,7 +2824,11 @@ export const setFolderColor = (
       const { connections, folderAssignments } = getState();
       await Promise.all(
         connections.ids
-          .filter((id) => folderAssignments[id] === folderId)
+          .filter(
+            (id) =>
+              folderAssignments[id] === folderId &&
+              connections.byId[id].info.favorite?.color !== color
+          )
           .map((id) => {
             const { info } = connections.byId[id];
             return dispatch(
