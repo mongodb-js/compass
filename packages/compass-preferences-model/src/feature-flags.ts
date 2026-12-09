@@ -88,6 +88,19 @@ export const FEATURE_FLAG_DEFINITIONS = [
     },
   },
 
+  /**
+   * renders a second Assistant drawer built on
+   * @mongodb-js/assistant-sdk and @mongodb-js/assistant-ui
+   */
+  {
+    name: 'enableAiAssistantSdk',
+    stage: 'development',
+    atlasCloudFeatureScope: 'group',
+    description: {
+      short: 'Enable the assistant-sdk/assistant-ui Assistant drawer',
+    },
+  },
+
   {
     name: 'enableRestoreWorkspaces',
     stage: 'development',
