@@ -365,6 +365,156 @@ describe('ToolsController', function () {
     });
   });
 
+  describe('getActiveAssistantTools', function () {
+    describe('atlas-connection-error-debugger tool', function () {
+      it('is registered when the feature flag is enabled', function () {
+        const tools = toolsController.getActiveAssistantTools({
+          connectionId: null,
+        });
+        expect(tools.map((tool) => tool.name)).to.include(
+          'atlas-connection-error-debugger'
+        );
+      });
+    });
+
+    describe('querybar tools', function () {
+      beforeEach(function () {
+        toolsController.setActiveTools(new Set(['querybar']));
+      });
+
+      it('get-current-query has an AssistantTool shape', function () {
+        const tools = toolsController.getActiveAssistantTools({
+          connectionId: null,
+        });
+        const queryTool = tools.find(
+          (tool) => tool.name === 'get-current-query'
+        );
+        expect(queryTool).to.exist;
+        expect(queryTool).to.have.property('inputSchema');
+        expect(queryTool).to.have.property('requiresApproval', true);
+        expect(queryTool).to.have.property('strict', false);
+      });
+
+      it('get-current-query returns context query', async function () {
+        const testQuery = '{ name: "test" }';
+        toolsController.setContext({
+          enableMCPTelemetry: false,
+          query: testQuery,
+          connections: [],
+        });
+
+        const tools = toolsController.getActiveAssistantTools({
+          connectionId: null,
+        });
+        const queryTool = tools.find(
+          (tool) => tool.name === 'get-current-query'
+        )!;
+        const result = await queryTool.execute(undefined, {} as any);
+
+        expect(result).to.deep.equal({ query: testQuery });
+      });
+    });
+
+    describe('aggregation-builder tools', function () {
+      beforeEach(function () {
+        toolsController.setActiveTools(new Set(['aggregation-builder']));
+      });
+
+      it('get-current-pipeline returns context pipeline', async function () {
+        const testPipeline = '[{ $match: { status: "active" } }]';
+        toolsController.setContext({
+          enableMCPTelemetry: false,
+          pipeline: testPipeline,
+          connections: [],
+        });
+
+        const tools = toolsController.getActiveAssistantTools({
+          connectionId: null,
+        });
+        const pipelineTool = tools.find(
+          (tool) => tool.name === 'get-current-pipeline'
+        )!;
+        const result = await pipelineTool.execute(undefined, {} as any);
+
+        expect(result).to.deep.equal({ pipeline: testPipeline });
+      });
+    });
+
+    describe('db-read tools', function () {
+      const connections: ToolsConnectParams[] = [
+        {
+          connectionId: 'conn-1',
+          connectionString: 'mongodb://localhost:27017',
+          connectOptions: {} as any,
+        },
+      ];
+
+      beforeEach(async function () {
+        await toolsController.startServer();
+        toolsController.setActiveTools(new Set(['db-read']));
+        toolsController.setContext({
+          enableMCPTelemetry: false,
+          connections,
+        });
+      });
+
+      it('includes readonly database tools with JSON schema inputs', function () {
+        const tools = toolsController.getActiveAssistantTools({
+          connectionId: 'conn-1',
+        });
+        const findTool = tools.find((tool) => tool.name === 'find');
+        expect(findTool).to.exist;
+        expect(findTool!.inputSchema).to.be.an('object');
+        expect(findTool!.requiresApproval).to.equal(true);
+      });
+
+      it('resolves the connection to execute against from connectionId', async function () {
+        const tools = toolsController.getActiveAssistantTools({
+          connectionId: 'conn-1',
+        });
+        const listDatabasesTool = tools.find(
+          (tool) => tool.name === 'list-databases'
+        )!;
+
+        const result = await listDatabasesTool.execute(
+          {},
+          {
+            toolCallId: 'call-1',
+            threadId: 't',
+            signal: new AbortController().signal,
+          }
+        );
+
+        expect(result).to.exist;
+      });
+
+      it('throws when there is no active connection for the given connectionId', async function () {
+        const tools = toolsController.getActiveAssistantTools({
+          connectionId: 'does-not-exist',
+        });
+        const listDatabasesTool = tools.find(
+          (tool) => tool.name === 'list-databases'
+        )!;
+
+        try {
+          await listDatabasesTool.execute(
+            {},
+            {
+              toolCallId: 'call-1',
+              threadId: 't',
+              signal: new AbortController().signal,
+            }
+          );
+          expect.fail('Should have thrown an error');
+        } catch (error: any) {
+          expect(error.message).to.include(
+            'No active connection to execute tool'
+          );
+        }
+      });
+    });
+  });
+
   describe('setContext', function () {
     it('sets context with query', async function () {
       const query = '{ status: "active" }';

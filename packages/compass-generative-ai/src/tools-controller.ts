@@ -1,5 +1,6 @@
 import { tool, jsonSchema } from 'ai';
 import type { ToolSet } from 'ai';
+import type { AssistantTool } from '@mongodb-js/assistant-sdk';
 import type { Logger } from '@mongodb-js/compass-logging';
 import z from 'zod/v4';
 import { openUtilityPort } from '@mongodb-js/compass-events';
@@ -194,6 +195,130 @@ export class ToolsController {
           );
         },
       };
+    }
+
+    return tools;
+  }
+
+  /**
+   * Same tool groups as `getActiveTools()`, shaped for
+   * `@mongodb-js/assistant-sdk`'s `AssistantTool`
+   */
+  getActiveAssistantTools({
+    connectionId,
+  }: {
+    connectionId: string | null;
+  }): AssistantTool[] {
+    const tools: AssistantTool[] = [];
+
+    if (this.toolGroups.has('querybar')) {
+      tools.push({
+        name: 'get-current-query',
+        description: 'Get the query from the focused tab.',
+        inputSchema: z.toJSONSchema(z.object({})),
+        strict: false,
+        requiresApproval: true,
+        execute: (): Promise<{ query?: string }> => {
+          this.logger.log.info(
+            this.logger.mongoLogId(1_001_000_472),
+            'ToolsController',
+            'Executing get-current-query tool'
+          );
+          return Promise.resolve({ query: this.context.query });
+        },
+      });
+    }
+
+    if (this.toolGroups.has('aggregation-builder')) {
+      tools.push({
+        name: 'get-current-pipeline',
+        description: 'Get the pipeline from the focused tab.',
+        inputSchema: z.toJSONSchema(z.object({})),
+        strict: false,
+        requiresApproval: true,
+        execute: (): Promise<{ pipeline?: string }> => {
+          this.logger.log.info(
+            this.logger.mongoLogId(1_001_000_473),
+            'ToolsController',
+            'Executing get-current-pipeline tool'
+          );
+          return Promise.resolve({ pipeline: this.context.pipeline });
+        },
+      });
+    }
+
+    if (this.toolGroups.has('db-read') && this.dbToolDefinitions.length) {
+      for (const definition of this.dbToolDefinitions) {
+        tools.push({
+          name: definition.name,
+          description: getCustomToolDescription(definition),
+          inputSchema: definition.inputSchema,
+          strict: false,
+          requiresApproval: true,
+          execute: async (args: unknown, context) => {
+            const connectParams = connectionId
+              ? this.context.connections.find(
+                  (connection) => connection.connectionId === connectionId
+                )
+              : undefined;
+            if (!connectParams) {
+              throw new Error('No active connection to execute tool');
+            }
+            return await this.portClient!.call(
+              'performToolCall',
+              {
+                toolName: definition.name,
+                toolArgs: args,
+                connectParams: encodeConnectParams(connectParams),
+              },
+              context.signal
+            );
+          },
+        });
+      }
+    }
+
+    const { enableAtlasConnectionErrorDebuggerTool } =
+      this.preferences.getPreferences();
+    if (enableAtlasConnectionErrorDebuggerTool) {
+      tools.push({
+        name: 'atlas-connection-error-debugger',
+        description: debugConnectionDescription,
+        inputSchema: z.toJSONSchema(
+          z.object({
+            connectionString: z.string(),
+            errorMessage: z.string(),
+            connectionName: z
+              .string()
+              .optional()
+              .describe(
+                'The name of the connection the failed connection attempt was made to. Only used to display which connection is being debugged.'
+              ),
+          })
+        ),
+        strict: false,
+        requiresApproval: true,
+        execute: async (args: {
+          connectionString: string;
+          errorMessage: string;
+          connectionName?: string;
+        }) => {
+          this.logger.log.info(
+            this.logger.mongoLogId(1_001_000_474),
+            'ToolsController',
+            'Executing atlas-connection-error-debugger tool'
+          );
+
+          return await debugConnection(
+            args.connectionString,
+            this.atlasAdminApi,
+            this.track,
+            getAtlasConfigForPreset(
+              this.preferences.getPreferences().atlasServiceBackendPreset
+            ).atlasUiBaseUrl
+          );
+        },
+      });
     }
 
     return tools;
