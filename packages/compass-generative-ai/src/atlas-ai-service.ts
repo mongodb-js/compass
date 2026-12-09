@@ -7,6 +7,8 @@ import type { AtlasService } from '@mongodb-js/atlas-service/provider';
 import type { Document } from 'mongodb';
 import { UUID } from 'bson';
 import type { Logger } from '@mongodb-js/compass-logging';
+import { getMessageText } from '@mongodb-js/assistant-sdk';
+import type { AssistantClient, Assistant } from '@mongodb-js/assistant-sdk';
 import {
   mockDataSchemaToolSchema,
   type MockDataSchemaToolOutput,
@@ -21,6 +23,10 @@ import {
 } from '@mongodb-js/mock-data-generator';
 import { createOpenAI } from '@ai-sdk/openai';
 import { streamText, tool, type LanguageModel } from 'ai';
+import {
+  createNlqAssistantClient,
+  createNlqAssistant,
+} from './assistant-sdk/create-nlq-assistant';
 import { getStore } from './store/atlas-ai-store';
 import { optIntoGenAIWithModalPrompt } from './store/atlas-optin-reducer';
 import {
@@ -222,15 +228,40 @@ async function getHashedActiveUserId(
   }
 }
 
+const PLACEHOLDER_BASE_URL =
+  'http://PLACEHOLDER_BASE_URL_TO_BE_REPLACED.invalid';
+
 export class AtlasAiService {
   private apiURLPreset: 'private-api' | 'cloud';
   private atlasService: AtlasService;
   private preferences: PreferencesAccess;
   private logger: Logger;
 
+  private assistantSdkClient!: AssistantClient;
+  // Read fresh by assistantSdkClient's `analytics()` on every request, since
+  // the client (unlike the per-namespace Assistants below) is shared and
+  // created only once.
+  private currentAnalyticsId = '';
+
   private nlqAiModel: LanguageModel;
   private mockDataAiModel: LanguageModel;
 
+  // One Assistant per namespace, so follow-up prompts on the same collection
+  // share a conversation (and so the SDK's own thread id, which a host can't
+  // override) while switching collections starts a fresh one. Each call still
+  // sends `includeHistory: false`, since every prompt already carries its full
+  // context (schema, sample documents); only the thread identity is reused.
+  private nlqAssistants = new Map<
+    string,
+    {
+      assistant: Assistant;
+      pendingInstructions: { current: string };
+      lastActiveAt: number;
+    }
+  >();
+
+  // Legacy per-namespace thread cache, used only when `enableAiAssistantSdk`
+  // is off (see `generateQueryUsingLegacyStreamText`).
   private nlqThreads = new Map<
     string,
     { threadId: string; lastActiveAt: number }
@@ -251,9 +282,6 @@ export class AtlasAiService {
     this.atlasService = atlasService;
     this.preferences = preferences;
     this.logger = logger;
-
-    const PLACEHOLDER_BASE_URL =
-      'http://PLACEHOLDER_BASE_URL_TO_BE_REPLACED.invalid';
 
     this.nlqAiModel = createOpenAI({
       apiKey: '',
@@ -490,6 +518,44 @@ export class AtlasAiService {
     });
   }
 
+  private getAssistantForNamespace({
+    connectionId,
+    databaseName,
+    collectionName,
+    sensitiveStorage,
+  }: Pick<
+    GenerativeAiInput,
+    'connectionId' | 'databaseName' | 'collectionName'
+  > & { sensitiveStorage: boolean }) {
+    const key = `${connectionId}/${databaseName}.${collectionName}`;
+    const now = Date.now();
+    // The service lives as long as the app, so expired entries (e.g. for
+    // disconnected connections) are dropped here to keep the map bounded by
+    // recent activity.
+    for (const [namespaceKey, entry] of this.nlqAssistants) {
+      if (now - entry.lastActiveAt > THREAD_INACTIVITY_TIMEOUT_MS) {
+        this.nlqAssistants.delete(namespaceKey);
+        void entry.assistant.dispose();
+      }
+    }
+
+    const cached = this.nlqAssistants.get(key);
+    if (cached) {
+      cached.lastActiveAt = now;
+      return cached;
+    }
+
+    const pendingInstructions = { current: '' };
+    const assistant = createNlqAssistant({
+      client: this.assistantSdkClient,
+      sensitiveStorage,
+      getInstructions: () => pendingInstructions.current,
+    });
+    const entry = { assistant, pendingInstructions, lastActiveAt: now };
+    this.nlqAssistants.set(key, entry);
+    return entry;
+  }
+
   private getThreadId({
     connectionId,
     databaseName,
@@ -527,6 +593,29 @@ export class AtlasAiService {
     }
   ): Promise<T> {
     this.throwIfAINotEnabled();
+
+    if (this.preferences.getPreferences().enableAiAssistantSdk) {
+      return this.generateQueryUsingAssistantSdk(message, validateFn, options);
+    }
+    return this.generateQueryUsingLegacyStreamText(
+      message,
+      validateFn,
+      options
+    );
+  }
+
+  private async generateQueryUsingLegacyStreamText<T>(
+    message: AiQueryPrompt,
+    validateFn: (res: any) => asserts res is T,
+    options: {
+      signal: AbortSignal;
+      type: 'find' | 'aggregate';
+      input: Pick<
+        GenerativeAiInput,
+        'connectionId' | 'databaseName' | 'collectionName'
+      >;
+    }
+  ): Promise<T> {
     const response = await getAiQueryResponse(
       this.nlqAiModel,
       message,
@@ -539,5 +628,66 @@ export class AtlasAiService {
     });
     validateFn(parsedResponse);
     return parsedResponse;
+  }
+
+  private async generateQueryUsingAssistantSdk<T>(
+    message: AiQueryPrompt,
+    validateFn: (res: any) => asserts res is T,
+    options: {
+      signal: AbortSignal;
+      type: 'find' | 'aggregate';
+      input: Pick<
+        GenerativeAiInput,
+        'connectionId' | 'databaseName' | 'collectionName'
+      >;
+    }
+  ): Promise<T> {
+    this.currentAnalyticsId = message.metadata.analyticsId;
+    this.assistantSdkClient ??= createNlqAssistantClient({
+      atlasService: this.atlasService,
+      logger: this.logger,
+      getAnalyticsId: () => this.currentAnalyticsId,
+    });
+
+    const { assistant, pendingInstructions } = this.getAssistantForNamespace({
+      ...options.input,
+      sensitiveStorage: message.metadata.sensitiveStorage,
+    });
+    pendingInstructions.current = message.metadata.instructions;
+
+    // `Assistant.sendMessage` has no `signal` option of its own (unlike the
+    // old `streamText` call), so an abort is forwarded to `assistant.stop()`.
+    const onAbort = () => assistant.stop();
+    options.signal.addEventListener('abort', onAbort);
+
+    try {
+      const outcome = await assistant.sendMessage({
+        text: message.prompt,
+        // Every find/aggregate prompt already carries its full context
+        // (schema, sample documents), so turns don't need to see each other;
+        // only the Assistant's thread identity is reused across a namespace.
+        includeHistory: false,
+      });
+      if (outcome !== 'complete') {
+        const snapshotError = assistant.getSnapshot().error;
+        throw new AtlasAiServiceApiResponseParseError(
+          snapshotError?.message ??
+            `Assistant did not complete the request (outcome: ${outcome})`
+        );
+      }
+
+      const snapshot = assistant.getSnapshot();
+      const lastMessage = snapshot.messages.at(-1);
+      const response = lastMessage ? getMessageText(lastMessage) : '';
+
+      const parsedResponse = await parseXmlToJsonResponse(response, {
+        logger: this.logger,
+        type: options.type,
+      });
+      validateFn(parsedResponse);
+      return parsedResponse;
+    } finally {
+      options.signal.removeEventListener('abort', onAbort);
+    }
   }
 }

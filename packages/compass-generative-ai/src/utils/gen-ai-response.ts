@@ -20,7 +20,8 @@ export async function getAiQueryResponse(
         instructions,
         metadata: {
           analytics_id: analyticsId,
-          sensitive_storage: sensitiveStorage,
+          // OpenAI's metadata API only accepts string values.
+          sensitive_storage: sensitiveStorage ? 'true' : 'false',
         },
         store: false,
       },

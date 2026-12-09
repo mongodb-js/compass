@@ -173,7 +173,7 @@ export type AiQueryPrompt = {
     instructions: string;
     analyticsId: string;
     requestId: string;
-    sensitiveStorage: 'true' | 'false';
+    sensitiveStorage: boolean;
   };
 };
 
@@ -190,7 +190,7 @@ function buildMetadata({
         : buildInstructionsForAggregateQuery(),
     analyticsId,
     requestId,
-    sensitiveStorage: enableStorage ? 'true' : 'false',
+    sensitiveStorage: enableStorage,
   };
 }
 

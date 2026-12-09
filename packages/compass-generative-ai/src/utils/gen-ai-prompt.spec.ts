@@ -92,7 +92,7 @@ describe('GenAI Prompts', function () {
     );
     expect(metadata.analyticsId).to.equal(OPTIONS.analyticsId);
     expect(metadata.requestId).to.equal(OPTIONS.requestId);
-    expect(metadata.sensitiveStorage).to.equal('false');
+    expect(metadata.sensitiveStorage).to.equal(false);
 
     expect(prompt).to.be.a('string');
     expect(prompt).to.include(
@@ -136,7 +136,7 @@ describe('GenAI Prompts', function () {
       'includes date instruction'
     );
     expect(metadata.analyticsId).to.equal(OPTIONS.analyticsId);
-    expect(metadata.sensitiveStorage).to.equal('false');
+    expect(metadata.sensitiveStorage).to.equal(false);
     expect(metadata.requestId).to.equal(OPTIONS.requestId);
 
     expect(prompt).to.be.a('string');
@@ -237,16 +237,14 @@ describe('GenAI Prompts', function () {
         ...OPTIONS,
         enableStorage: true,
       });
-      expect(metadata.sensitiveStorage).to.equal('true');
-      expect((metadata as any).sensitiveStorage).to.equal('true');
+      expect(metadata.sensitiveStorage).to.equal(true);
     });
     it('sets store to true in metadata when building aggregate query prompt', function () {
       const { metadata } = buildAggregateQueryPrompt({
         ...OPTIONS,
         enableStorage: true,
       });
-      expect(metadata.sensitiveStorage).to.equal('true');
-      expect((metadata as any).sensitiveStorage).to.equal('true');
+      expect(metadata.sensitiveStorage).to.equal(true);
     });
   });
 
