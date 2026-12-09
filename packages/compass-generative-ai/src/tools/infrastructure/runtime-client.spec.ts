@@ -1,11 +1,22 @@
 import { MessageChannel } from 'node:worker_threads';
 import { expect } from 'chai';
 import sinon from 'sinon';
+import type * as BSON from 'bson';
 import { createRuntimeClient } from './runtime-client';
 import { serveToolsRequests } from './session';
 
 describe('tools rpc', function () {
   let channel: MessageChannel;
+  // The app loads bson as an ES module, and so does structured-transfer, which
+  // revives values with that build's classes. This spec runs as CommonJS, where
+  // a static import would get bson's separate CJS build and its own classes.
+  let Binary: typeof BSON.Binary;
+  let UUID: typeof BSON.UUID;
+
+  before(async function () {
+    ({ Binary, UUID } = await import('bson'));
+  });
+
   // worker_threads ports are structurally identical to DOM MessagePorts but
   // not nominally, so tests bridge them with this cast.
   const asRendererPort = (port: MessageChannel['port1']): MessagePort =>
@@ -45,6 +56,68 @@ describe('tools rpc', function () {
       .call('performToolCall', { toolName: 'find' })
       .catch((err: Error) => err);
     expect(error).to.be.instanceOf(Error).with.property('message', 'boom');
+  });
+
+  it('restores BSON values in params and results', async function () {
+    // Structured cloning keeps the values but drops their prototypes, which
+    // would hand the driver plain objects for e.g. an encrypted field's keyId
+    const client = createRuntimeClient(port1);
+    const keyId = new Binary(
+      Buffer.from('a21ddc6a880643849fdf8ba02a767b5f', 'hex'),
+      Binary.SUBTYPE_UUID
+    );
+    let received: { keyId: unknown; key: unknown } | undefined;
+    serveToolsRequests(port2, (_method, sentParams) => {
+      received = sentParams as typeof received;
+      return Promise.resolve(sentParams);
+    });
+
+    const result = (await client.call('performToolCall', {
+      keyId,
+      key: new UUID(),
+    })) as { keyId: unknown; key: unknown };
+
+    expect(received?.keyId).to.be.instanceOf(Binary);
+    // UUID extends Binary, so the more specific type has to win
+    expect(received?.key).to.be.instanceOf(UUID);
+    expect(result.keyId).to.be.instanceOf(Binary);
+    expect((result.keyId as BSON.Binary).buffer).to.deep.equal(keyId.buffer);
+    expect(result.key).to.be.instanceOf(UUID);
+  });
+
+  it('restores the name and props of an error from the other side', async function () {
+    const client = createRuntimeClient(port1);
+    serveToolsRequests(port2, () =>
+      Promise.reject(
+        Object.assign(new Error('duplicate'), {
+          name: 'MongoServerError',
+          code: 11000,
+        })
+      )
+    );
+
+    const error = await client
+      .call('performToolCall')
+      .catch((err: unknown) => err);
+
+    expect(error)
+      .to.be.instanceOf(Error)
+      .and.include({ name: 'MongoServerError', code: 11000 });
+  });
+
+  it('settles with the message when an error cannot be cloned', async function () {
+    const client = createRuntimeClient(port1);
+    serveToolsRequests(port2, () =>
+      Promise.reject(Object.assign(new Error('uncloneable'), { fn: () => 1 }))
+    );
+
+    const error = await client
+      .call('performToolCall')
+      .catch((err: unknown) => err);
+
+    expect(error)
+      .to.be.instanceOf(Error)
+      .with.property('message', 'uncloneable');
   });
 
   it('propagates abort to the server-side signal', async function () {
