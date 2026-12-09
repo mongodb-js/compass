@@ -9,7 +9,6 @@ import type { ITelemetry } from '@mongodb-js/mcp-types';
 import { NodeDriverServiceProvider } from '@mongosh/service-provider-node-driver';
 import type { CompassMcpTelemetry } from '../../compass-mcp-telemetry';
 import { createRuntimeClient } from './runtime-client';
-import { encodeConnectParams } from './connect-params';
 import { ToolsHost } from './tools-host';
 import type { ToolDefinitionInfo } from './tools-host';
 
@@ -77,7 +76,7 @@ describe('ToolsHost', function () {
     const result = (await client.call('performToolCall', {
       toolName: 'find',
       toolArgs: { database: 'test', collection: 'coll' },
-      connectParams: encodeConnectParams({
+      connectParams: {
         connectionId: 'c1',
         connectionString: 'mongodb://localhost:27019',
         connectOptions: {
@@ -87,7 +86,7 @@ describe('ToolsHost', function () {
           // selection timeout (30s) would outlive this suite's timeout.
           serverSelectionTimeoutMS: 500,
         },
-      }),
+      },
     })) as { content: unknown[]; isError?: boolean };
 
     expect(result).to.be.an('object');
@@ -226,11 +225,11 @@ describe('ToolsHost', function () {
       await client.call('performToolCall', {
         toolName: 'list-databases',
         toolArgs: {},
-        connectParams: encodeConnectParams({
+        connectParams: {
           connectionId: 'c1',
           connectionString: 'mongodb://localhost:27017',
           connectOptions: {} as any,
-        }),
+        },
       });
 
       await host.stop();
@@ -261,11 +260,11 @@ describe('ToolsHost', function () {
       await client.call('performToolCall', {
         toolName: 'list-databases',
         toolArgs: {},
-        connectParams: encodeConnectParams({
+        connectParams: {
           connectionId: 'c1',
           connectionString: 'mongodb://localhost:27017',
           connectOptions: {} as any,
-        }),
+        },
       });
 
       await host.stop();
