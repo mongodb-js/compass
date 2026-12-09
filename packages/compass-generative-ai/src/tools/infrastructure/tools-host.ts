@@ -19,6 +19,7 @@ import type {
   ServerMetadata,
   ToolExecutionContext,
 } from '@mongodb-js/mcp-types';
+import { RpcServer } from '@mongodb-js/compass-events';
 import {
   createCompassMcpTelemetry,
   type CompassMcpTelemetry,
@@ -29,18 +30,15 @@ import {
   COMPASS_CONNECTION_ID,
   ToolsConnectionManager,
 } from '../../tools-connection-manager';
-import type { ToolsConnectParams } from '../../tools-connection-manager';
 import { ToolsConnectionRegistry } from '../../tools-connection-registry';
 import { removeZodTransforms } from '../../remove-zod-transforms';
 import { READ_ONLY_DATABASE_TOOLS } from '../../available-tools';
-import type { ToolsRpcMethod } from './protocol';
-import { serveToolsRequests } from './session';
-
-export type ToolDefinitionInfo = {
-  name: string;
-  description: string;
-  inputSchema: Record<string, unknown>;
-};
+import type {
+  PerformToolCallParams,
+  ToolDefinitionInfo,
+  ToolsRpcMethods,
+  ToolsUserConfig,
+} from './protocol';
 
 type ToolsHostConfig = {
   logger: Logger;
@@ -79,7 +77,8 @@ export class ToolsHost {
   private enableMCPTelemetry = false;
   private maxTimeMS: number | undefined;
   private atlasBaseUrl: string | undefined;
-  private stopped = false;
+  /** Aborts tool calls still running when the host stops */
+  private readonly stopping = new AbortController();
 
   constructor(port: MessagePort, { logger }: ToolsHostConfig) {
     this.logger = logger;
@@ -94,9 +93,12 @@ export class ToolsHost {
       mongoLogId: this.logger.mongoLogId.bind(this.logger),
     });
 
-    this.disposable = serveToolsRequests(port, (method, params, signal) =>
-      this.handleRequest(method, params, signal)
-    );
+    this.disposable = RpcServer.create<ToolsRpcMethods>(port, {
+      setUserConfig: (config) => this.setUserConfig(config),
+      listDatabaseTools: () => this.listDatabaseTools(),
+      performToolCall: (params, signal) => this.performToolCall(params, signal),
+      stopServer: () => this.closeServer(),
+    });
   }
 
   private createServer(): CompassToolServer {
@@ -179,107 +181,88 @@ export class ToolsHost {
     this.telemetry = undefined;
   }
 
-  private async handleRequest(
-    method: ToolsRpcMethod,
-    params: unknown,
-    signal: AbortSignal
-  ): Promise<unknown> {
-    switch (method) {
-      case 'setUserConfig': {
-        const {
-          enableMCPTelemetry,
-          maxTimeMS,
-          telemetryAnonymousId,
-          atlasBaseUrl,
-        } = params as {
-          enableMCPTelemetry: boolean;
-          maxTimeMS?: number;
-          telemetryAnonymousId?: string;
-          atlasBaseUrl?: string;
-        };
-        // The telemetry pipeline reads the preference live, so no restart is needed.
-        this.enableMCPTelemetry = enableMCPTelemetry;
-        this.maxTimeMS = maxTimeMS;
-        if (telemetryAnonymousId !== undefined) {
-          this.telemetryAnonymousId = telemetryAnonymousId;
-        }
-        if (atlasBaseUrl !== undefined) {
-          this.atlasBaseUrl = atlasBaseUrl;
-        }
-        return;
-      }
-      case 'listDatabaseTools': {
-        const server = this.ensureServerStarted();
-        return server.tools
-          .filter((toolBase) =>
-            READ_ONLY_DATABASE_TOOL_NAMES.has(toolBase.name)
+  private setUserConfig({
+    enableMCPTelemetry,
+    maxTimeMS,
+    telemetryAnonymousId,
+    atlasBaseUrl,
+  }: ToolsUserConfig): void {
+    // The telemetry pipeline reads the preference live, so no restart is needed.
+    this.enableMCPTelemetry = enableMCPTelemetry;
+    this.maxTimeMS = maxTimeMS;
+    if (telemetryAnonymousId !== undefined) {
+      this.telemetryAnonymousId = telemetryAnonymousId;
+    }
+    if (atlasBaseUrl !== undefined) {
+      this.atlasBaseUrl = atlasBaseUrl;
+    }
+  }
+
+  private listDatabaseTools(): ToolDefinitionInfo[] {
+    const server = this.ensureServerStarted();
+    return server.tools
+      .filter((toolBase) => READ_ONLY_DATABASE_TOOL_NAMES.has(toolBase.name))
+      .map((toolBase) => ({
+        name: toolBase.name,
+        description: toolBase.description,
+        inputSchema: z.toJSONSchema(
+          z.object(
+            Object.fromEntries(
+              Object.entries(toolBase.argsShape())
+                // Injected in `performToolCall`; the model never picks a connection.
+                .filter(([key]) => key !== 'connectionId')
+                .map(([key, value]) => [key, removeZodTransforms(value)])
+            )
           )
-          .map((toolBase) => ({
-            name: toolBase.name,
-            description: toolBase.description,
-            inputSchema: z.toJSONSchema(
-              z.object(
-                Object.fromEntries(
-                  Object.entries(toolBase.argsShape())
-                    // Injected in `performToolCall`; the model never picks a connection.
-                    .filter(([key]) => key !== 'connectionId')
-                    .map(([key, value]) => [key, removeZodTransforms(value)])
-                )
-              )
-            ),
-          }));
-      }
-      case 'performToolCall': {
-        const { toolName, toolArgs, connectParams } = params as {
-          toolName: string;
-          toolArgs: unknown;
-          connectParams: ToolsConnectParams;
-        };
-        const server = this.ensureServerStarted();
-        const toolBase = server.tools.find((t) => t.name === toolName);
-        if (!toolBase) {
-          throw new Error(`Unknown tool: ${toolName}`);
-        }
-        try {
-          await this.connectionManager.connectToCompassConnection(
-            connectParams
-          );
-        } catch (error: any) {
-          this.logger.log.error(
-            this.logger.mongoLogId(1_001_000_455),
-            'ToolsHost',
-            'Error when attempting to connect to Compass connection before executing tool',
-            { error: error.message }
-          );
-          throw error;
-        }
-        try {
-          const context: ToolExecutionContext = { request: { signal } };
-          return await toolBase.invoke(
-            {
-              ...(toolArgs as Record<string, unknown>),
-              connectionId: COMPASS_CONNECTION_ID,
-            },
-            context
-          );
-        } finally {
-          await this.connectionManager.disconnect();
-        }
-      }
-      case 'stopServer': {
-        await this.closeServer();
-        return;
-      }
-      default:
-        throw new Error(`Unknown method: ${method}`);
+        ),
+      }));
+  }
+
+  private async performToolCall(
+    { toolName, toolArgs, connectParams }: PerformToolCallParams,
+    signal: AbortSignal | undefined
+  ): Promise<unknown> {
+    const server = this.ensureServerStarted();
+    const toolBase = server.tools.find((t) => t.name === toolName);
+    if (!toolBase) {
+      throw new Error(`Unknown tool: ${toolName}`);
+    }
+    try {
+      await this.connectionManager.connectToCompassConnection(connectParams);
+    } catch (error: any) {
+      this.logger.log.error(
+        this.logger.mongoLogId(1_001_000_455),
+        'ToolsHost',
+        'Error when attempting to connect to Compass connection before executing tool',
+        { error: error.message }
+      );
+      throw error;
+    }
+    try {
+      const context: ToolExecutionContext = {
+        request: {
+          signal: AbortSignal.any(
+            signal ? [signal, this.stopping.signal] : [this.stopping.signal]
+          ),
+        },
+      };
+      return await toolBase.invoke(
+        {
+          ...(toolArgs as Record<string, unknown>),
+          connectionId: COMPASS_CONNECTION_ID,
+        },
+        context
+      );
+    } finally {
+      await this.connectionManager.disconnect();
     }
   }
 
   async stop(): Promise<void> {
-    if (this.stopped) {
+    if (this.stopping.signal.aborted) {
       return;
     }
-    this.stopped = true;
+    this.stopping.abort(new Error('The tools host stopped'));
     // Aborts requests still in flight and stops answering new ones
     this.disposable[Symbol.dispose]();
     try {
