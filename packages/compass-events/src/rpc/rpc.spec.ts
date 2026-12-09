@@ -159,7 +159,26 @@ describe('rpc', function () {
     await waitFor(() => serverSignals.length === 1);
     controller.abort(new Error('stop'));
     expect(await rejection(call)).to.have.property('message', 'stop');
-    expect(serverSignals[0].aborted).to.equal(true);
+    await waitFor(() => serverSignals[0].aborted);
+    expect(serverSignals[0].reason).to.have.property('message', 'stop');
+  });
+
+  it('rejects an aborted call without waiting for the server', async function () {
+    server.dispose();
+    const controller = new AbortController();
+    const call = client.call('echo', { signal: controller.signal });
+    controller.abort(new Error('timed out'));
+    expect(await rejection(call)).to.have.property('message', 'timed out');
+  });
+
+  it('rejects a call whose signal is already aborted', async function () {
+    const call = client.call('echo', {
+      signal: AbortSignal.abort(new Error('already aborted')),
+    });
+    expect(await rejection(call)).to.have.property(
+      'message',
+      'already aborted'
+    );
   });
 
   it('aborts running calls when the server is disposed', async function () {
@@ -196,10 +215,12 @@ describe('rpc', function () {
     const call = client.call('waitForAbort', { signal: controller.signal });
     await waitFor(() => serverSignals.length === 1);
     controller.abort(new UncloneableError('stop', 'AbortError'));
-    const error = await rejection(call);
-    expect(error.message).to.equal('stop');
-    expect(error.name).to.equal('AbortError');
-    expect(error).to.not.have.property('callback');
+    await rejection(call);
+    await waitFor(() => serverSignals[0].aborted);
+    const reason = serverSignals[0].reason as Error;
+    expect(reason.message).to.equal('stop');
+    expect(reason.name).to.equal('AbortError');
+    expect(reason).to.not.have.property('callback');
   });
 
   it('sends a DOMException abort reason as an Error of the same name', async function () {

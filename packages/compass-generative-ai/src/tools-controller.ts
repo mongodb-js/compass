@@ -2,13 +2,15 @@ import { tool, jsonSchema } from 'ai';
 import type { ToolSet } from 'ai';
 import type { Logger } from '@mongodb-js/compass-logging';
 import z from 'zod/v4';
-import { openUtilityPort } from '@mongodb-js/compass-events';
+import { RpcClient, openUtilityPort } from '@mongodb-js/compass-events';
 import type { AtlasAdminApiService } from '@mongodb-js/atlas-admin-api/provider';
 import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { getAtlasConfigForPreset } from '@mongodb-js/atlas-service/provider';
 import type { TrackFunction } from '@mongodb-js/compass-telemetry';
-import { createRuntimeClient } from './tools/infrastructure/runtime-client';
-import type { ToolDefinitionInfo } from './tools/infrastructure/tools-host';
+import type {
+  ToolDefinitionInfo,
+  ToolsRpcMethods,
+} from './tools/infrastructure/protocol';
 import type { ToolsConnectParams } from './tools-connection-manager';
 import {
   debugConnection,
@@ -58,7 +60,7 @@ export class ToolsController {
     enableMCPTelemetry: boolean;
     maxTimeMS?: number;
   };
-  private portClient: ReturnType<typeof createRuntimeClient> | null = null;
+  private portClient: RpcClient<ToolsRpcMethods> | null = null;
   private startPromise: Promise<void> | null = null;
   private dbToolDefinitions: ToolDefinitionInfo[] = [];
 
@@ -241,7 +243,7 @@ export class ToolsController {
         'Starting assistant tools utility process client'
       );
 
-      this.portClient = createRuntimeClient(this.openPort());
+      this.portClient = RpcClient.create<ToolsRpcMethods>(this.openPort());
       const signal = AbortSignal.timeout(ASSISTANT_TOOLS_STARTUP_TIMEOUT_MS);
       await this.portClient.call(
         'setUserConfig',
@@ -253,11 +255,10 @@ export class ToolsController {
         signal
       );
 
-      this.dbToolDefinitions = (await this.portClient.call(
+      this.dbToolDefinitions = await this.portClient.call(
         'listDatabaseTools',
-        undefined,
         signal
-      )) as ToolDefinitionInfo[];
+      );
 
       this.logger.log.info(
         this.logger.mongoLogId(1_001_000_403),
@@ -271,7 +272,7 @@ export class ToolsController {
         'Error when attempting to start MCP server',
         { error: error.message }
       );
-      this.portClient?.close();
+      this.portClient?.dispose();
       this.portClient = null;
       this.dbToolDefinitions = [];
       this.startPromise = null;
@@ -292,7 +293,7 @@ export class ToolsController {
     this.startPromise = null;
     this.dbToolDefinitions = [];
     try {
-      await client.call('stopServer', undefined, AbortSignal.timeout(10_000));
+      await client.call('stopServer', AbortSignal.timeout(10_000));
       this.logger.log.info(
         this.logger.mongoLogId(1_001_000_407),
         'ToolsController',
@@ -306,7 +307,7 @@ export class ToolsController {
         { error: error.message }
       );
     } finally {
-      client.close();
+      client.dispose();
     }
   }
 

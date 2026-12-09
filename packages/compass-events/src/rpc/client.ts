@@ -209,7 +209,27 @@ export class RpcClient<
       this.pending.delete(id);
       throw error;
     }
+    using _abortListeners = this.rejectOnAbort(id, signals);
     return await promise;
+  }
+
+  /**
+   * An aborted call rejects right away, even if the server never answers.
+   * These listeners come after the ones `signals` added, so the server is told
+   * about the abort first.
+   */
+  private rejectOnAbort(id: number, signals: AbortSignalReplacer): Disposable {
+    const abortListeners = new DisposableStack();
+    for (const [parent, key] of signals.signalParents) {
+      const signal = (parent as Record<string | number, AbortSignal>)[
+        key as string | number
+      ];
+      const rejectWithReason = () =>
+        this.takePending(id)?.reject(signal.reason);
+      if (signal.aborted) rejectWithReason();
+      abortListeners.use(listen(signal, 'abort', rejectWithReason));
+    }
+    return abortListeners;
   }
 
   private async *remoteGenerator(
