@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { EJSON } from 'bson';
 import type { ConnectionInfo } from '@mongodb-js/connection-info';
 import {
   deserializeFolders,
@@ -89,6 +90,20 @@ describe('folders export/import round trip', function () {
     );
     expect(merged.folders).to.have.lengthOf(1);
     expect(merged.folders[0]).to.include({ name: 'Work', color: 'color3' });
+  });
+
+  it('imports a folder without a color', function () {
+    const exported = pickExportedFolders(
+      { folders: [{ id: 'f1', name: 'Work' }], assignments: { c1: 'f1' } },
+      [{ id: 'c1' } as ConnectionInfo]
+    );
+    const merged = mergeImportedFolders(
+      { folders: [], assignments: {} },
+      deserializeFolders(EJSON.stringify(exported, { relaxed: false })),
+      ['c1']
+    );
+    expect(merged.folders[0]).to.include({ name: 'Work' });
+    expect(merged.folders[0].color).to.be.undefined;
   });
 });
 

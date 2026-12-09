@@ -371,7 +371,10 @@ describe('Connection folders', function () {
       reverse: true,
     });
 
-    expect(await browser.getConnectionColor(second)).to.equal('color3');
+    // The modal closes before the connection saves finish
+    await browser.waitUntil(
+      async () => (await browser.getConnectionColor(second)) === 'color3'
+    );
     expect(await browser.getConnectionColor(first)).to.equal(firstColor);
 
     // The folder keeps its color

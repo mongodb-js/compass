@@ -26,7 +26,8 @@ export function pickExportedFolders(
   return {
     folders: folders
       .filter(({ id }) => usedFolderIds.has(id))
-      .map(({ id, name, color }) => ({ id, name, color })),
+      // EJSON writes `undefined` as `null`, which the import schema rejects
+      .map(({ id, name, color }) => ({ id, name, ...(color && { color }) })),
     folderAssignments,
   };
 }

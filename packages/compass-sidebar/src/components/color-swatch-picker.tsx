@@ -6,6 +6,7 @@ import {
   palette,
   spacing,
   useDarkMode,
+  useFocusRing,
 } from '@mongodb-js/compass-components';
 import {
   ColorCircleGlyph,
@@ -24,13 +25,8 @@ const swatchStyles = css({
   display: 'flex',
   borderRadius: '50%',
   cursor: 'pointer',
-  boxShadow: '0 0 0 2px transparent',
   '&:has(input:checked)': {
     boxShadow: `0 0 0 2px ${palette.black}`,
-  },
-  '&:has(input:focus-visible)': {
-    outline: `3px solid ${palette.blue.light1}`,
-    outlineOffset: 2,
   },
 });
 
@@ -51,6 +47,12 @@ export function ColorSwatchPicker({
   onChange(value: string | undefined): void;
 }) {
   const darkMode = useDarkMode();
+  // Focus lands on the visually hidden radio, so the ring goes on its label.
+  const focusRingProps = useFocusRing({
+    outer: true,
+    focusWithin: true,
+    radius: GLYPH_SIZE / 2,
+  });
   const { connectionColorCodes, connectionColorToHex, connectionColorToName } =
     useConnectionColor();
 
@@ -69,7 +71,11 @@ export function ColorSwatchPicker({
         <label
           key={code}
           title={label}
-          className={cx(swatchStyles, darkMode && swatchDarkModeStyles)}
+          className={cx(
+            swatchStyles,
+            darkMode && swatchDarkModeStyles,
+            focusRingProps.className
+          )}
           data-testid={`color-swatch-${code}`}
         >
           <VisuallyHidden>
