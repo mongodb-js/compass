@@ -97,10 +97,13 @@ const focusRingOuter = css({
   },
 });
 
-const focusRingWithin = (darkMode: boolean) =>
-  css({
-    '&:focus-within': focusRingVisibleStyles(darkMode),
-  });
+const focusRingWithinLight = css({
+  '&:focus-within': focusRingVisibleStyles(false),
+});
+
+const focusRingWithinDark = css({
+  '&:focus-within': focusRingVisibleStyles(true),
+});
 
 const focusRingHover = (darkMode: boolean) =>
   css({
@@ -150,7 +153,9 @@ export function useFocusRing({
   }, [radius]);
 
   const focusWithinClass = useMemo(() => {
-    return focusWithin && focusRingWithin(!!darkMode);
+    return (
+      focusWithin && (darkMode ? focusRingWithinDark : focusRingWithinLight)
+    );
   }, [focusWithin, darkMode]);
 
   const hoverClass = useMemo(() => {
