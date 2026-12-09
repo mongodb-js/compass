@@ -31,6 +31,7 @@ import { useTelemetry } from '@mongodb-js/compass-telemetry/provider';
 import { usePreferences } from '@mongodb-js/compass-preferences-model/provider';
 import {
   CompassAssistantProvider,
+  CompassAiAssistantSdkProvider,
   APP_NAMES_FOR_PROMPT,
 } from '@mongodb-js/compass-assistant';
 import { getExtraConnectionData } from '../utils/telemetry';
@@ -124,14 +125,18 @@ function HomeWithConnections({
                 originForPrompt="mongodb-compass"
                 appNameForPrompt={APP_NAMES_FOR_PROMPT.Compass}
               >
-                <CompassConnections
-                  appName={props.appName}
-                  onExtraConnectionDataRequest={getExtraConnectionData}
-                  onAutoconnectInfoRequest={onAutoconnectInfoRequest}
-                  doNotReconnectDisconnectedAutoconnectInfo
+                <CompassAiAssistantSdkProvider
+                  appNameForPrompt={APP_NAMES_FOR_PROMPT.Compass}
                 >
-                  <Home {...props}></Home>
-                </CompassConnections>
+                  <CompassConnections
+                    appName={props.appName}
+                    onExtraConnectionDataRequest={getExtraConnectionData}
+                    onAutoconnectInfoRequest={onAutoconnectInfoRequest}
+                    doNotReconnectDisconnectedAutoconnectInfo
+                  >
+                    <Home {...props}></Home>
+                  </CompassConnections>
+                </CompassAiAssistantSdkProvider>
               </CompassAssistantProvider>
             </AtlasAuthPlugin>
           </ToolsControllerProvider>

@@ -39,6 +39,7 @@ import ExportToLanguageCollectionTabModal from '@mongodb-js/compass-export-to-la
 import { getConnectionTitle } from '@mongodb-js/connection-info';
 import { useConnectionsListRef } from '@mongodb-js/compass-connections/provider';
 import { DataModelingWorkspaceTab } from '@mongodb-js/compass-data-modeling';
+import { CompassAiAssistantSdkDrawer } from '@mongodb-js/compass-assistant';
 import updateTitle from '../utils/update-title';
 import { CompassAssistantDrawerWithConnections } from './compass-assistant-drawer';
 
@@ -113,6 +114,7 @@ export default function Workspace({
               <DropNamespacePlugin></DropNamespacePlugin>
               <RenameCollectionPlugin></RenameCollectionPlugin>
               <CompassAssistantDrawerWithConnections appName="Compass" />
+              <CompassAiAssistantSdkDrawer appName="Compass" />
             </>
           )}
         ></WorkspacesPlugin>
