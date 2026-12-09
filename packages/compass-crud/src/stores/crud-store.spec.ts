@@ -10,7 +10,7 @@ import HadronDocument, {
   type DocumentEventsType,
 } from '@mongodb-js/hadron-document';
 import { MongoDBInstance } from '@mongodb-js/mongodb-instance-model';
-import { connect } from '@mongodb-js/mongodb-data-service';
+import connect from '@mongodb-js/mongodb-data-service/connect';
 import type { DataService } from '@mongodb-js/mongodb-data-service';
 import sinon from 'sinon';
 import chai, { expect } from 'chai';

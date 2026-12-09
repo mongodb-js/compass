@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import Sinon from 'sinon';
 import React from 'react';
 import type { DataService } from '@mongodb-js/mongodb-data-service';
-import { connect } from '@mongodb-js/mongodb-data-service';
+import connect from '@mongodb-js/mongodb-data-service/connect';
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import {
   createPluginTestHelpers,

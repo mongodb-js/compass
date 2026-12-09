@@ -1,9 +1,10 @@
 import { EventEmitter } from 'node:events';
 import ConnectionStringUrl from 'mongodb-connection-string-url';
-import { RpcClient } from '@mongodb-js/compass-events';
+import { RpcClient, openUtilityPort } from '@mongodb-js/compass-events';
 import type { RpcPort } from '@mongodb-js/compass-events';
 import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
 import type { ConnectionOptions } from './connection-options';
+import type connect from './connect';
 import type {
   ConnectOptions,
   CSFLEMode,
@@ -262,4 +263,24 @@ for (const name of forwardedNames) {
   });
 }
 
-export { DataServiceRenderer };
+/**
+ * `connect`, with the DataService running in the data-service utility. The
+ * utility logs on its own, so `logger` is not used.
+ */
+async function connectInUtility({
+  connectionOptions,
+  proxyOptions,
+  signal,
+  productName,
+  productDocsLink,
+}: Parameters<typeof connect>[0]): Promise<DataService> {
+  const dataService = new DataServiceRenderer(
+    openUtilityPort('data-service'),
+    connectionOptions,
+    proxyOptions
+  );
+  await dataService.connect({ signal, productName, productDocsLink });
+  return dataService;
+}
+
+export { DataServiceRenderer, connectInUtility };

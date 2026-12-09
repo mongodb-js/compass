@@ -1,3 +1,3 @@
-import { BSONType } from 'mongodb';
+import { BSONType } from 'bson';
 
 export const FIELD_TYPES = Object.keys(BSONType);
