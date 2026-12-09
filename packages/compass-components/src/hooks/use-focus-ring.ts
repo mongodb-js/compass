@@ -4,8 +4,33 @@ import {
   hoverRing as lgHoverRing,
 } from '@leafygreen-ui/tokens';
 import { css, cx } from '@leafygreen-ui/emotion';
-import { useMemo } from 'react';
+import { palette } from '@leafygreen-ui/palette';
+import { useLayoutEffect, useMemo } from 'react';
 import { useDarkMode } from './use-theme';
+
+const focusOutlineColorVar = '--compass-focus-outline-color';
+
+export const focusOutlineColor = `var(${focusOutlineColorVar})`;
+
+/**
+ * Set on :root so that it also applies to popovers portaled outside of the
+ * Compass root element (e.g. to the Cloud UI body in compass-web)
+ */
+export function useFocusOutlineColorVariable(darkMode: boolean) {
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    // TODO(COMPASS-10860): Matches the ring colors of the `focusRing` token
+    // from LG, which doesn't expose them directly. Via has a `border.focus`
+    // token, not used yet because the two systems' colors differ
+    style.setProperty(
+      focusOutlineColorVar,
+      darkMode ? palette.blue.light1 : palette.blue.base
+    );
+    return () => {
+      style.removeProperty(focusOutlineColorVar);
+    };
+  }, [darkMode]);
+}
 
 const focusRingStyles = css({
   position: 'relative',

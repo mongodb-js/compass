@@ -185,7 +185,11 @@ export { Placeholder } from './components/placeholder';
 export { useDOMRect } from './hooks/use-dom-rect';
 export { VirtualGrid } from './components/virtual-grid';
 export { mergeProps } from './utils/merge-props';
-export { focusRing, useFocusRing } from './hooks/use-focus-ring';
+export {
+  focusRing,
+  useFocusRing,
+  focusOutlineColor,
+} from './hooks/use-focus-ring';
 export { useDefaultAction } from './hooks/use-default-action';
 export { useSortControls, useSortedItems } from './hooks/use-sort';
 export * from './hooks/use-formatted-date';

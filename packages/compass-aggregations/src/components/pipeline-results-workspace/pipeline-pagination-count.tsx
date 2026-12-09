@@ -5,7 +5,7 @@ import {
   spacing,
   Body,
   Link,
-  palette,
+  focusOutlineColor,
   Tooltip,
   SpinLoader,
   IconButton,
@@ -28,7 +28,7 @@ const countButtonStyles = css({
   display: 'inline',
   height: spacing[600] + spacing[100],
   ':focus': {
-    outline: `${spacing[100]}px auto ${palette.blue.light1}`,
+    outline: `${spacing[100]}px auto ${focusOutlineColor}`,
   },
 });
 

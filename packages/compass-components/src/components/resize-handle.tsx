@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { css, cx } from '@leafygreen-ui/emotion';
-import { palette } from '@leafygreen-ui/palette';
+import { focusOutlineColor } from '../hooks/use-focus-ring';
 
 const ResizeDirections = {
   TOP: 'TOP',
@@ -16,7 +16,7 @@ const baseResizerStyles = css({
   padding: 0,
   transition: 'opacity 250ms ease',
   transitionDelay: '0ms',
-  backgroundColor: palette.blue.light1,
+  backgroundColor: focusOutlineColor,
   opacity: '0',
   outline: 'none',
   zIndex: 100,

@@ -58,17 +58,6 @@ const globalDarkThemeStyles = css({
   color: palette.white,
 });
 
-// TODO(COMPASS-10860): Matches the ring colors of the `focusRing` token from LG
-// LG doesn't expose it directly, maybe with Via we can get the vars
-// (not doing it now because the two systems colors differ)
-const lightOutlineStyles = css({
-  '& *': { outlineColor: palette.blue.base },
-});
-
-const darkOutlineStyles = css({
-  '& *': { outlineColor: palette.blue.light1 },
-});
-
 export type HomeProps = {
   appName: string;
 };
@@ -240,10 +229,7 @@ export default function ThemedHome(
           // line-height is standardized.
           <Body as="div">
             <div
-              className={cx(
-                getScrollbarStyles(darkMode),
-                darkMode ? darkOutlineStyles : lightOutlineStyles
-              )}
+              className={getScrollbarStyles(darkMode)}
               ref={portalContainerRef as React.Ref<HTMLDivElement>}
             >
               <div
