@@ -21,6 +21,10 @@ export type RpcMethods = Record<string, AnyFunction>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type RpcEvents = Record<string, (...args: any[]) => void>;
 
+/** What a method served for `iterate` yields: one batch per round trip */
+export type BatchItem<R> =
+  R extends AsyncGenerator<readonly (infer T)[]> ? T : never;
+
 // The driver marks the fields it decrypted (CSFLE / QE) with this symbol on
 // the document holding them. Structured clone drops symbol keys, so the
 // markers travel beside the value, keyed by the objects that carry them.
@@ -63,6 +67,14 @@ export type Prepared = Transferred & {
 
 export type RpcMessage =
   | ({ kind: 'request'; id: number; method: string } & Prepared)
+  /** The first `next` carries `method`, and starts the generator */
+  | ({
+      kind: 'next';
+      id: number;
+      generatorId: number;
+      method?: string;
+    } & Prepared)
+  | ({ kind: 'return'; id: number; generatorId: number } & Prepared)
   | ({ kind: 'response'; id: number; ok: true; result: unknown } & Transferred)
   | ({ kind: 'response'; id: number; ok: false } & SerializedError &
       Transferred)
@@ -75,6 +87,8 @@ export type RpcMessage =
 
 const MESSAGE_KINDS = new Set<unknown>([
   'request',
+  'next',
+  'return',
   'response',
   'abort',
   'event',
@@ -86,6 +100,18 @@ export function isRpcMessage(value: unknown): value is RpcMessage {
     value !== null &&
     'kind' in value &&
     MESSAGE_KINDS.has(value.kind)
+  );
+}
+
+export function isAsyncGenerator(
+  value: unknown
+): value is AsyncGenerator<unknown[]> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Symbol.asyncIterator in value &&
+    'next' in value &&
+    typeof value.next === 'function'
   );
 }
 

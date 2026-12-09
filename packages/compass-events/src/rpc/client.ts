@@ -17,6 +17,7 @@ import type {
   RpcPort,
   RpcMethods,
   RpcEvents,
+  BatchItem,
   Prepared,
   RpcMessage,
 } from './protocol';
@@ -24,6 +25,13 @@ import type {
 type PendingCall = {
   resolve: (value: unknown) => void;
   reject: (reason: unknown) => void;
+};
+
+/** Sent with the first `next`, which starts the server-side generator */
+type GeneratorStart = {
+  method: string;
+  args: unknown[];
+  signals: AbortSignalReplacer;
 };
 
 /**
@@ -39,6 +47,7 @@ export class RpcClient<
   E extends RpcEvents = RpcEvents,
 > extends EventEmitter<EventArgs<E>> {
   private nextId = 0;
+  private nextGeneratorId = 0;
   private readonly pending = new Map<number, PendingCall>();
   private readonly stopListening = new DisposableStack();
   private readonly port: RpcPort;
@@ -66,6 +75,25 @@ export class RpcClient<
       method,
       ...prepared,
     })) as Promise<Awaited<ReturnType<M[K]>>>;
+  }
+
+  /**
+   * A local generator over the server-side generator `method` returns, which
+   * the first `next` starts. The server yields batches; this yields their
+   * items one at a time, asking for the next batch when one runs out.
+   * Stopping early (`break`, `return`, `throw`, `await using`) closes the
+   * server-side generator. A generator dropped without stopping is not
+   * cleaned up: our callers wrap cursors, and always finish or stop them.
+   */
+  iterate<K extends keyof M & string>(
+    method: K,
+    ...args: Parameters<M[K]>
+  ): AsyncGenerator<BatchItem<ReturnType<M[K]>>, unknown, undefined> {
+    return this.remoteGenerator(
+      this.nextGeneratorId++,
+      method,
+      args
+    ) as AsyncGenerator<BatchItem<ReturnType<M[K]>>, unknown, undefined>;
   }
 
   /** Rejects every pending call and closes the port */
@@ -164,12 +192,15 @@ export class RpcClient<
     }
   }
 
+  /** `longLivedSignals` keeps forwarding aborts after the response */
   private async request(
     args: unknown[],
-    toMessage: (id: number, prepared: Prepared) => RpcMessage
+    toMessage: (id: number, prepared: Prepared) => RpcMessage,
+    longLivedSignals?: AbortSignalReplacer
   ): Promise<unknown> {
     const id = this.nextId++;
-    using signals = this.forwardAborts();
+    const signals = longLivedSignals ?? this.forwardAborts();
+    using _ownSignals = longLivedSignals ? undefined : signals;
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
     this.pending.set(id, { resolve, reject });
     try {
@@ -179,5 +210,52 @@ export class RpcClient<
       throw error;
     }
     return await promise;
+  }
+
+  private async *remoteGenerator(
+    generatorId: number,
+    method: string,
+    args: unknown[]
+  ): AsyncGenerator<unknown> {
+    // Lives as long as the generator, so aborts reach it between batches
+    using signals = this.forwardAborts();
+    let done = false;
+    try {
+      let result = await this.callGenerator(generatorId, 'next', {
+        method,
+        args,
+        signals,
+      });
+      while (!result.done) {
+        for (const item of result.value) yield item;
+        result = await this.callGenerator(generatorId, 'next');
+      }
+      done = true;
+      return result.value;
+    } finally {
+      // After a failure the server has already dropped the generator, and
+      // ignores this `return`
+      if (!done) {
+        await this.callGenerator(generatorId, 'return').catch(() => {});
+      }
+    }
+  }
+
+  private async callGenerator(
+    generatorId: number,
+    kind: 'next' | 'return',
+    start?: GeneratorStart
+  ): Promise<IteratorResult<unknown[]>> {
+    return (await this.request(
+      start?.args ?? [],
+      (id, prepared) => ({
+        kind,
+        id,
+        generatorId,
+        method: start?.method,
+        ...prepared,
+      }),
+      start?.signals
+    )) as IteratorResult<unknown[]>;
   }
 }

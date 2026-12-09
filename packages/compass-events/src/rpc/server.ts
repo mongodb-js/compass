@@ -2,6 +2,7 @@ import { AbortSignalRegistry } from '@mongodb-js/structured-transfer';
 import { listen } from '../events';
 import {
   isRpcMessage,
+  isAsyncGenerator,
   withBSON,
   postError,
   reviveTransferred,
@@ -14,14 +15,21 @@ import type {
   RpcMessage,
 } from './protocol';
 
+type ServedGenerator = {
+  generator: AsyncGenerator<unknown[]>;
+  revived: Disposable;
+};
+
 /**
  * Serves `methods` to an `RpcClient` on the other end of `port`. Only the own
  * properties of `methods` can be called: pass an object literal of the
- * allowed methods, not a class instance.
+ * allowed methods, not a class instance. Methods the client `iterate`s must
+ * return an async generator of batches (arrays).
  */
 export class RpcServer<E extends RpcEvents = RpcEvents> {
   private readonly registry = new AbortSignalRegistry();
   private readonly closing = new AbortController();
+  private readonly generators = new Map<number, ServedGenerator>();
   private readonly stopListening: Disposable;
   private readonly port: RpcPort;
   private readonly methods: RpcMethods;
@@ -45,10 +53,16 @@ export class RpcServer<E extends RpcEvents = RpcEvents> {
     );
   }
 
-  /** Stops serving and aborts the signals of every call still running */
+  /**
+   * Stops serving, aborts the signals of every call still running and returns
+   * every generator still open
+   */
   dispose(): void {
     this.stopListening[Symbol.dispose]();
     this.closing.abort(new Error('The RPC server closed'));
+    for (const generatorId of this.generators.keys()) {
+      void this.callReturn(generatorId).catch(() => {});
+    }
   }
 
   [Symbol.dispose](): void {
@@ -64,6 +78,12 @@ export class RpcServer<E extends RpcEvents = RpcEvents> {
         return this.registry.abort(message.abortSignalId, message.reason);
       case 'request':
         return this.onRequest(message);
+      case 'next':
+        return void this.respond(message.id, () => this.callNext(message));
+      case 'return':
+        return void this.respond(message.id, () =>
+          this.callReturn(message.generatorId)
+        );
       default:
         return;
     }
@@ -115,5 +135,55 @@ export class RpcServer<E extends RpcEvents = RpcEvents> {
         error
       );
     }
+  }
+
+  private finish(generatorId: number) {
+    const served = this.generators.get(generatorId);
+    this.generators.delete(generatorId);
+    served?.revived[Symbol.dispose]();
+    return served;
+  }
+
+  private start({
+    generatorId,
+    method,
+    args,
+    ...prepared
+  }: Extract<RpcMessage, { kind: 'next' }>) {
+    if (method === undefined) {
+      throw new Error(`Unknown RPC generator: ${generatorId}`);
+    }
+    const revived = this.revive({ args, ...prepared });
+    try {
+      const generator = this.lookUp(method)(...args);
+      if (!isAsyncGenerator(generator)) {
+        throw new Error(
+          `RPC method ${method} does not return an async generator`
+        );
+      }
+      this.generators.set(generatorId, { generator, revived });
+      return generator;
+    } catch (error) {
+      revived[Symbol.dispose]();
+      throw error;
+    }
+  }
+
+  private async callNext(message: Extract<RpcMessage, { kind: 'next' }>) {
+    const generator =
+      this.generators.get(message.generatorId)?.generator ??
+      this.start(message);
+    try {
+      const result = await generator.next();
+      if (result.done) this.finish(message.generatorId);
+      return result;
+    } catch (error) {
+      this.finish(message.generatorId);
+      throw error;
+    }
+  }
+
+  private async callReturn(generatorId: number) {
+    await this.finish(generatorId)?.generator.return(undefined);
   }
 }
