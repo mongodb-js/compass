@@ -1771,11 +1771,7 @@ const performConnection = (
         proxyOptions: proxyPreferenceToProxyOptions(
           preferences.getPreferences().proxy
         ),
-        connectFn:
-          connectFn ??
-          (preferences.getPreferences().enableDataServiceUtility
-            ? connectInUtility
-            : undefined),
+        connectFn: connectFn ?? connectInUtility,
       });
 
       // Registered before the async option adjustments below so that cancelling

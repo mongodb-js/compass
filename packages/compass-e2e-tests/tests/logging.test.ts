@@ -206,6 +206,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'COMPASS-DATA-SERVICE',
+          utility: 'data-service',
           id: 1_001_000_014,
           ctx: 'Connection 0',
           msg: 'Connecting Started',
@@ -218,6 +219,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'DEVTOOLS-CONNECT',
+          utility: 'data-service',
           id: 1_000_000_042,
           ctx: 'compass-connect',
           msg: 'Initiating connection attempt',
@@ -229,6 +231,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'COMPASS-DATA-SERVICE',
+          utility: 'data-service',
           id: 1_001_000_021,
           ctx: 'Connection 0',
           msg: 'Topology description changed',
@@ -242,6 +245,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'COMPASS-DATA-SERVICE',
+          utility: 'data-service',
           id: 1_001_000_019,
           ctx: 'Connection 0',
           msg: 'Server opening',
@@ -252,6 +256,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'COMPASS-DATA-SERVICE',
+          utility: 'data-service',
           id: 1_001_000_018,
           ctx: 'Connection 0',
           msg: 'Server description changed',
@@ -265,6 +270,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'COMPASS-DATA-SERVICE',
+          utility: 'data-service',
           id: 1_001_000_021,
           ctx: 'Connection 0',
           msg: 'Topology description changed',
@@ -278,6 +284,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'DEVTOOLS-CONNECT',
+          utility: 'data-service',
           id: 1_000_000_037,
           ctx: 'compass-connect',
           msg: 'Connection attempt finished',
@@ -285,6 +292,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'COMPASS-DATA-SERVICE',
+          utility: 'data-service',
           id: 1_001_000_015,
           ctx: 'Connection 0',
           msg: 'Connecting Succeeded',
@@ -297,6 +305,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'COMPASS-DATA-SERVICE',
+          utility: 'data-service',
           id: 1_001_000_024,
           ctx: 'Connection 0',
           msg: 'Running instance',
@@ -378,8 +387,9 @@ describe('Logging and Telemetry integration', function () {
           const { attr: actualAttr, ...actualWithoutAttr } =
             criticalPathActualLogs[actualLogIndex];
 
-          // Timestamps vary between each execution
+          // Timestamps and the utility's pid vary between each execution
           delete actualWithoutAttr.t;
+          delete actualWithoutAttr.pid;
 
           expect(actualWithoutAttr).to.deep.equal(expectedWithoutAttr);
 

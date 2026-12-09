@@ -198,15 +198,6 @@ export const FEATURE_FLAG_DEFINITIONS = [
   },
 
   {
-    name: 'enableDataServiceUtility',
-    stage: 'development',
-    atlasCloudFeatureScope: 'group',
-    description: {
-      short: 'Run DataService in a utility process instead of the renderer',
-    },
-  },
-
-  {
     name: 'enableCompassWebSettings',
     stage: 'development',
     atlasCloudFeatureScope: 'group',
