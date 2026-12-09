@@ -453,6 +453,7 @@ type SetFolderColorAction = {
   type: typeof ActionTypes.SetFolderColor;
   folderId: string;
   color: string | undefined;
+  connectionIds: ConnectionId[];
 };
 
 type DeleteFolderAction = {
@@ -1314,18 +1315,36 @@ const reducer: Reducer<State, Action> = (state = INITIAL_STATE, action) => {
   }
   if (isAction<SetFolderColorAction>(action, ActionTypes.SetFolderColor)) {
     const folder = state.folders.byId[action.folderId];
-    if (!folder) {
-      return state;
-    }
     return {
       ...state,
-      folders: {
-        ...state.folders,
-        byId: {
-          ...state.folders.byId,
-          [action.folderId]: { ...folder, color: action.color },
-        },
-      },
+      // The folder may have been deleted while connections were saving; the
+      // saved connections still need their new color.
+      folders: folder
+        ? {
+            ...state.folders,
+            byId: {
+              ...state.folders.byId,
+              [action.folderId]: { ...folder, color: action.color },
+            },
+          }
+        : state.folders,
+      connections: action.connectionIds
+        .filter((id) => hasConnectionForId(state, id))
+        .reduce(
+          (connections, id) =>
+            mergeConnectionStateById(
+              connections,
+              id,
+              {
+                info: withFavoriteColor(
+                  connections.byId[id].info,
+                  action.color
+                ),
+              },
+              { shallowMerge: true }
+            ),
+          state.connections
+        ),
     };
   }
   if (isAction<DeleteFolderAction>(action, ActionTypes.DeleteFolder)) {
@@ -2134,6 +2153,14 @@ function ensureWellFormedConnectionString(connectionString: string) {
   new ConnectionString(connectionString);
 }
 
+function openSaveConnectionErrorToast(connectionId: ConnectionId, err: Error) {
+  openToast(`save-connection-error-${connectionId}`, {
+    title: 'An error occurred while saving the connection',
+    description: err.message,
+    variant: 'warning',
+  });
+}
+
 const saveConnectionInfo = (
   connectionInfo: ConnectionInfo
 ): ConnectionsThunkAction<
@@ -2173,11 +2200,7 @@ const saveConnectionInfo = (
       return savedConnectionInfo;
     } catch (err) {
       debug(`error saving connection with id ${connectionInfo.id}`, err);
-      openToast(`save-connection-error-${connectionInfo.id}`, {
-        title: 'An error occurred while saving the connection',
-        description: (err as Error).message,
-        variant: 'warning',
-      });
+      openSaveConnectionErrorToast(connectionInfo.id, err as Error);
       return null;
     }
   };
@@ -2405,6 +2428,13 @@ export const toggleConnectionFavoritedStatus = (
     void dispatch(saveConnectionInfo(newConnectionInfo));
   };
 };
+
+function withFavoriteColor(
+  info: ConnectionInfo,
+  color: string | undefined
+): ConnectionInfo {
+  return { ...info, favorite: { name: '', ...info.favorite, color } };
+}
 
 function isRecentConnection(connection: ConnectionState) {
   return (
@@ -2779,14 +2809,16 @@ export const setFolderColor = (
   folderId: string,
   color: string | undefined,
   applyToConnections: boolean
-): ConnectionsThunkAction<
-  Promise<void>,
-  SetFolderColorAction | SaveConnectionInfoAction
-> => {
+): ConnectionsThunkAction<Promise<void>, SetFolderColorAction> => {
   return async (
     dispatch,
     getState,
-    { folderStorage, track, logger: { log, mongoLogId } }
+    {
+      folderStorage,
+      connectionStorage,
+      track,
+      logger: { log, mongoLogId, debug },
+    }
   ) => {
     const state = getState();
     if (!state.folders.byId[folderId]) {
@@ -2818,8 +2850,7 @@ export const setFolderColor = (
       return;
     }
 
-    dispatch({ type: ActionTypes.SetFolderColor, folderId, color });
-
+    const connectionIds: ConnectionId[] = [];
     if (applyToConnections) {
       const { connections, folderAssignments } = getState();
       await Promise.all(
@@ -2829,18 +2860,28 @@ export const setFolderColor = (
               folderAssignments[id] === folderId &&
               connections.byId[id].info.favorite?.color !== color
           )
-          .map((id) => {
-            const { info } = connections.byId[id];
-            return dispatch(
-              saveConnectionInfo({
-                ...info,
-                favorite: { name: '', ...info.favorite, color },
-              })
+          .map(async (id) => {
+            const connectionInfo = withFavoriteColor(
+              connections.byId[id].info,
+              color
             );
+            try {
+              await connectionStorage.save?.({ connectionInfo });
+              connectionIds.push(id);
+            } catch (err) {
+              debug(`error saving connection with id ${id}`, err);
+              openSaveConnectionErrorToast(id, err as Error);
+            }
           })
       );
     }
 
+    dispatch({
+      type: ActionTypes.SetFolderColor,
+      folderId,
+      color,
+      connectionIds,
+    });
     track('Folder Color Assigned', {
       applied_to_connections: applyToConnections,
     });
