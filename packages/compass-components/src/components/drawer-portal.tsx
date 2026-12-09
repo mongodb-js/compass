@@ -706,6 +706,8 @@ export const DrawerSection: React.FunctionComponent<
   useEffect(() => {
     const actionsRef = actions.current;
     return () => {
+      // Reset so that a remount
+      prevProps.current = undefined;
       actionsRef.removeToolbarData(props.id);
     };
   }, [actions, props.id]);
