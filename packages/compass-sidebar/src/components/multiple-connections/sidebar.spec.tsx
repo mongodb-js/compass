@@ -1353,6 +1353,66 @@ describe('Multiple Connections Sidebar Component', function () {
       expect(screen.getByTestId('folder_1')).to.be.visible;
     });
 
+    it('should say the connection is hidden when it is removed from a folder while uncategorized connections are filtered out', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(
+        screen.getByTestId('folder-filter-uncategorized'),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      await waitFor(() => {
+        expect(screen.queryByTestId(savedRecentConnection.id)).not.to.exist;
+      });
+      userEvent.keyboard('{Escape}');
+
+      userEvent.click(within(screen.getByRole('tree')).getByText('Work'));
+      const connectionItem = await screen.findByTestId(
+        savedFavoriteConnection.id
+      );
+      userEvent.hover(
+        within(connectionItem).getByTestId('base-navigation-item')
+      );
+      userEvent.click(within(connectionItem).getByLabelText('Show actions'));
+      userEvent.click(screen.getByText('Remove from folder'));
+
+      expect(await screen.findByText('Removed from folder')).to.be.visible;
+      expect(
+        screen.getByText('The connection is hidden by the current filter.')
+      ).to.be.visible;
+      expect(screen.queryByTestId(savedFavoriteConnection.id)).not.to.exist;
+    });
+
+    it('should say the connection is hidden when it is moved into a folder that is filtered out', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+      await waitFor(() => {
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+      userEvent.keyboard('{Escape}');
+
+      const connectionItem = screen.getByTestId(savedRecentConnection.id);
+      userEvent.hover(
+        within(connectionItem).getByTestId('base-navigation-item')
+      );
+      userEvent.click(within(connectionItem).getByLabelText('Show actions'));
+      userEvent.click(screen.getByText('Move to folder'));
+      userEvent.click(await screen.findByText('Work'));
+
+      expect(await screen.findByText('Moved to Work')).to.be.visible;
+      expect(
+        screen.getByText('The connection is hidden by the current filter.')
+      ).to.be.visible;
+      expect(screen.queryByTestId(savedRecentConnection.id)).not.to.exist;
+    });
+
     it('should hide every folder and uncategorized connection when "All connections" is cleared', async function () {
       await renderWithFolders(true);
       await waitFor(() => screen.getByText('Work'));

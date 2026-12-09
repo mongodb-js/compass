@@ -378,6 +378,9 @@ export const sidebarCollection = (
   return `${Sidebar} [data-namespace="${dbName}.${collectionName}"]`;
 };
 
+export const SidebarUncategorizedDropArea =
+  '[data-testid="sidebar-uncategorized-drop-area"]';
+
 export const sidebarFolder = (folderName: string): string => {
   return `${Sidebar} [data-folder-name="${folderName}"]`;
 };
