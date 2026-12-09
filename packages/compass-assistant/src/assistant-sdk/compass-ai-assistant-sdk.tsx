@@ -32,6 +32,7 @@ import { ViaProvider } from '@via-ds/components/provider';
 import '@via-ds/components/index.css';
 import { useAssistantGlobalState } from '../assistant-global-state';
 import type { ActiveConnectionInfo } from '../assistant-global-state';
+import { AtlasConnectionStatus } from '../components/atlas-connection-status';
 import { createAssistantSdk } from './create-assistant-sdk';
 import { AtlasSignInToolCard } from './atlas-sign-in-tool-card';
 
@@ -187,6 +188,9 @@ export const CompassAiAssistantSdkDrawer: React.FunctionComponent<{
 }> = ({ appName }) => {
   const assistant = useAiAssistantSdk();
   const enabled = usePreference('enableAiAssistantSdk');
+  const enableAtlasConnectionErrorDebuggerTool = usePreference(
+    'enableAtlasConnectionErrorDebuggerTool'
+  );
   const [expanded, setExpanded] = useState(false);
   const darkMode = useDarkMode();
 
@@ -208,6 +212,11 @@ export const CompassAiAssistantSdkDrawer: React.FunctionComponent<{
           onExpandedChange={setExpanded}
           toolRenderers={TOOL_RENDERERS}
           placeholder={`Ask the ${appName} assistant (AI SDK)`}
+          banner={
+            enableAtlasConnectionErrorDebuggerTool ? (
+              <AtlasConnectionStatus />
+            ) : undefined
+          }
         />
       </ViaProvider>
     </DrawerSection>
