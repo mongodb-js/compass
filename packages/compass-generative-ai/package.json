@@ -57,6 +57,7 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.0",
     "@ai-sdk/provider": "^4.0.0",
+    "@mongodb-js/assistant-sdk": "^0.1.1",
     "@mongodb-js/atlas-admin-api": "^1.6.1",
     "@mongodb-js/atlas-service": "^1.8.1",
     "@mongodb-js/compass-app-registry": "^9.16.2",
