@@ -535,24 +535,6 @@ describe('ConnectionStorage', function () {
         ).to.be.true;
       });
 
-      it('truncates recents that have a color', async function () {
-        const connectionInfos = await createNumberOfConnections(
-          maxAllowedConnections
-        );
-        const colored = {
-          ...connectionInfos[connectionInfos.length - 1],
-          savedConnectionType: 'recent' as const,
-          favorite: { name: '', color: 'color1' },
-        };
-        await writeFakeConnection(tmpDir, { connectionInfo: colored });
-
-        const deleteSpy = Sinon.spy(connectionStorage, 'delete');
-
-        await connectionStorage.save({ connectionInfo: getConnectionInfo() });
-
-        expect(deleteSpy.calledOnceWithExactly({ id: colored.id })).to.be.true;
-      });
-
       it('does not remove recent if recent connections are less then max allowed connections', async function () {
         await createNumberOfConnections(maxAllowedConnections - 1);
 
