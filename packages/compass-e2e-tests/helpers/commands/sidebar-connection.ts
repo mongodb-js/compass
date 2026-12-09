@@ -45,6 +45,20 @@ export async function selectConnection(
   });
 }
 
+/** Reads the color from the connection's edit form, then closes it. */
+export async function getConnectionColor(
+  browser: CompassBrowser,
+  connectionName: string
+) {
+  await browser.selectConnection(connectionName);
+  const color = await browser
+    .$(Selectors.ConnectionFormConnectionColor)
+    .getValue();
+  await browser.clickVisible(Selectors.ConnectionModalCloseButton);
+  await browser.waitForOpenModal(Selectors.ConnectionModal, { reverse: true });
+  return color;
+}
+
 export async function selectConnectionMenuItem(
   browser: CompassBrowser,
   connectionName: string,

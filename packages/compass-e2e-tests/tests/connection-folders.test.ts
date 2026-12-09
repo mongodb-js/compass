@@ -119,23 +119,6 @@ async function dragConnection(
     .perform();
 }
 
-async function getConnectionColor(
-  browser: CompassBrowser,
-  connectionName: string
-) {
-  await browser.selectConnectionMenuItem(
-    connectionName,
-    Selectors.EditConnectionItem
-  );
-  await browser.waitForOpenModal(Selectors.ConnectionModal);
-  const color = await browser
-    .$(Selectors.ConnectionFormConnectionColor)
-    .getValue();
-  await browser.clickVisible(Selectors.ConnectionModalCloseButton);
-  await browser.waitForOpenModal(Selectors.ConnectionModal, { reverse: true });
-  return color;
-}
-
 async function dismissToast(browser: CompassBrowser, toast: string) {
   await browser.$(toast).waitForDisplayed();
   await browser.clickVisible(Selectors.closeToastButton(toast));
@@ -377,7 +360,7 @@ describe('Connection folders', function () {
   });
 
   it('assigns a color to a folder and its connections', async function () {
-    const firstColor = await getConnectionColor(browser, first);
+    const firstColor = await browser.getConnectionColor(first);
 
     await selectFolderMenuItem(browser, 'Work', 'Assign color');
     await browser.waitForOpenModal(Selectors.FolderColorModal);
@@ -388,8 +371,8 @@ describe('Connection folders', function () {
       reverse: true,
     });
 
-    expect(await getConnectionColor(browser, second)).to.equal('color3');
-    expect(await getConnectionColor(browser, first)).to.equal(firstColor);
+    expect(await browser.getConnectionColor(second)).to.equal('color3');
+    expect(await browser.getConnectionColor(first)).to.equal(firstColor);
 
     // The folder keeps its color
     await selectFolderMenuItem(browser, 'Work', 'Assign color');
