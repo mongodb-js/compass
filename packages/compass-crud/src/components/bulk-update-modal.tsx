@@ -25,6 +25,7 @@ import {
   InteractivePopover,
   TextInput,
   useId,
+  getIdSelector,
   DocumentIcon,
   useSyncStateOnPropChange,
   useCurrentValueRef,
@@ -430,7 +431,7 @@ export default function BulkUpdateModal({
       setOpen={closeBulkUpdateModal}
       data-testid="bulk-update-modal"
       className={enablePreview ? modalContentStyles : undefined}
-      initialFocus={`#${bulkUpdateUpdateId} .cm-content`}
+      initialFocus={`${getIdSelector(bulkUpdateUpdateId)} .cm-content`}
     >
       <ModalHeader title={modalTitleAndButtonText} subtitle={ns} />
       <ModalBody>
