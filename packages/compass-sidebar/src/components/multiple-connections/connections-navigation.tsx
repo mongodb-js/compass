@@ -491,6 +491,12 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       return undefined;
     }
     const { folderId, name, mode } = folderModalTarget;
+    const initialSelectedIds =
+      mode === 'manage-connections'
+        ? connections
+            .map(({ connectionInfo }) => connectionInfo.id)
+            .filter((id) => sidebarFolderAssignments[id] === folderId)
+        : [];
     return {
       folderName: name,
       ...(mode === 'manage-connections' && {
@@ -505,9 +511,18 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           (folder) => folder.id === sidebarFolderAssignments[connectionInfo.id]
         )?.name,
       })),
-      onSubmit: (connectionIds: string[]) => {
+      initialSelectedIds,
+      onSubmit: async (connectionIds: string[]) => {
         onCloseFolderModal();
-        void moveConnectionsToFolder(connectionIds, folderId, 'folder_form');
+        const removedIds = initialSelectedIds.filter(
+          (id) => !connectionIds.includes(id)
+        );
+        // Sequential: each call saves the whole folder organization from the
+        // state it read, so concurrent calls would overwrite each other.
+        await moveConnectionsToFolder(connectionIds, folderId, 'folder_form');
+        if (removedIds.length > 0) {
+          await moveConnectionsToFolder(removedIds, null, 'folder_form');
+        }
       },
     };
   }, [
@@ -537,8 +552,12 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
                 variant={BannerVariant.Info}
                 className={deleteFolderBannerStyles}
               >
-                {`${connectionsInFolder} connection${connectionsInFolder > 1 ? 's' : ''} in this folder will not be deleted.
-                ${connectionsInFolder > 1 ? 'They' : 'It'} will move back to Uncategorized.`}
+                {`${connectionsInFolder} connection${
+                  connectionsInFolder > 1 ? 's' : ''
+                } in this folder will not be deleted.
+                ${
+                  connectionsInFolder > 1 ? 'They' : 'It'
+                } will move back to Uncategorized.`}
               </Banner>
             )}
           </>

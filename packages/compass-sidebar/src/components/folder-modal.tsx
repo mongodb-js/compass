@@ -89,6 +89,7 @@ export type FolderModalProps = {
     submitLabel?: string;
     cancelLabel?: string;
     connections: FolderModalConnection[];
+    initialSelectedIds?: string[];
     onSubmit(connectionIds: string[]): void;
   };
 };
@@ -107,7 +108,8 @@ export function FolderModal({
   // Don't complain the name is empty before the user has typed anything.
   const [isDirty, setIsDirty] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const initialSelectedIds = connectionsStep?.initialSelectedIds ?? [];
+  const [selectedIds, setSelectedIds] = useState(initialSelectedIds);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Re-seed on open so a cancelled edit doesn't leak into the next one; this is
@@ -119,7 +121,7 @@ export function FolderModal({
     if (open) {
       setName(initialName);
       setIsDirty(false);
-      setSelectedIds([]);
+      setSelectedIds(initialSelectedIds);
       setSearchTerm('');
     }
   }
@@ -147,6 +149,10 @@ export function FolderModal({
       connection.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const isSelectionChanged =
+    selectedIds.length !== initialSelectedIds.length ||
+    selectedIds.some((id) => !initialSelectedIds.includes(id));
+
   const step = connectionsStep
     ? {
         key: 'connections',
@@ -159,9 +165,9 @@ export function FolderModal({
         ),
         nextLabel: connectionsStep.submitLabel ?? 'Add connections',
         previousLabel: connectionsStep.cancelLabel ?? 'Skip',
-        isNextDisabled: selectedIds.length === 0,
+        isNextDisabled: !isSelectionChanged,
         onNextClick: () => {
-          if (selectedIds.length > 0) {
+          if (isSelectionChanged) {
             connectionsStep.onSubmit(selectedIds);
           }
         },
