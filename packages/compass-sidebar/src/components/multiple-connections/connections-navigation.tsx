@@ -514,14 +514,18 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       initialSelectedIds,
       onSubmit: async (connectionIds: string[]) => {
         onCloseFolderModal();
+        const source =
+          mode === 'manage-connections'
+            ? 'manage_connections_form'
+            : 'create_folder_form';
         const removedIds = initialSelectedIds.filter(
           (id) => !connectionIds.includes(id)
         );
         // Sequential: each call saves the whole folder organization from the
         // state it read, so concurrent calls would overwrite each other.
-        await moveConnectionsToFolder(connectionIds, folderId, 'folder_form');
+        await moveConnectionsToFolder(connectionIds, folderId, source);
         if (removedIds.length > 0) {
-          await moveConnectionsToFolder(removedIds, null, 'folder_form');
+          await moveConnectionsToFolder(removedIds, null, source);
         }
       },
     };
