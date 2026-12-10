@@ -1,8 +1,36 @@
-import { spacing } from '@leafygreen-ui/tokens';
+import {
+  spacing,
+  focusRing as lgFocusRing,
+  hoverRing as lgHoverRing,
+} from '@leafygreen-ui/tokens';
 import { css, cx } from '@leafygreen-ui/emotion';
 import { palette } from '@leafygreen-ui/palette';
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { useDarkMode } from './use-theme';
+
+const focusOutlineColorVar = '--compass-focus-outline-color';
+
+export const focusOutlineColor = `var(${focusOutlineColorVar})`;
+
+/**
+ * Set on :root so that it also applies to popovers portaled outside of the
+ * Compass root element (e.g. to the Cloud UI body in compass-web)
+ */
+export function useFocusOutlineColorVariable(darkMode: boolean) {
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    // TODO(COMPASS-10860): Matches the ring colors of the `focusRing` token
+    // from LG, which doesn't expose them directly. Via has a `border.focus`
+    // token, not used yet because the two systems' colors differ
+    style.setProperty(
+      focusOutlineColorVar,
+      darkMode ? palette.blue.light1 : palette.blue.base
+    );
+    return () => {
+      style.removeProperty(focusOutlineColorVar);
+    };
+  }, [darkMode]);
+}
 
 const focusRingStyles = css({
   position: 'relative',
@@ -11,10 +39,10 @@ const focusRingStyles = css({
     position: 'absolute',
     content: '""',
     pointerEvents: 'none',
-    top: 3,
-    right: 3,
-    bottom: 3,
-    left: 3,
+    top: 4,
+    right: 4,
+    bottom: 4,
+    left: 4,
     borderRadius: spacing[100],
     boxShadow: `0 0 0 0 transparent`,
     transition: 'box-shadow .16s ease-in',
@@ -22,36 +50,43 @@ const focusRingStyles = css({
   },
 });
 
-const focusRingVisibleStyles = css({
-  '&::after': {
-    boxShadow: `0 0 0 3px ${palette.blue.light1} !important`,
-    transitionTimingFunction: 'ease-out',
-  },
-});
-
-const focusRingHoverVisibleStyles = (darkMode: boolean) =>
+const focusRingVisibleStyles = (darkMode: boolean) =>
   css({
     '&::after': {
-      boxShadow: `0 0 0 3px ${
-        darkMode ? palette.gray.dark2 : palette.gray.light2
-      }`,
+      boxShadow: `${
+        lgFocusRing[darkMode ? 'dark' : 'light'].default
+      } !important`,
       transitionTimingFunction: 'ease-out',
     },
   });
 
+const focusRingHoverVisibleStyles = (darkMode: boolean) =>
+  css({
+    '&::after': {
+      boxShadow: lgHoverRing[darkMode ? 'dark' : 'light'].gray,
+      transitionTimingFunction: 'ease-out',
+    },
+  });
+
+const focusRingVisible = (darkMode: boolean) =>
+  css({
+    // It's important that we only show focus ring when the focus is determined by
+    // the browser as "visible". This means that e.g., buttons will only get the
+    // ring around them when navigating application with a keyboard and not just
+    // clicking a button which can be annoying
+    //
+    // https://developer.mozilla.org/en-US/docs/Web/CSS/:focus-visible
+    '&:focus-visible': focusRingVisibleStyles(darkMode),
+  });
+
 /**
  * Default focus ring styles. Can be used for simple cases where we want the
- * default ring with no customization at all (most of the cases in Compass)
+ * default ring with no customization at all. Not theme-aware (always uses the
+ * light mode ring), prefer `useFocusRing` where possible
  */
-export const focusRing = css(focusRingStyles, {
-  // It's important that we only show focus ring when the focus is determined by
-  // the browser as "visible". This means that e.g., buttons will only get the
-  // ring around them when navigating application with a keyboard and not just
-  // clicking a button which can be annoying
-  //
-  // https://developer.mozilla.org/en-US/docs/Web/CSS/:focus-visible
-  '&:focus-visible': focusRingVisibleStyles,
-});
+export const focusRing = css(focusRingStyles, focusRingVisible(false));
+
+const focusRingDark = css(focusRingStyles, focusRingVisible(true));
 
 const focusRingOuter = css({
   '&::after': {
@@ -62,8 +97,12 @@ const focusRingOuter = css({
   },
 });
 
-const focusRingWithin = css({
-  '&:focus-within': focusRingVisibleStyles,
+const focusRingWithinLight = css({
+  '&:focus-within': focusRingVisibleStyles(false),
+});
+
+const focusRingWithinDark = css({
+  '&:focus-within': focusRingVisibleStyles(true),
 });
 
 const focusRingHover = (darkMode: boolean) =>
@@ -114,8 +153,10 @@ export function useFocusRing({
   }, [radius]);
 
   const focusWithinClass = useMemo(() => {
-    return focusWithin && focusRingWithin;
-  }, [focusWithin]);
+    return (
+      focusWithin && (darkMode ? focusRingWithinDark : focusRingWithinLight)
+    );
+  }, [focusWithin, darkMode]);
 
   const hoverClass = useMemo(() => {
     return hover && focusRingHover(!!darkMode);
@@ -123,7 +164,7 @@ export function useFocusRing({
 
   return {
     className: cx(
-      focusRing,
+      darkMode ? focusRingDark : focusRing,
       outerClass,
       radiusClass,
       focusWithinClass,

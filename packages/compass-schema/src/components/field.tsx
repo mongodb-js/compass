@@ -5,6 +5,7 @@ import {
   css,
   cx,
   palette,
+  focusOutlineColor,
   spacing,
   KeylineCard,
   SignalPopover,
@@ -54,7 +55,7 @@ const expandCollapseFieldButtonStyles = css({
   },
   '&:focus-visible': {
     outline: 'none',
-    boxShadow: `0 0 0 3px ${palette.blue.light1}`,
+    boxShadow: `0 0 0 3px ${focusOutlineColor}`,
   },
 });
 

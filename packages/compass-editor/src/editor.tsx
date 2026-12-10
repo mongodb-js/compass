@@ -57,6 +57,7 @@ import {
   cx,
   fontFamilies,
   palette,
+  focusOutlineColor,
   spacing,
   useDarkMode,
   useEffectOnChange,
@@ -478,7 +479,7 @@ function getStylesForTheme(theme: CodemirrorThemeType) {
       },
       '& .cm-diagnosticAction:focus-visible': {
         outline: 'none',
-        boxShadow: `0 0 0 2px ${palette.blue.light1}`,
+        boxShadow: `0 0 0 2px ${focusOutlineColor}`,
       },
       '& .cm-diagnosticAction:hover': {
         textDecoration: 'underline',
