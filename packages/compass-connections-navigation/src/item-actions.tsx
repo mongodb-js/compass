@@ -261,6 +261,11 @@ export const folderItemActions = (): NavigationItemActions => {
       icon: 'Edit',
     },
     {
+      action: 'manage-folder-connections',
+      label: 'Manage connections',
+      icon: 'Connect',
+    },
+    {
       action: 'assign-folder-color',
       label: 'Assign color',
       icon: 'Highlight',

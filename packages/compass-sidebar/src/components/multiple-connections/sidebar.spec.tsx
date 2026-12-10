@@ -818,7 +818,7 @@ describe('Multiple Connections Sidebar Component', function () {
         const typeInSearch = (text: string) =>
           userEvent.type(
             within(screen.getByTestId('folder-modal')).getByPlaceholderText(
-              'Search connections'
+              'Filter by name…'
             ),
             text
           );
@@ -1153,6 +1153,87 @@ describe('Multiple Connections Sidebar Component', function () {
         .visible;
       expect(screen.getByText('Personal')).to.be.visible;
       expect(screen.queryByText('Work')).not.to.exist;
+    });
+
+    it('should move connections into a folder from "Manage connections"', async function () {
+      await renderWithFolders(true);
+      await openFolderAction('Manage connections');
+
+      expect(await screen.findByText('Manage Connections')).to.be.visible;
+      expect(screen.queryByLabelText('Folder name')).not.to.exist;
+      expect(screen.getByText('Save').closest('button')).to.have.attribute(
+        'aria-disabled',
+        'true'
+      );
+
+      userEvent.click(
+        screen.getByTestId(`select-${savedRecentConnection.id}`),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(screen.getByText('Save'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+          'open'
+        );
+      });
+      expect((await folderStorage.load()).assignments).to.deep.equal({
+        [savedFavoriteConnection.id]: 'folder_1',
+        [savedRecentConnection.id]: 'folder_1',
+      });
+    });
+
+    it('should pre-select folder connections in "Manage connections" and remove deselected ones', async function () {
+      await renderWithFolders(true);
+      await openFolderAction('Manage connections');
+      await screen.findByText('Manage Connections');
+
+      const favoriteCheckbox = screen.getByTestId(
+        `select-${savedFavoriteConnection.id}`
+      );
+      expect(favoriteCheckbox).to.have.property('checked', true);
+      expect(
+        screen.getByTestId(`select-${savedRecentConnection.id}`)
+      ).to.have.property('checked', false);
+
+      userEvent.click(favoriteCheckbox, undefined, {
+        skipPointerEventsCheck: true,
+      });
+      userEvent.click(
+        screen.getByTestId(`select-${savedRecentConnection.id}`),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(screen.getByText('Save'));
+
+      await waitFor(async () => {
+        expect((await folderStorage.load()).assignments).to.deep.equal({
+          [savedRecentConnection.id]: 'folder_1',
+        });
+      });
+    });
+
+    it('should not move connections when "Manage connections" is cancelled', async function () {
+      await renderWithFolders(true);
+      await openFolderAction('Manage connections');
+      await screen.findByText('Manage Connections');
+
+      userEvent.click(
+        screen.getByTestId(`select-${savedRecentConnection.id}`),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(screen.getByText('Cancel'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+          'open'
+        );
+      });
+      expect((await folderStorage.load()).assignments).to.deep.equal(
+        assignments
+      );
     });
 
     it('should delete a folder after the user confirms', async function () {

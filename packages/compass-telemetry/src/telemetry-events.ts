@@ -1099,7 +1099,8 @@ type ConnectionsFolderChangeEvent = CommonEvent<{
       | 'connection_actions'
       | 'drag_and_drop'
       | 'connection_form'
-      | 'folder_form';
+      | 'create_folder_form'
+      | 'manage_connections_form';
     from: 'folder' | 'uncategorized' | 'mixed';
     to: 'folder' | 'uncategorized';
     num_moved: number;

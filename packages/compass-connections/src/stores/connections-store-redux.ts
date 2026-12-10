@@ -2956,7 +2956,8 @@ export const moveConnectionsToFolder = (
     | 'connection_actions'
     | 'drag_and_drop'
     | 'connection_form'
-    | 'folder_form'
+    | 'create_folder_form'
+    | 'manage_connections_form'
 ): ConnectionsThunkAction<
   Promise<{ movedIds: ConnectionId[]; failedIds: ConnectionId[] }>,
   MoveConnectionsToFolderAction

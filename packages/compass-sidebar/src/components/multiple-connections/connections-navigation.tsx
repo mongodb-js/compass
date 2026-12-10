@@ -158,7 +158,8 @@ type FolderModalTarget =
   | { mode: 'create' }
   | { mode: 'rename'; folderId: string; name: string }
   | { mode: 'create-and-move'; connectionId: string }
-  | { mode: 'add-connections'; folderId: string; name: string };
+  | { mode: 'add-connections'; folderId: string; name: string }
+  | { mode: 'manage-connections'; folderId: string; name: string };
 
 type ConnectionActions = ReturnType<typeof useConnectionActions>;
 
@@ -382,6 +383,18 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     useState<SidebarFolderTreeItem | null>(null);
   const [isColorModalOpen, setColorModalOpen] = useState(false);
 
+  const onOpenManageConnectionsModal = useCallback(
+    (folder: SidebarFolderTreeItem) => {
+      setFolderModalTarget({
+        mode: 'manage-connections',
+        folderId: folder.folderId,
+        name: folder.name,
+      });
+      setFolderModalOpen(true);
+    },
+    []
+  );
+
   const onAddToNewFolder = useCallback((connectionId: string) => {
     setFolderModalTarget({ mode: 'create-and-move', connectionId });
     setFolderModalOpen(true);
@@ -471,12 +484,25 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   );
 
   const folderModalConnectionsStep = useMemo(() => {
-    if (folderModalTarget.mode !== 'add-connections') {
+    if (
+      folderModalTarget.mode !== 'add-connections' &&
+      folderModalTarget.mode !== 'manage-connections'
+    ) {
       return undefined;
     }
-    const { folderId, name } = folderModalTarget;
+    const { folderId, name, mode } = folderModalTarget;
+    const initialSelectedIds =
+      mode === 'manage-connections'
+        ? connections
+            .map(({ connectionInfo }) => connectionInfo.id)
+            .filter((id) => sidebarFolderAssignments[id] === folderId)
+        : [];
     return {
       folderName: name,
+      ...(mode === 'manage-connections' && {
+        submitLabel: 'Save',
+        cancelLabel: 'Cancel',
+      }),
       connections: connections.map(({ name, connectionInfo }) => ({
         id: connectionInfo.id,
         name,
@@ -485,9 +511,22 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           (folder) => folder.id === sidebarFolderAssignments[connectionInfo.id]
         )?.name,
       })),
-      onSubmit: (connectionIds: string[]) => {
+      initialSelectedIds,
+      onSubmit: async (connectionIds: string[]) => {
         onCloseFolderModal();
-        void moveConnectionsToFolder(connectionIds, folderId, 'folder_form');
+        const source =
+          mode === 'manage-connections'
+            ? 'manage_connections_form'
+            : 'create_folder_form';
+        const removedIds = initialSelectedIds.filter(
+          (id) => !connectionIds.includes(id)
+        );
+        // Sequential: each call saves the whole folder organization from the
+        // state it read, so concurrent calls would overwrite each other.
+        await moveConnectionsToFolder(connectionIds, folderId, source);
+        if (removedIds.length > 0) {
+          await moveConnectionsToFolder(removedIds, null, source);
+        }
       },
     };
   }, [
@@ -517,8 +556,12 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
                 variant={BannerVariant.Info}
                 className={deleteFolderBannerStyles}
               >
-                {`${connectionsInFolder} connection${connectionsInFolder > 1 ? 's' : ''} in this folder will not be deleted.
-                ${connectionsInFolder > 1 ? 'They' : 'It'} will move back to Uncategorized.`}
+                {`${connectionsInFolder} connection${
+                  connectionsInFolder > 1 ? 's' : ''
+                } in this folder will not be deleted.
+                ${
+                  connectionsInFolder > 1 ? 'They' : 'It'
+                } will move back to Uncategorized.`}
               </Banner>
             )}
           </>
@@ -619,16 +662,23 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   const onItemAction: OnItemAction = useCallback(
     (item, action, actionPayload) => {
       if (item.type === 'folder') {
-        if (action === 'rename-folder') {
-          onOpenRenameFolderModal(item);
-        } else if (action === 'assign-folder-color') {
-          setColorModalFolder(item);
-          setColorModalOpen(true);
-        } else if (action === 'delete-folder') {
-          void onDeleteFolderWithConfirmation({
-            id: item.folderId,
-            name: item.name,
-          });
+        switch (action) {
+          case 'rename-folder':
+            onOpenRenameFolderModal(item);
+            break;
+          case 'manage-folder-connections':
+            onOpenManageConnectionsModal(item);
+            break;
+          case 'assign-folder-color':
+            setColorModalFolder(item);
+            setColorModalOpen(true);
+            break;
+          case 'delete-folder':
+            void onDeleteFolderWithConfirmation({
+              id: item.folderId,
+              name: item.name,
+            });
+            break;
         }
         return;
       }
@@ -843,6 +893,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       _onNamespaceAction,
       onDeleteFolderWithConfirmation,
       onOpenRenameFolderModal,
+      onOpenManageConnectionsModal,
     ]
   );
 
