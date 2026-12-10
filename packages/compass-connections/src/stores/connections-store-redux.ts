@@ -2825,13 +2825,12 @@ export const setFolderColor = (
       return;
     }
 
+    const folders = state.folders.ids.map((id) =>
+      id === folderId
+        ? { ...state.folders.byId[id], color }
+        : state.folders.byId[id]
+    );
     try {
-      const folders = state.folders.ids.map((id) =>
-        id === folderId
-          ? { ...state.folders.byId[id], color }
-          : state.folders.byId[id]
-      );
-
       await folderStorage.save({
         folderOrganization: { folders, assignments: state.folderAssignments },
       });
