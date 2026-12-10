@@ -1,5 +1,6 @@
 import { ipcMain } from '@mongodb-js/hadron-ipc';
 import { createLogger } from '@mongodb-js/compass-logging';
+import { FsUserDataBackend } from '@mongodb-js/compass-user-data/fs';
 import { Preferences } from './preferences';
 import type {
   AllPreferences,
@@ -11,12 +12,15 @@ import type {
 import type { PreferenceSandboxProperties } from './preferences';
 import type { ParsedGlobalPreferencesResult } from './global-config';
 
-import type { PreferencesSafeStorage } from './preferences-persistent-storage';
-import { PersistentStorage } from './preferences-persistent-storage';
+import {
+  type PreferencesSafeStorage,
+  UserDataPreferencesStorage,
+} from './preferences-user-data-storage';
 import { InMemoryStorage } from './preferences-in-memory-storage';
 import { getActiveUser, type PreferencesAccess } from '.';
 
 const compassPreferencesLogger = createLogger('COMPASS-PREFERENCES');
+
 let preferencesSingleton: Preferences | undefined;
 
 export async function setupPreferences(
@@ -31,7 +35,9 @@ export async function setupPreferences(
   const preferencesStorage =
     process.env.COMPASS_TEST_USE_PREFERENCES_SANDBOX === 'true'
       ? new InMemoryStorage()
-      : new PersistentStorage(undefined, safeStorage);
+      : new UserDataPreferencesStorage(new FsUserDataBackend(), {
+          safeStorage,
+        });
 
   const preferences = (preferencesSingleton = new Preferences({
     logger: compassPreferencesLogger,
@@ -77,6 +83,10 @@ export async function setupPreferences(
 
   ipcMain.handle('compass:get-settings-ui-preferences', () => {
     return preferences.getSettingsUIPreferences();
+  });
+
+  ipcMain.handle('compass:get-preferences-load-error', () => {
+    return preferences.getStorageLoadError();
   });
 
   ipcMain.handle('compass:get-preference-sandbox-properties', () => {
@@ -132,6 +142,10 @@ const makePreferenceMain = (
   async createSandbox(): Promise<PreferencesAccess> {
     const props = await preferences()?.getPreferenceSandboxProperties();
     return createSandboxAccessFromProps(props);
+  },
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async getStorageLoadError(): Promise<string | undefined> {
+    return preferences()?.getStorageLoadError();
   },
   getPreferencesUser() {
     const prefs = preferences();

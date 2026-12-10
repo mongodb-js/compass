@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileUserData, type IUserData } from '@mongodb-js/compass-user-data';
+import { UserData, ipcUserDataBackend } from '@mongodb-js/compass-user-data';
 import { WorkspacesStateSchema } from '@mongodb-js/workspace-info';
 import { EJSON } from 'bson';
 import { useInitialValue } from '@mongodb-js/compass-components';
@@ -8,8 +8,8 @@ import { WorkspacesStorageServiceContext } from './workspaces-storage';
 export const WorkspacesStorageServiceProviderDesktop: React.FunctionComponent<{
   children?: React.ReactNode;
 }> = ({ children }) => {
-  const storageRef = useInitialValue<IUserData<typeof WorkspacesStateSchema>>(
-    new FileUserData(WorkspacesStateSchema, 'WorkspacesState', {
+  const storageRef = useInitialValue<UserData<typeof WorkspacesStateSchema>>(
+    new UserData(WorkspacesStateSchema, 'WorkspacesState', ipcUserDataBackend, {
       serialize: (content) =>
         EJSON.stringify(content, {
           relaxed: false,

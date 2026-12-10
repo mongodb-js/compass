@@ -31,6 +31,10 @@ import {
   translateToElectronProxyConfig,
 } from '@mongodb-js/devtools-proxy-support';
 import { utilityPortChannel } from '@mongodb-js/compass-events';
+import {
+  FsUserDataBackend,
+  handleUserDataRequests,
+} from '@mongodb-js/compass-user-data/fs';
 import { setupProtocolHandlers } from './protocol-handling';
 import { setupTheme } from './theme';
 import type { AutoUpdateManagerState } from './auto-update-manager';
@@ -336,6 +340,10 @@ class CompassApplication {
         return safeStorage.isEncryptionAvailable();
       },
     });
+
+    if (ipcMain) {
+      handleUserDataRequests(ipcMain, new FsUserDataBackend());
+    }
 
     ipcMain?.handle('coverage', () => {
       return (global as any).__coverage__;

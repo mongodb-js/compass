@@ -1,5 +1,5 @@
 import {
-  AtlasPreferencesStorage,
+  UserDataPreferencesStorage,
   CompassWebPreferencesAccess,
   featureFlags as FEATURE_FLAG_DEFINITIONS,
   isPreferenceNameValid,
@@ -9,7 +9,10 @@ import {
 } from '@mongodb-js/compass-preferences-model/provider';
 import { useEffect, useState } from 'react';
 import { isImportExportSupported } from '@mongodb-js/compass-import-export';
-import type { AtlasServiceLike } from '@mongodb-js/compass-user-data';
+import {
+  AtlasUserDataBackend,
+  type AtlasServiceLike,
+} from '@mongodb-js/compass-user-data';
 
 // Minimal AtlasService surface used by the preferences bootstrap. A real
 // AtlasService satisfies this structurally.
@@ -193,9 +196,10 @@ async function loadCompassWebPreferences(
     throw new Error('Cannot load preferences without an Atlas project id');
   }
   const cloudPreferences = getPreferencesFromCloudApi(projectId, atlasService);
-  const atlasStorage = new AtlasPreferencesStorage(atlasService, {
-    overrides: DEFAULT_COMPASS_WEB_PREFERENCES,
-  });
+  const atlasStorage = new UserDataPreferencesStorage(
+    new AtlasUserDataBackend(atlasService),
+    { overrides: DEFAULT_COMPASS_WEB_PREFERENCES }
+  );
   await atlasStorage.setup();
   const {
     atlasCloudUserPreferences,
