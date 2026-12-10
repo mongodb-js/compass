@@ -913,10 +913,12 @@ describe('Multiple Connections Sidebar Component', function () {
             [savedFavoriteConnection.id]: 'personal',
             [savedRecentConnection.id]: workId,
           });
-          expect(screen.getByTestId(workId!)).to.have.attribute(
-            'aria-expanded',
-            'false'
-          );
+          await waitFor(() => {
+            expect(screen.getByTestId(workId!)).to.have.attribute(
+              'aria-expanded',
+              'true'
+            );
+          });
         });
 
         it('closes without moving connections on skip', async function () {

@@ -155,13 +155,13 @@ type ConnectionListTitleActions =
   | ConnectionImportExportAction;
 
 /**
- * Sources that should automatically expand folders when moving connections.
- * Typically, when the source of the move is a connection, we want it to remain visible after the action
- * When the source of the move is a folder, we do not need to automatically expand it.
+ * Sources that should automatically expand the target folder, so the moved
+ * connections stay visible. Managing an existing folder's connections should
+ * not expand it.
  */
 const AUTO_EXPAND_FOLDER_SOURCES = new Set<
   Parameters<ConnectionActions['moveConnectionsToFolder']>[2]
->(['drag_and_drop', 'connection_context_menu']);
+>(['drag_and_drop', 'connection_context_menu', 'create_folder_form']);
 
 type FolderModalTarget =
   | { mode: 'create' }
