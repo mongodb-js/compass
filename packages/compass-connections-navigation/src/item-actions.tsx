@@ -44,7 +44,6 @@ export const commonConnectionItemActions = ({
     .sort((a, b) =>
       a.name.toLocaleLowerCase().localeCompare(b.name.toLocaleLowerCase())
     );
-  const showFolderActions = isFoldersEnabled && !isAtlas;
   return stripNullActions([
     {
       action: 'edit-connection',
@@ -88,8 +87,8 @@ export const commonConnectionItemActions = ({
           icon: 'Trash',
           variant: 'destructive',
         },
-    showFolderActions ? { separator: true } : null,
-    showFolderActions
+    isFoldersEnabled ? { separator: true } : null,
+    isFoldersEnabled
       ? {
           icon: <MoveToFolderIcon />,
           label: 'Move to folder',
@@ -110,7 +109,7 @@ export const commonConnectionItemActions = ({
           ],
         }
       : null,
-    showFolderActions && folderId
+    isFoldersEnabled && folderId
       ? {
           action: 'remove-from-folder',
           icon: <RemoveFromFolderIcon />,
@@ -260,6 +259,16 @@ export const folderItemActions = (): NavigationItemActions => {
       action: 'rename-folder',
       label: 'Rename folder',
       icon: 'Edit',
+    },
+    {
+      action: 'manage-folder-connections',
+      label: 'Manage connections',
+      icon: 'Connect',
+    },
+    {
+      action: 'assign-folder-color',
+      label: 'Assign color',
+      icon: 'Highlight',
     },
     {
       action: 'delete-folder',

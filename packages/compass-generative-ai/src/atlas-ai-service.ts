@@ -54,6 +54,9 @@ export type GenerativeAiInput = {
   databaseName: string;
   schema?: SimplifiedSchema;
   sampleDocuments?: Document[];
+  // The user's current query/aggregation, in shell syntax.
+  currentQuery?: string;
+  currentAggregation?: string;
   signal: AbortSignal;
   requestId: string;
   enableStorage: boolean;

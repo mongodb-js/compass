@@ -7,13 +7,13 @@ import { createMongoClientMock } from '../test/helpers';
 import type { InstanceDetails } from './instance-detail-helper';
 import {
   adaptDatabaseInfo,
-  configuredKMSProviders,
   checkIsCSFLEConnection,
   getDatabasesByRoles,
   getPrivilegesByDatabaseAndCollection,
   getInstance,
   isNotAuthorized,
 } from './instance-detail-helper';
+import { configuredKMSProviders } from './kms-providers';
 
 describe('instance-detail-helper', function () {
   const cluster = mochaTestServer();

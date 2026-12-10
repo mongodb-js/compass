@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import type { ConnectionInfo } from '@mongodb-js/connection-info';
-import { commonConnectionItemActions } from './item-actions';
+import { commonConnectionItemActions, folderItemActions } from './item-actions';
 
 const connectionInfo: ConnectionInfo = {
   id: 'conn_1',
@@ -109,7 +109,7 @@ describe('commonConnectionItemActions', function () {
     expect(findAction(actions, 'remove-from-folder')).to.exist;
   });
 
-  it('does not show folder actions for Atlas connections', function () {
+  it('shows folder actions for Atlas connections', function () {
     const actions = commonConnectionItemActions({
       connectionInfo: {
         ...connectionInfo,
@@ -119,7 +119,20 @@ describe('commonConnectionItemActions', function () {
       folders,
       folderId: 'folder_a',
     });
-    expect(findMoveTo(actions)).to.be.undefined;
-    expect(findAction(actions, 'remove-from-folder')).to.be.undefined;
+    expect(findMoveTo(actions)).to.exist;
+    expect(findAction(actions, 'remove-from-folder')).to.exist;
+  });
+});
+
+describe('folderItemActions', function () {
+  it('lists folder actions with delete last', function () {
+    expect(
+      folderItemActions().map((item) => 'action' in item && item.action)
+    ).to.deep.equal([
+      'rename-folder',
+      'manage-folder-connections',
+      'assign-folder-color',
+      'delete-folder',
+    ]);
   });
 });

@@ -8,7 +8,7 @@ import type {
   UpdatePreview,
   UpdatePreviewChange,
 } from './data-service';
-import { configuredKMSProviders } from './instance-detail-helper';
+import { configuredKMSProviders } from './kms-providers';
 import { createConnectionAttempt } from './connection-attempt';
 import type { ConnectionAttempt } from './connection-attempt';
 
@@ -23,7 +23,13 @@ export type {
 export { connect, configuredKMSProviders, createConnectionAttempt };
 
 export type { ReauthenticationHandler } from './connect-mongo-client';
-export type { ExplainExecuteOptions } from './data-service';
+export type {
+  BulkWriteSummary,
+  ExplainExecuteOptions,
+  ServerHeartbeatFailure,
+  TopologySummary,
+  TopologySummaryChangedEvent,
+} from './data-service';
 export type {
   IndexDefinition,
   IndexBuildProgress,

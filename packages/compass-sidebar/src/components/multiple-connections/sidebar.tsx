@@ -122,6 +122,7 @@ export function MultipleConnectionSidebar({
     showNonGenuineMongoDBWarningModal,
     createFolder,
     renameFolder,
+    setFolderColor,
     deleteFolder,
     moveConnectionsToFolder,
     moveConnectionsToNewFolder,
@@ -235,6 +236,7 @@ export function MultipleConnectionSidebar({
           onOpenConnectViaModal={onOpenConnectViaModal}
           onCreateFolder={createFolder}
           onRenameFolder={renameFolder}
+          onSetFolderColor={setFolderColor}
           onDeleteFolder={deleteFolder}
           onMoveConnectionsToFolder={moveConnectionsToFolder}
           onMoveConnectionsToNewFolder={moveConnectionsToNewFolder}

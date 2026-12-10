@@ -21,6 +21,7 @@ import { ConnectionImportExportProvider } from '@mongodb-js/compass-connection-i
 import type { ConnectionInfo } from '@mongodb-js/compass-connections/provider';
 import { palette } from '@mongodb-js/compass-components';
 import {
+  InMemoryConnectionStorage,
   InMemoryFolderStorage,
   type Folder,
 } from '@mongodb-js/connection-storage/provider';
@@ -266,12 +267,15 @@ describe('Multiple Connections Sidebar Component', function () {
         'Collapse all connections'
       );
       expect(within(menu).getByTestId('menu-group-0-item-1')).to.have.text(
-        'Add new connection'
+        'Create folder'
       );
       expect(within(menu).getByTestId('menu-group-0-item-2')).to.have.text(
-        'Import connections'
+        'Add new connection'
       );
       expect(within(menu).getByTestId('menu-group-0-item-3')).to.have.text(
+        'Import connections'
+      );
+      expect(within(menu).getByTestId('menu-group-0-item-4')).to.have.text(
         'Export connections'
       );
     });
@@ -817,7 +821,7 @@ describe('Multiple Connections Sidebar Component', function () {
         const typeInSearch = (text: string) =>
           userEvent.type(
             within(screen.getByTestId('folder-modal')).getByPlaceholderText(
-              'Search connections'
+              'Filter by name…'
             ),
             text
           );
@@ -968,18 +972,25 @@ describe('Multiple Connections Sidebar Component', function () {
     const assignments = { [savedFavoriteConnection.id]: 'folder_1' };
 
     let folderStorage: InMemoryFolderStorage;
+    let connectionStorage: InMemoryConnectionStorage;
 
-    const renderWithFolders = async (enableConnectionFolders: boolean) => {
-      folderStorage = new InMemoryFolderStorage({ folders, assignments });
+    const renderWithFolders = async (
+      enableConnectionFolders: boolean,
+      organization = { folders, assignments }
+    ) => {
+      folderStorage = new InMemoryFolderStorage(organization);
+      connectionStorage = new InMemoryConnectionStorage([
+        savedFavoriteConnection,
+        savedRecentConnection,
+      ]);
       const result = doRender(
         null,
         [savedFavoriteConnection, savedRecentConnection],
         undefined,
         {
           folderStorage,
-          ...(enableConnectionFolders && {
-            preferences: { enableConnectionFolders: true },
-          }),
+          connectionStorage,
+          preferences: { enableConnectionFolders },
         }
       );
       await waitFor(() => screen.getByRole('tree'));
@@ -1145,6 +1156,87 @@ describe('Multiple Connections Sidebar Component', function () {
       expect(screen.queryByText('Work')).not.to.exist;
     });
 
+    it('should move connections into a folder from "Manage connections"', async function () {
+      await renderWithFolders(true);
+      await openFolderAction('Manage connections');
+
+      expect(await screen.findByText('Manage Connections')).to.be.visible;
+      expect(screen.queryByLabelText('Folder name')).not.to.exist;
+      expect(screen.getByText('Save').closest('button')).to.have.attribute(
+        'aria-disabled',
+        'true'
+      );
+
+      userEvent.click(
+        screen.getByTestId(`select-${savedRecentConnection.id}`),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(screen.getByText('Save'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+          'open'
+        );
+      });
+      expect((await folderStorage.load()).assignments).to.deep.equal({
+        [savedFavoriteConnection.id]: 'folder_1',
+        [savedRecentConnection.id]: 'folder_1',
+      });
+    });
+
+    it('should pre-select folder connections in "Manage connections" and remove deselected ones', async function () {
+      await renderWithFolders(true);
+      await openFolderAction('Manage connections');
+      await screen.findByText('Manage Connections');
+
+      const favoriteCheckbox = screen.getByTestId(
+        `select-${savedFavoriteConnection.id}`
+      );
+      expect(favoriteCheckbox).to.have.property('checked', true);
+      expect(
+        screen.getByTestId(`select-${savedRecentConnection.id}`)
+      ).to.have.property('checked', false);
+
+      userEvent.click(favoriteCheckbox, undefined, {
+        skipPointerEventsCheck: true,
+      });
+      userEvent.click(
+        screen.getByTestId(`select-${savedRecentConnection.id}`),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(screen.getByText('Save'));
+
+      await waitFor(async () => {
+        expect((await folderStorage.load()).assignments).to.deep.equal({
+          [savedRecentConnection.id]: 'folder_1',
+        });
+      });
+    });
+
+    it('should not move connections when "Manage connections" is cancelled', async function () {
+      await renderWithFolders(true);
+      await openFolderAction('Manage connections');
+      await screen.findByText('Manage Connections');
+
+      userEvent.click(
+        screen.getByTestId(`select-${savedRecentConnection.id}`),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(screen.getByText('Cancel'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder-modal')).to.not.have.attribute(
+          'open'
+        );
+      });
+      expect((await folderStorage.load()).assignments).to.deep.equal(
+        assignments
+      );
+    });
+
     it('should delete a folder after the user confirms', async function () {
       await renderWithFolders(true);
       await waitFor(() => screen.getByText('Work'));
@@ -1225,6 +1317,95 @@ describe('Multiple Connections Sidebar Component', function () {
 
       expect(screen.getByText('Work')).to.be.visible;
       expect(screen.queryByText('Work folder deleted')).not.to.exist;
+    });
+
+    it('should assign a color to a folder and its connections', async function () {
+      await renderWithFolders(true);
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      expect(within(modal).getByText('Choose a color for “Work”.')).to.be
+        .visible;
+      userEvent.click(within(modal).getByLabelText('Green'));
+      userEvent.click(
+        within(modal).getByLabelText(
+          'Apply this color to the connection in the folder'
+        ),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(within(modal).getByRole('button', { name: 'Apply' }));
+
+      await waitFor(() => {
+        expect(track).to.have.been.calledWith('Folder Color Assigned', {
+          applied_to_connections: true,
+        });
+      });
+      expect((await folderStorage.load()).folders[0].color).to.equal('color1');
+      expect(
+        (await connectionStorage.load({ id: savedFavoriteConnection.id }))
+          ?.favorite?.color
+      ).to.equal('color1');
+      expect(
+        (await connectionStorage.load({ id: savedRecentConnection.id }))
+          ?.favorite
+      ).to.be.undefined;
+    });
+
+    it('should clear a folder color without touching its connections', async function () {
+      await renderWithFolders(true, {
+        folders: [{ id: 'folder_1', name: 'Work', color: 'color1' }],
+        assignments,
+      });
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      expect(within(modal).getByLabelText('Green')).to.have.property(
+        'checked',
+        true
+      );
+      userEvent.click(within(modal).getByLabelText('No color'));
+      userEvent.click(within(modal).getByRole('button', { name: 'Apply' }));
+
+      await waitFor(() => {
+        expect(track).to.have.been.calledWith('Folder Color Assigned', {
+          applied_to_connections: false,
+        });
+      });
+      expect((await folderStorage.load()).folders[0].color).to.be.undefined;
+      expect(
+        (await connectionStorage.load({ id: savedFavoriteConnection.id }))
+          ?.favorite?.color
+      ).to.equal('color2');
+    });
+
+    it('should discard an unapplied color when the modal is reopened', async function () {
+      await renderWithFolders(true, {
+        folders: [{ id: 'folder_1', name: 'Work', color: 'color1' }],
+        assignments,
+      });
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      userEvent.click(within(modal).getByLabelText('Red'));
+      userEvent.click(within(modal).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => {
+        expect(modal).to.not.have.attribute('open');
+      });
+
+      await openFolderAction('Assign color');
+      expect(within(modal).getByLabelText('Green')).to.have.property(
+        'checked',
+        true
+      );
+    });
+
+    it('should not offer to color the connections of an empty folder', async function () {
+      await renderWithFolders(true, { folders, assignments: {} });
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      expect(within(modal).queryByText(/Apply this color to all/)).not.to.exist;
     });
 
     it('should drop a deleted folder from the filter so the caption does not linger', async function () {
@@ -1351,6 +1532,66 @@ describe('Multiple Connections Sidebar Component', function () {
       });
       // The folder and its connection are untouched.
       expect(screen.getByTestId('folder_1')).to.be.visible;
+    });
+
+    it('should say the connection is hidden when it is removed from a folder while uncategorized connections are filtered out', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(
+        screen.getByTestId('folder-filter-uncategorized'),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      await waitFor(() => {
+        expect(screen.queryByTestId(savedRecentConnection.id)).not.to.exist;
+      });
+      userEvent.keyboard('{Escape}');
+
+      userEvent.click(within(screen.getByRole('tree')).getByText('Work'));
+      const connectionItem = await screen.findByTestId(
+        savedFavoriteConnection.id
+      );
+      userEvent.hover(
+        within(connectionItem).getByTestId('base-navigation-item')
+      );
+      userEvent.click(within(connectionItem).getByLabelText('Show actions'));
+      userEvent.click(screen.getByText('Remove from folder'));
+
+      expect(await screen.findByText('Removed from folder')).to.be.visible;
+      expect(
+        screen.getByText('The connection is hidden by the current filter.')
+      ).to.be.visible;
+      expect(screen.queryByTestId(savedFavoriteConnection.id)).not.to.exist;
+    });
+
+    it('should say the connection is hidden when it is moved into a folder that is filtered out', async function () {
+      await renderWithFolders(true);
+      await waitFor(() => screen.getByText('Work'));
+
+      userEvent.click(screen.getByLabelText('Filter connections'));
+      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
+        skipPointerEventsCheck: true,
+      });
+      await waitFor(() => {
+        expect(screen.queryByTestId('folder_1')).not.to.exist;
+      });
+      userEvent.keyboard('{Escape}');
+
+      const connectionItem = screen.getByTestId(savedRecentConnection.id);
+      userEvent.hover(
+        within(connectionItem).getByTestId('base-navigation-item')
+      );
+      userEvent.click(within(connectionItem).getByLabelText('Show actions'));
+      userEvent.click(screen.getByText('Move to folder'));
+      userEvent.click(await screen.findByText('Work'));
+
+      expect(await screen.findByText('Moved to Work')).to.be.visible;
+      expect(
+        screen.getByText('The connection is hidden by the current filter.')
+      ).to.be.visible;
+      expect(screen.queryByTestId(savedRecentConnection.id)).not.to.exist;
     });
 
     it('should hide every folder and uncategorized connection when "All connections" is cleared', async function () {

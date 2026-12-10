@@ -5,6 +5,7 @@ import type {
   ConnectionInfo,
   ConnectionsService,
   DataService,
+  TopologySummaryChangedEvent,
 } from '@mongodb-js/compass-connections/provider';
 import type {
   ActivateHelpers,
@@ -16,35 +17,6 @@ import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { MongoDBInstancesManager } from '../instances-manager';
 
 type InstanceDetails = Awaited<ReturnType<DataService['instance']>>;
-
-function serversArray(
-  serversMap: NonNullable<
-    ReturnType<DataService['getLastSeenTopology']>
-  >['servers']
-) {
-  const servers = [];
-
-  for (const desc of serversMap.values()) {
-    servers.push({
-      address: desc.address,
-      type: desc.type,
-      tags: desc.tags,
-    });
-  }
-
-  return servers;
-}
-
-function getTopologyDescription(
-  topologyDescription: ReturnType<DataService['getLastSeenTopology']>
-): MongoDBInstance['topologyDescription'] | undefined {
-  if (!topologyDescription) return undefined;
-  return {
-    type: topologyDescription.type,
-    servers: serversArray(topologyDescription.servers),
-    setName: topologyDescription.setName,
-  };
-}
 
 export function createInstancesStore(
   {
@@ -343,9 +315,7 @@ export function createInstancesStore(
         _id: firstHost,
         hostname: hostname,
         port: port ? +port : undefined,
-        topologyDescription: getTopologyDescription(
-          dataService.getLastSeenTopology()
-        ),
+        topologyDescription: dataService.getLastSeenTopology() ?? undefined,
 
         // Service injection for preferences (currently only controls namespace
         // stats fetching)
@@ -374,14 +344,8 @@ export function createInstancesStore(
       on(
         dataService,
         'topologyDescriptionChanged',
-        ({
-          newDescription,
-        }: {
-          newDescription: ReturnType<DataService['getLastSeenTopology']>;
-        }) => {
-          instance.set({
-            topologyDescription: getTopologyDescription(newDescription),
-          });
+        ({ newDescription }: TopologySummaryChangedEvent) => {
+          instance.set({ topologyDescription: newDescription });
         }
       );
     }

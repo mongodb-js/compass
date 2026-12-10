@@ -301,17 +301,22 @@ export class CSFLECollectionTrackerImpl implements CSFLECollectionTracker {
 
   async knownSchemaForCollection(ns: string): Promise<{
     hasSchema: boolean;
-    encryptedFields: CSFLEEncryptedFieldsSetImpl;
+    encryptedFields: CSFLEEncryptedFieldsSet;
   }> {
     const info = await this._fetchCSFLECollectionInfo(ns);
-    const encryptedFields = CSFLEEncryptedFieldsSetImpl.merge(
-      info.clientEnforcedEncryptedFields,
-      info.serverEnforcedEncryptedFields
-    );
-    const hasSchema = !!(
-      info.hasServerSchema || encryptedFields.encryptedFields.length > 0
-    );
-    return { hasSchema, encryptedFields };
+    const { encryptedFields, equalityQueryableEncryptedFields } =
+      CSFLEEncryptedFieldsSetImpl.merge(
+        info.clientEnforcedEncryptedFields,
+        info.serverEnforcedEncryptedFields
+      );
+    const hasSchema = !!(info.hasServerSchema || encryptedFields.length > 0);
+    // Plain data rather than the set itself: the result crosses the
+    // data-service utility boundary, and structured clone drops the set's
+    // getters
+    return {
+      hasSchema,
+      encryptedFields: { encryptedFields, equalityQueryableEncryptedFields },
+    };
   }
 
   _processClientSchemaDefinitions(): void {

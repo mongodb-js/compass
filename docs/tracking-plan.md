@@ -1,6 +1,6 @@
 # Compass Tracking Plan
 
-> Auto-generated on 2026-12-08. Do not edit manually.
+> Auto-generated on 2026-12-10. Do not edit manually.
 > Run `npm run generate-tracking-plan` to regenerate from source.
 
 ## Table of Contents
@@ -91,6 +91,7 @@
   - [Folder Created](#folder-created)
   - [Folder Deleted](#folder-deleted)
   - [Folder Renamed](#folder-renamed)
+  - [Folder Color Assigned](#folder-color-assigned)
   - [Connections Folder Change](#connections-folder-change)
 - [Context Menu](#context-menu)
   - [Context Menu Opened](#context-menu-opened)
@@ -1133,20 +1134,29 @@ This event is fired when a folder is renamed.
 
 _No additional properties._
 
+### Folder Color Assigned
+
+This event is fired when a color is assigned to a folder (or cleared).
+
+| Property                 | Type                | Required | Description |
+| ------------------------ | ------------------- | -------- | ----------- |
+| `applied_to_connections` | `boolean`           | Yes      |             |
+| `is_compass_web`         | `true \| undefined` | No       |             |
+
 ### Connections Folder Change
 
 This event is fired when a connection is moved to a folder.
 
-| Property                        | Type                                                                                                         | Required | Description |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------- | ----------- |
-| `source`                        | `"drag_and_drop" \| "connection_context_menu" \| "connection_actions" \| "connection_form" \| "folder_form"` | Yes      |             |
-| `from`                          | `"folder" \| "uncategorized" \| "mixed"`                                                                     | Yes      |             |
-| `to`                            | `"folder" \| "uncategorized"`                                                                                | Yes      |             |
-| `num_moved`                     | `number`                                                                                                     | Yes      |             |
-| `num_connections_in_folders`    | `number`                                                                                                     | Yes      |             |
-| `num_connections_uncategorized` | `number`                                                                                                     | Yes      |             |
-| `max_connections_in_folders`    | `number`                                                                                                     | Yes      |             |
-| `is_compass_web`                | `true \| undefined`                                                                                          | No       |             |
+| Property                        | Type                                                                                                                                             | Required | Description |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------- |
+| `source`                        | `"drag_and_drop" \| "connection_context_menu" \| "connection_actions" \| "connection_form" \| "create_folder_form" \| "manage_connections_form"` | Yes      |             |
+| `from`                          | `"folder" \| "uncategorized" \| "mixed"`                                                                                                         | Yes      |             |
+| `to`                            | `"folder" \| "uncategorized"`                                                                                                                    | Yes      |             |
+| `num_moved`                     | `number`                                                                                                                                         | Yes      |             |
+| `num_connections_in_folders`    | `number`                                                                                                                                         | Yes      |             |
+| `num_connections_uncategorized` | `number`                                                                                                                                         | Yes      |             |
+| `max_connections_in_folders`    | `number`                                                                                                                                         | Yes      |             |
+| `is_compass_web`                | `true \| undefined`                                                                                                                              | No       |             |
 
 ## Context Menu
 

@@ -11,6 +11,7 @@ import {
   cx,
   spacing,
   useId,
+  getIdSelector,
 } from '@mongodb-js/compass-components';
 import { toJSString } from '@mongodb-js/shell-bson-parser';
 import type { Document } from 'bson';
@@ -100,7 +101,7 @@ const BulkDeleteModal: React.FunctionComponent<BulkDeleteModalProps> = ({
       setOpen={onCancel}
       open={open}
       data-testid="bulk-delete-modal"
-      initialFocus={`#${exportButtonId}`}
+      initialFocus={getIdSelector(exportButtonId)}
     >
       <ModalHeader
         title={`Delete ${documentCount ?? ''} document${

@@ -11,6 +11,8 @@ export interface Folder {
    * orders folders by it, newest first. Folders without it order as oldest.
    */
   lastModifiedAt?: Date;
+  /** A connection color code, e.g. `color1`. */
+  color?: string;
 }
 
 /**

@@ -313,6 +313,10 @@ export const runAIPipelineGeneration = (
         collectionName,
         databaseName,
         schema,
+        // pipelineBuilder.source holds the pipeline text as the user typed it
+        // (comments included) in both editor modes, which is what we pass
+        // along so the AI can iterate on the existing aggregation.
+        currentAggregation: pipelineBuilder.source.trim() || undefined,
         // Provide sample documents when the user has opted in in their settings.
         ...(provideSampleDocuments
           ? {
