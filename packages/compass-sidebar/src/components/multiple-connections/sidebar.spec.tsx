@@ -818,7 +818,7 @@ describe('Multiple Connections Sidebar Component', function () {
         const typeInSearch = (text: string) =>
           userEvent.type(
             within(screen.getByTestId('folder-modal')).getByPlaceholderText(
-              'Search connections'
+              'Filter by name…'
             ),
             text
           );
