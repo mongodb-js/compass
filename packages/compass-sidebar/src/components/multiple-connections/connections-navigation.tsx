@@ -639,18 +639,23 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   const onItemAction: OnItemAction = useCallback(
     (item, action, actionPayload) => {
       if (item.type === 'folder') {
-        if (action === 'rename-folder') {
-          onOpenRenameFolderModal(item);
-        } else if (action === 'manage-folder-connections') {
-          onOpenManageConnectionsModal(item);
-        } else if (action === 'assign-folder-color') {
-          setColorModalFolder(item);
-          setColorModalOpen(true);
-        } else if (action === 'delete-folder') {
-          void onDeleteFolderWithConfirmation({
-            id: item.folderId,
-            name: item.name,
-          });
+        switch (action) {
+          case 'rename-folder':
+            onOpenRenameFolderModal(item);
+            break;
+          case 'manage-folder-connections':
+            onOpenManageConnectionsModal(item);
+            break;
+          case 'assign-folder-color':
+            setColorModalFolder(item);
+            setColorModalOpen(true);
+            break;
+          case 'delete-folder':
+            void onDeleteFolderWithConfirmation({
+              id: item.folderId,
+              name: item.name,
+            });
+            break;
         }
         return;
       }
