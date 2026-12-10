@@ -204,6 +204,10 @@ export const CompassAiAssistantSdkDrawer: React.FunctionComponent<{
       title="MongoDB Assistant (AI SDK)"
       label="MongoDB Assistant (AI SDK)"
       glyph="Sparkle"
+      fullscreen={expanded}
+      // AssistantChat implements its own internal scroll region; a second,
+      // ancestor scroll container fights with it instead of helping.
+      scrollable={false}
     >
       <ViaProvider colorScheme={darkMode ? 'dark' : 'light'}>
         <AssistantChat

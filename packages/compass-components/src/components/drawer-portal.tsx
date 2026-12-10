@@ -14,12 +14,15 @@ import {
   type DrawerLayoutProps,
 } from '@leafygreen-ui/drawer';
 import { css, cx } from '@leafygreen-ui/emotion';
+import { palette } from '@leafygreen-ui/palette';
 import { isEqual } from 'lodash';
 import { BaseFontSize, fontWeights } from '@leafygreen-ui/tokens';
 import { useSyncStateOnPropChange } from '../hooks/use-sync-state-on-prop-change';
 import { rafraf } from '../utils/rafraf';
 import { useInitialValue } from '../hooks/use-initial-value';
 import { useCurrentValueRef } from '../hooks/use-current-value-ref';
+import { useDarkMode } from '../hooks/use-theme';
+import { useStackedComponent } from '../hooks/use-stacked-component';
 import { GuideCue, type GuideCueProps } from './guide-cue/guide-cue';
 
 type ToolbarData = Required<DrawerLayoutProps>['toolbarData'];
@@ -48,6 +51,15 @@ type DrawerSectionProps = Omit<SectionData, 'content' | 'onClick'> & {
    * If the callback resolves to `false`, the drawer will not be hidden.
    */
   beforeSectionHide?: () => Promise<boolean>;
+  /**
+   * When `true`, renders this section's content in a fixed overlay covering
+   * the full viewport instead of the regular (narrow, resizable-up-to-a-cap)
+   * drawer panel. LeafyGreen's embedded DrawerLayout has no public API to
+   * resize or expand the panel itself, so content with its own "expand to
+   * fullscreen" affordance (e.g. the assistant-sdk chat) needs the host to
+   * grow the section's container instead.
+   */
+  fullscreen?: boolean;
 };
 
 type DrawerOpenStateContextValue = boolean;
@@ -315,6 +327,16 @@ const drawerLayoutFixesStyles = css({
       // are overflowing the container
       minWidth: 0,
     },
+
+  // drawer content > title bar
+  // Shrunk so this chrome (shared by every drawer section) reads as a lighter
+  // divider rather than competing with content that renders its own header
+  // row (e.g. the assistant-sdk chat's name/new-conversation/expand row).
+  '& > div:nth-child(2) > div:nth-child(2) > div:nth-child(2) > div:first-child > div:first-child':
+    {
+      height: 'auto',
+      padding: '8px 16px',
+    },
 });
 
 const emptyDrawerLayoutFixesStyles = css({
@@ -344,6 +366,102 @@ const drawerSectionPortalStyles = css({
   minHeight: '100%',
   height: '100%',
 });
+
+const drawerSectionContentNodeStyles = css({
+  display: 'flex',
+  flexDirection: 'column',
+  height: '100%',
+  width: '100%',
+  // The portaled content is a flex item of this column, so it needs an
+  // explicit flex-basis to stretch to the full height - otherwise it sizes to
+  // its own content and any height:100% inside it (e.g. AssistantChat's own
+  // scroll region) resolves against an auto-sized parent instead of a
+  // definite one, silently growing instead of scrolling.
+  '& > *': {
+    flex: 1,
+    minHeight: 0,
+    minWidth: 0,
+  },
+});
+
+// Appended directly to `document.body` (bypassing the drawer grid, which
+// uses `container-type: inline-size` and so would otherwise act as the
+// containing block for `position: fixed`, trapping it inside the narrow
+// drawer column instead of the actual viewport).
+const fullscreenSectionStyles = css({
+  position: 'fixed',
+  inset: 0,
+});
+
+const fullscreenSectionLightStyles = css({
+  background: palette.white,
+});
+
+const fullscreenSectionDarkStyles = css({
+  background: palette.black,
+});
+
+// Sits just below the zIndex used for LeafyGreen stacked components (modal,
+// toast, popover) so those can still render above a fullscreen drawer section.
+const FULLSCREEN_SECTION_FALLBACK_Z_INDEX = 1000;
+
+/**
+ * A single DOM node that hosts a DrawerSection's content for the section's
+ * entire lifetime. React always portals into this one, stable node, so it is
+ * never unmounted/remounted by toggling `fullscreen` - React's portal
+ * reconciliation treats a changed portal *target* as a brand-new fiber (even
+ * at the same JSX position), which would otherwise reset AssistantChat's
+ * scroll position and any unsent draft. Switching between the regular drawer
+ * panel and the fullscreen overlay instead happens by moving this same node
+ * (via plain DOM `appendChild`) between the two locations, which preserves
+ * all component and native DOM state across the switch.
+ */
+function useDrawerSectionContentNode(
+  fullscreen: boolean | undefined,
+  darkMode: boolean | undefined,
+  portalNode: Element | null
+): HTMLDivElement {
+  const node = useMemo(() => {
+    return document.createElement('div');
+  }, []);
+
+  const stackedComponent = useStackedComponent();
+  const zIndex =
+    (stackedComponent?.zIndex ?? FULLSCREEN_SECTION_FALLBACK_Z_INDEX) - 1;
+
+  useLayoutEffect(() => {
+    // `node` is a plain DOM node we own (not React-rendered), so mutating its
+    // className/style directly is the correct way to keep it styled - it's
+    // not a value that participates in render memoization.
+    // eslint-disable-next-line react-hooks/immutability
+    node.className = cx(
+      drawerSectionContentNodeStyles,
+      fullscreen && fullscreenSectionStyles,
+      fullscreen &&
+        (darkMode ? fullscreenSectionDarkStyles : fullscreenSectionLightStyles)
+    );
+    // eslint-disable-next-line react-hooks/immutability
+    node.style.zIndex = fullscreen ? String(zIndex) : '';
+  }, [node, fullscreen, darkMode, zIndex]);
+
+  useLayoutEffect(() => {
+    if (fullscreen) {
+      document.body.appendChild(node);
+      return () => {
+        node.remove();
+      };
+    }
+    if (portalNode) {
+      portalNode.appendChild(node);
+      return () => {
+        node.remove();
+      };
+    }
+    return undefined;
+  }, [fullscreen, portalNode, node]);
+
+  return node;
+}
 
 // Leafygreen dynamically changes styles of the title group based on whether or
 // not title is a `string` or a `ReactNode`, we want it to consistently have
@@ -652,6 +770,12 @@ export const DrawerSection: React.FunctionComponent<
   const [portalNode, setPortalNode] = useState<Element | null>(() => {
     return querySectionPortal(document, props.id);
   });
+  const darkMode = useDarkMode();
+  const contentNode = useDrawerSectionContentNode(
+    props.fullscreen,
+    darkMode,
+    portalNode
+  );
   const actions = useContext(DrawerActionsContext);
   const prevProps = useRef<DrawerSectionProps>();
   useSyncStateOnPropChange(() => {
@@ -723,10 +847,10 @@ export const DrawerSection: React.FunctionComponent<
     };
   }, [register, unregister, props.id, props.beforeSectionHide]);
 
-  if (portalNode) {
-    return ReactDOM.createPortal(children, portalNode);
+  if (!props.fullscreen && !portalNode) {
+    return null;
   }
-  return null;
+  return ReactDOM.createPortal(children, contentNode);
 };
 
 export { DrawerDisplayMode };
