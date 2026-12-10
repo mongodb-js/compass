@@ -4,7 +4,6 @@ import type { Reducer, AnyAction, Action } from 'redux';
 import { createStore, applyMiddleware } from 'redux';
 import type { ThunkAction } from 'redux-thunk';
 import thunk from 'redux-thunk';
-import type { ServerHeartbeatFailedEvent } from 'mongodb';
 import {
   getConnectionTitle,
   type ConnectionInfo,
@@ -28,6 +27,7 @@ import type {
   ConnectionOptions,
   DataService,
   InstanceDetails,
+  ServerHeartbeatFailure,
 } from '@mongodb-js/mongodb-data-service';
 import { createConnectionAttempt } from '@mongodb-js/mongodb-data-service';
 import { UUID } from 'bson';
@@ -1624,7 +1624,7 @@ const NonRetryableErrorDescriptionFallbacks: {
   1008: 'Violated policy',
 };
 
-function isNonRetryableHeartbeatFailure(evt: ServerHeartbeatFailedEvent) {
+function isNonRetryableHeartbeatFailure(evt: ServerHeartbeatFailure) {
   return NonRetryableErrorCodes.some((code) =>
     evt.failure.message.includes(`code: ${code},`)
   );
@@ -1914,25 +1914,22 @@ const performConnection = (
       // - The cluster / group they are trying to connect to has since been deleted.
       // When we encounter one we disconnect. This is to avoid polluting logs/metrics
       // and to avoid constantly retrying to connect when we know it'll fail.
-      dataService.on(
-        'serverHeartbeatFailed',
-        (evt: ServerHeartbeatFailedEvent) => {
-          if (!isNonRetryableHeartbeatFailure(evt)) {
-            return;
-          }
-
-          if (!dataService.isConnected() || showedNonRetryableErrorToast) {
-            return;
-          }
-
-          openConnectionClosedWithNonRetryableErrorToast(
-            connectionInfo,
-            evt.failure
-          );
-          showedNonRetryableErrorToast = true;
-          void dataService.disconnect();
+      dataService.on('serverHeartbeatFailed', (evt: ServerHeartbeatFailure) => {
+        if (!isNonRetryableHeartbeatFailure(evt)) {
+          return;
         }
-      );
+
+        if (!dataService.isConnected() || showedNonRetryableErrorToast) {
+          return;
+        }
+
+        openConnectionClosedWithNonRetryableErrorToast(
+          connectionInfo,
+          evt.failure
+        );
+        showedNonRetryableErrorToast = true;
+        void dataService.disconnect();
+      });
 
       dataService.on('oidcAuthFailed', (error) => {
         openToast('oidc-auth-failed', {

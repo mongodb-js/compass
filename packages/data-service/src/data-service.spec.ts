@@ -3,7 +3,7 @@ import EventEmitter from 'node:events';
 import { bsonType, Int32, ObjectId, UUID } from 'bson';
 import chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
-import type { Sort } from 'mongodb';
+import type { Sort, TopologyDescriptionChangedEvent } from 'mongodb';
 import { Collection, MongoClient, MongoServerError } from 'mongodb';
 import type { Document } from 'bson';
 import sinon from 'sinon';
@@ -12,7 +12,11 @@ import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import { range } from 'lodash';
 import type { ClientMockOptions } from '../test/helpers';
 import { createMongoClientMock } from '../test/helpers';
-import type { DataService } from './data-service';
+import type {
+  DataService,
+  ServerHeartbeatFailure,
+  TopologySummaryChangedEvent,
+} from './data-service';
 import { DataServiceImpl } from './data-service-impl';
 import type {
   ConnectionFleOptions,
@@ -288,6 +292,91 @@ describe('DataService', function () {
           { connectionId, duration: 400 },
           { connectionId, duration: 400, failure: 'fail' },
           { connectionId, duration: 800, failure: 'fail' },
+        ]);
+      });
+
+      it('emits topology changes as plain data', function () {
+        const dataService = new DataServiceImpl({
+          connectionString: 'mongodb://localhost:27017',
+        });
+        const client = new EventEmitter() as unknown as MongoClient;
+        dataService['_setupListeners'](client);
+        const events: unknown[] = [];
+        dataService.on(
+          'topologyDescriptionChanged',
+          (evt: TopologySummaryChangedEvent) => {
+            events.push(evt);
+          }
+        );
+        const server = {
+          address: 'localhost:27017',
+          type: 'RSPrimary',
+          tags: { region: 'east' },
+          isWritable: true,
+          hosts: ['localhost:27017'],
+        };
+        client.emit('topologyDescriptionChanged', {
+          previousDescription: {
+            type: 'Unknown',
+            setName: null,
+            servers: new Map(),
+          },
+          newDescription: {
+            type: 'ReplicaSetWithPrimary',
+            setName: 'rs0',
+            servers: new Map([[server.address, server]]),
+            heartbeatFrequencyMS: 10000,
+          },
+        } as unknown as TopologyDescriptionChangedEvent);
+
+        const newDescription = {
+          type: 'ReplicaSetWithPrimary',
+          setName: 'rs0',
+          servers: [
+            {
+              address: 'localhost:27017',
+              type: 'RSPrimary',
+              tags: { region: 'east' },
+            },
+          ],
+        };
+        expect(events).to.deep.equal([
+          {
+            previousDescription: {
+              type: 'Unknown',
+              setName: null,
+              servers: [],
+            },
+            newDescription,
+          },
+        ]);
+        expect(dataService.getLastSeenTopology()).to.deep.equal(newDescription);
+        expect(dataService.isWritable()).to.equal(true);
+      });
+
+      it('emits heartbeat failures as plain data', function () {
+        const dataService = new DataServiceImpl({
+          connectionString: 'mongodb://localhost:27017',
+        });
+        const client = new EventEmitter() as unknown as MongoClient;
+        dataService['_setupListeners'](client);
+        const events: unknown[] = [];
+        dataService.on(
+          'serverHeartbeatFailed',
+          (evt: ServerHeartbeatFailure) => {
+            events.push(evt);
+          }
+        );
+        const failure = new Error('fail');
+        client.emit('serverHeartbeatFailed', {
+          connectionId: 'localhost:27017',
+          duration: 400,
+          failure,
+          awaited: false,
+        });
+
+        expect(events).to.deep.equal([
+          { connectionId: 'localhost:27017', duration: 400, failure },
         ]);
       });
     });
@@ -1512,17 +1601,9 @@ describe('DataService', function () {
         const topology = dataService.getLastSeenTopology();
 
         expect(topology).to.not.be.null;
-        expect(topology!.servers.values().next().value!.address).to.be.a(
-          'string'
-        );
+        expect(topology!.servers[0].address).to.be.a('string');
 
-        expect(topology).to.deep.include({
-          compatible: true,
-          heartbeatFrequencyMS: 10000,
-          localThresholdMS: 15,
-          logicalSessionTimeoutMinutes: 30,
-          stale: false,
-        });
+        expect(topology).to.have.keys(['type', 'setName', 'servers']);
       });
 
       it("it returns null when a topology description event hasn't yet occured", function () {
