@@ -125,9 +125,14 @@ describe('commonConnectionItemActions', function () {
 });
 
 describe('folderItemActions', function () {
-  it('lists assign color between rename and delete', function () {
+  it('lists folder actions with delete last', function () {
     expect(
       folderItemActions().map((item) => 'action' in item && item.action)
-    ).to.deep.equal(['rename-folder', 'assign-folder-color', 'delete-folder']);
+    ).to.deep.equal([
+      'rename-folder',
+      'manage-folder-connections',
+      'assign-folder-color',
+      'delete-folder',
+    ]);
   });
 });

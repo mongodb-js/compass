@@ -158,7 +158,8 @@ type FolderModalTarget =
   | { mode: 'create' }
   | { mode: 'rename'; folderId: string; name: string }
   | { mode: 'create-and-move'; connectionId: string }
-  | { mode: 'add-connections'; folderId: string; name: string };
+  | { mode: 'add-connections'; folderId: string; name: string }
+  | { mode: 'manage-connections'; folderId: string; name: string };
 
 type ConnectionActions = ReturnType<typeof useConnectionActions>;
 
@@ -382,6 +383,18 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     useState<SidebarFolderTreeItem | null>(null);
   const [isColorModalOpen, setColorModalOpen] = useState(false);
 
+  const onOpenManageConnectionsModal = useCallback(
+    (folder: SidebarFolderTreeItem) => {
+      setFolderModalTarget({
+        mode: 'manage-connections',
+        folderId: folder.folderId,
+        name: folder.name,
+      });
+      setFolderModalOpen(true);
+    },
+    []
+  );
+
   const onAddToNewFolder = useCallback((connectionId: string) => {
     setFolderModalTarget({ mode: 'create-and-move', connectionId });
     setFolderModalOpen(true);
@@ -471,12 +484,19 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   );
 
   const folderModalConnectionsStep = useMemo(() => {
-    if (folderModalTarget.mode !== 'add-connections') {
+    if (
+      folderModalTarget.mode !== 'add-connections' &&
+      folderModalTarget.mode !== 'manage-connections'
+    ) {
       return undefined;
     }
-    const { folderId, name } = folderModalTarget;
+    const { folderId, name, mode } = folderModalTarget;
     return {
       folderName: name,
+      ...(mode === 'manage-connections' && {
+        submitLabel: 'Save',
+        cancelLabel: 'Cancel',
+      }),
       connections: connections.map(({ name, connectionInfo }) => ({
         id: connectionInfo.id,
         name,
@@ -621,6 +641,8 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       if (item.type === 'folder') {
         if (action === 'rename-folder') {
           onOpenRenameFolderModal(item);
+        } else if (action === 'manage-folder-connections') {
+          onOpenManageConnectionsModal(item);
         } else if (action === 'assign-folder-color') {
           setColorModalFolder(item);
           setColorModalOpen(true);
@@ -843,6 +865,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       _onNamespaceAction,
       onDeleteFolderWithConfirmation,
       onOpenRenameFolderModal,
+      onOpenManageConnectionsModal,
     ]
   );
 

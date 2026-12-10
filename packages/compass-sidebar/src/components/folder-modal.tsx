@@ -86,6 +86,8 @@ export type FolderModalProps = {
   onClose(): void;
   connectionsStep?: {
     folderName: string;
+    submitLabel?: string;
+    cancelLabel?: string;
     connections: FolderModalConnection[];
     onSubmit(connectionIds: string[]): void;
   };
@@ -155,8 +157,8 @@ export function FolderModal({
             {connectionsStep.folderName}
           </span>
         ),
-        nextLabel: 'Add connections',
-        previousLabel: 'Skip',
+        nextLabel: connectionsStep.submitLabel ?? 'Add connections',
+        previousLabel: connectionsStep.cancelLabel ?? 'Skip',
         isNextDisabled: selectedIds.length === 0,
         onNextClick: () => {
           if (selectedIds.length > 0) {
@@ -209,8 +211,8 @@ export function FolderModal({
               <>
                 <SearchInput
                   className={searchInputStyles}
-                  aria-label="Search connections"
-                  placeholder="Search connections"
+                  aria-label="Filter by name…"
+                  placeholder="Filter by name…"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
                 />
