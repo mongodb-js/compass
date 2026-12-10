@@ -125,7 +125,6 @@ export function MultipleConnectionSidebar({
     setFolderColor,
     deleteFolder,
     moveConnectionsToFolder,
-    moveConnectionsToNewFolder,
   } = useConnectionActions();
   const { folders } = useFolders();
 
@@ -239,7 +238,6 @@ export function MultipleConnectionSidebar({
           onSetFolderColor={setFolderColor}
           onDeleteFolder={deleteFolder}
           onMoveConnectionsToFolder={moveConnectionsToFolder}
-          onMoveConnectionsToNewFolder={moveConnectionsToNewFolder}
         />
         <MappedCsfleModal
           connectionId={csfleModalConnectionId}
