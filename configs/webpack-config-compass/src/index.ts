@@ -120,6 +120,11 @@ const sharedResolveOptions = (
       // on it (e.g. OIDC authentication). See COMPASS-11097.
       '@smithy/core/config': require.resolve('@smithy/core/config'),
 
+      // Same as above for `@aws-sdk/core/client`, whose browser build stubs
+      // `emitWarningIfUnsupportedVersion` (called by the SSO client's node
+      // runtimeConfig) to a non-callable sentinel. See COMPASS-11164.
+      '@aws-sdk/core/client': require.resolve('@aws-sdk/core/client'),
+
       // Some lg test helpers that are getting bundled due to re-exporting from
       // the actual component packages, never needed in the webpack bundles
       '@lg-tools/test-harnesses': false,
