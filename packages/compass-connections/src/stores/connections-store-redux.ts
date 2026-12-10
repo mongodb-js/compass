@@ -2837,7 +2837,7 @@ export const setFolderColor = (
       });
     } catch (err) {
       log.error(
-        mongoLogId(1_001_000_464),
+        mongoLogId(1_001_000_465),
         'Connection UI',
         'Failed to set folder color',
         { error: (err as Error).message }
