@@ -1147,16 +1147,16 @@ This event is fired when a color is assigned to a folder (or cleared).
 
 This event is fired when a connection is moved to a folder.
 
-| Property                        | Type                                                                                                         | Required | Description |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------- | ----------- |
-| `source`                        | `"drag_and_drop" \| "connection_context_menu" \| "connection_actions" \| "connection_form" \| "folder_form"` | Yes      |             |
-| `from`                          | `"folder" \| "uncategorized" \| "mixed"`                                                                     | Yes      |             |
-| `to`                            | `"folder" \| "uncategorized"`                                                                                | Yes      |             |
-| `num_moved`                     | `number`                                                                                                     | Yes      |             |
-| `num_connections_in_folders`    | `number`                                                                                                     | Yes      |             |
-| `num_connections_uncategorized` | `number`                                                                                                     | Yes      |             |
-| `max_connections_in_folders`    | `number`                                                                                                     | Yes      |             |
-| `is_compass_web`                | `true \| undefined`                                                                                          | No       |             |
+| Property                        | Type                                                                                                                                             | Required | Description |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------- |
+| `source`                        | `"drag_and_drop" \| "connection_context_menu" \| "connection_actions" \| "connection_form" \| "create_folder_form" \| "manage_connections_form"` | Yes      |             |
+| `from`                          | `"folder" \| "uncategorized" \| "mixed"`                                                                                                         | Yes      |             |
+| `to`                            | `"folder" \| "uncategorized"`                                                                                                                    | Yes      |             |
+| `num_moved`                     | `number`                                                                                                                                         | Yes      |             |
+| `num_connections_in_folders`    | `number`                                                                                                                                         | Yes      |             |
+| `num_connections_uncategorized` | `number`                                                                                                                                         | Yes      |             |
+| `max_connections_in_folders`    | `number`                                                                                                                                         | Yes      |             |
+| `is_compass_web`                | `true \| undefined`                                                                                                                              | No       |             |
 
 ## Context Menu
 
