@@ -40,6 +40,7 @@ import {
   removeAllRecentConnections,
   removeConnection,
   renameFolder,
+  setFolderColor,
   saveEditedConnectionInfo,
   showNonGenuineMongoDBWarningModal,
   toggleConnectionFavoritedStatus,
@@ -159,6 +160,13 @@ function getConnectionsActions(dispatch: ConnectionsStore['dispatch']) {
     },
     renameFolder: (folderId: string, name: string) => {
       return dispatch(renameFolder(folderId, name));
+    },
+    setFolderColor: (
+      folderId: string,
+      color: string | undefined,
+      applyToConnections: boolean
+    ) => {
+      return dispatch(setFolderColor(folderId, color, applyToConnections));
     },
     deleteFolder: (folderId: string) => {
       return dispatch(deleteFolder(folderId));

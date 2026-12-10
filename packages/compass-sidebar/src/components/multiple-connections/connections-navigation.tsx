@@ -70,6 +70,7 @@ import {
 } from '@mongodb-js/atlas-service/provider';
 import NavigationItemsFilter from '../navigation-items-filter';
 import { FolderModal } from '../folder-modal';
+import { FolderColorModal } from '../folder-color-modal';
 import {
   isConnectionsFilterActive,
   type ConnectionsFilter,
@@ -188,6 +189,11 @@ type ConnectionsNavigationComponentProps = {
     source: Parameters<ConnectionActions['createFolder']>[1]
   ): Promise<{ id: string; name: string } | undefined>;
   onRenameFolder(folderId: string, name: string): Promise<unknown>;
+  onSetFolderColor(
+    folderId: string,
+    color: string | undefined,
+    applyToConnections: boolean
+  ): Promise<unknown>;
   onDeleteFolder(folderId: string): Promise<unknown>;
   onMoveConnectionsToFolder(
     connectionIds: string[],
@@ -249,6 +255,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   onOpenConnectViaModal,
   onCreateFolder,
   onRenameFolder,
+  onSetFolderColor,
   onDeleteFolder,
   onMoveConnectionsToFolder,
   onMoveConnectionsToNewFolder,
@@ -370,6 +377,10 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     },
     []
   );
+
+  const [colorModalFolder, setColorModalFolder] =
+    useState<SidebarFolderTreeItem | null>(null);
+  const [isColorModalOpen, setColorModalOpen] = useState(false);
 
   const onAddToNewFolder = useCallback((connectionId: string) => {
     setFolderModalTarget({ mode: 'create-and-move', connectionId });
@@ -610,6 +621,9 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       if (item.type === 'folder') {
         if (action === 'rename-folder') {
           onOpenRenameFolderModal(item);
+        } else if (action === 'assign-folder-color') {
+          setColorModalFolder(item);
+          setColorModalOpen(true);
         } else if (action === 'delete-folder') {
           void onDeleteFolderWithConfirmation({
             id: item.folderId,
@@ -1005,6 +1019,29 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           onSubmit={onFolderModalSubmit}
           onClose={onCloseFolderModal}
           connectionsStep={folderModalConnectionsStep}
+        />
+      )}
+      {enableConnectionFolders && colorModalFolder && (
+        <FolderColorModal
+          open={isColorModalOpen}
+          folderName={colorModalFolder.name}
+          initialColor={colorModalFolder.colorCode}
+          connectionsCount={
+            connections.filter(
+              ({ connectionInfo }) =>
+                sidebarFolderAssignments[connectionInfo.id] ===
+                colorModalFolder.folderId
+            ).length
+          }
+          onSubmit={(color, applyToConnections) => {
+            void onSetFolderColor(
+              colorModalFolder.folderId,
+              color,
+              applyToConnections
+            );
+            setColorModalOpen(false);
+          }}
+          onClose={() => setColorModalOpen(false)}
         />
       )}
     </div>

@@ -21,6 +21,7 @@ import { ConnectionImportExportProvider } from '@mongodb-js/compass-connection-i
 import type { ConnectionInfo } from '@mongodb-js/compass-connections/provider';
 import { palette } from '@mongodb-js/compass-components';
 import {
+  InMemoryConnectionStorage,
   InMemoryFolderStorage,
   type Folder,
 } from '@mongodb-js/connection-storage/provider';
@@ -968,15 +969,24 @@ describe('Multiple Connections Sidebar Component', function () {
     const assignments = { [savedFavoriteConnection.id]: 'folder_1' };
 
     let folderStorage: InMemoryFolderStorage;
+    let connectionStorage: InMemoryConnectionStorage;
 
-    const renderWithFolders = async (enableConnectionFolders: boolean) => {
-      folderStorage = new InMemoryFolderStorage({ folders, assignments });
+    const renderWithFolders = async (
+      enableConnectionFolders: boolean,
+      organization = { folders, assignments }
+    ) => {
+      folderStorage = new InMemoryFolderStorage(organization);
+      connectionStorage = new InMemoryConnectionStorage([
+        savedFavoriteConnection,
+        savedRecentConnection,
+      ]);
       const result = doRender(
         null,
         [savedFavoriteConnection, savedRecentConnection],
         undefined,
         {
           folderStorage,
+          connectionStorage,
           ...(enableConnectionFolders && {
             preferences: { enableConnectionFolders: true },
           }),
@@ -1225,6 +1235,95 @@ describe('Multiple Connections Sidebar Component', function () {
 
       expect(screen.getByText('Work')).to.be.visible;
       expect(screen.queryByText('Work folder deleted')).not.to.exist;
+    });
+
+    it('should assign a color to a folder and its connections', async function () {
+      await renderWithFolders(true);
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      expect(within(modal).getByText('Choose a color for “Work”.')).to.be
+        .visible;
+      userEvent.click(within(modal).getByLabelText('Green'));
+      userEvent.click(
+        within(modal).getByLabelText(
+          'Apply this color to the connection in the folder'
+        ),
+        undefined,
+        { skipPointerEventsCheck: true }
+      );
+      userEvent.click(within(modal).getByRole('button', { name: 'Apply' }));
+
+      await waitFor(() => {
+        expect(track).to.have.been.calledWith('Folder Color Assigned', {
+          applied_to_connections: true,
+        });
+      });
+      expect((await folderStorage.load()).folders[0].color).to.equal('color1');
+      expect(
+        (await connectionStorage.load({ id: savedFavoriteConnection.id }))
+          ?.favorite?.color
+      ).to.equal('color1');
+      expect(
+        (await connectionStorage.load({ id: savedRecentConnection.id }))
+          ?.favorite
+      ).to.be.undefined;
+    });
+
+    it('should clear a folder color without touching its connections', async function () {
+      await renderWithFolders(true, {
+        folders: [{ id: 'folder_1', name: 'Work', color: 'color1' }],
+        assignments,
+      });
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      expect(within(modal).getByLabelText('Green')).to.have.property(
+        'checked',
+        true
+      );
+      userEvent.click(within(modal).getByLabelText('No color'));
+      userEvent.click(within(modal).getByRole('button', { name: 'Apply' }));
+
+      await waitFor(() => {
+        expect(track).to.have.been.calledWith('Folder Color Assigned', {
+          applied_to_connections: false,
+        });
+      });
+      expect((await folderStorage.load()).folders[0].color).to.be.undefined;
+      expect(
+        (await connectionStorage.load({ id: savedFavoriteConnection.id }))
+          ?.favorite?.color
+      ).to.equal('color2');
+    });
+
+    it('should discard an unapplied color when the modal is reopened', async function () {
+      await renderWithFolders(true, {
+        folders: [{ id: 'folder_1', name: 'Work', color: 'color1' }],
+        assignments,
+      });
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      userEvent.click(within(modal).getByLabelText('Red'));
+      userEvent.click(within(modal).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => {
+        expect(modal).to.not.have.attribute('open');
+      });
+
+      await openFolderAction('Assign color');
+      expect(within(modal).getByLabelText('Green')).to.have.property(
+        'checked',
+        true
+      );
+    });
+
+    it('should not offer to color the connections of an empty folder', async function () {
+      await renderWithFolders(true, { folders, assignments: {} });
+
+      await openFolderAction('Assign color');
+      const modal = await screen.findByTestId('folder-color-modal');
+      expect(within(modal).queryByText(/Apply this color to all/)).not.to.exist;
     });
 
     it('should drop a deleted folder from the filter so the caption does not linger', async function () {

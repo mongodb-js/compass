@@ -385,6 +385,14 @@ export const sidebarFolder = (folderName: string): string => {
   return `${Sidebar} [data-folder-name="${folderName}"]`;
 };
 
+export const FolderColorModal = '[data-testid="folder-color-modal"]';
+export const FolderColorApplyToConnectionsCheckbox = `${FolderColorModal} [data-testid="folder-color-apply-to-connections"]`;
+export const FolderColorModalSubmitButton = `${FolderColorModal} [data-testid="submit-button"]`;
+export const FolderColorSelectedSwatch = `${FolderColorModal} label:has(input:checked)`;
+export const folderColorSwatch = (colorCode: string): string => {
+  return `${FolderColorModal} [data-testid="color-swatch-${colorCode}"]`;
+};
+
 export const sidebarConnection = (connectionName: string): string => {
   return `${Sidebar} [data-connection-name="${connectionName}"]`;
 };

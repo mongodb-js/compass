@@ -261,6 +261,11 @@ export const folderItemActions = (): NavigationItemActions => {
       icon: 'Edit',
     },
     {
+      action: 'assign-folder-color',
+      label: 'Assign color',
+      icon: 'Highlight',
+    },
+    {
       action: 'delete-folder',
       label: 'Delete folder',
       icon: 'Trash',

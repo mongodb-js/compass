@@ -8,7 +8,7 @@ import {
 } from './folder';
 
 export type ExportedFolders = {
-  folders: Pick<Folder, 'id' | 'name'>[];
+  folders: Pick<Folder, 'id' | 'name' | 'color'>[];
   folderAssignments: Record<string, string>;
 };
 
@@ -26,13 +26,22 @@ export function pickExportedFolders(
   return {
     folders: folders
       .filter(({ id }) => usedFolderIds.has(id))
-      .map(({ id, name }) => ({ id, name })),
+      // EJSON writes `undefined` as `null`, which the import schema rejects
+      .map(({ id, name, color }) => ({ id, name, ...(color && { color }) })),
     folderAssignments,
   };
 }
 
 const ExportedFoldersSchema = z.object({
-  folders: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  folders: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        color: z.string().optional(),
+      })
+    )
+    .default([]),
   folderAssignments: z.record(z.string(), z.string()).default({}),
 });
 
@@ -67,7 +76,11 @@ export function mergeImportedFolders(
       isFolderNameEqual(name, importedFolder.name)
     );
     if (!folder) {
-      folder = { id: new UUID().toString(), name: importedFolder.name };
+      folder = {
+        id: new UUID().toString(),
+        name: importedFolder.name,
+        color: importedFolder.color,
+      };
       folders.push(folder);
     }
     assignments[connectionId] = folder.id;

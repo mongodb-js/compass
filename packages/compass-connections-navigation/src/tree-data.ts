@@ -535,6 +535,7 @@ export function getVirtualTreeItems({
       name: entry.folder.name,
       type: 'folder',
       folderId: entry.folder.id,
+      colorCode: entry.folder.color,
       setSize,
       posInSet,
       isExpandable: true,
