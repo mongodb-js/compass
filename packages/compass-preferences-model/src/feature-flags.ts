@@ -211,7 +211,7 @@ export const FEATURE_FLAG_DEFINITIONS = [
    */
   {
     name: 'enableConnectionFolders',
-    stage: 'development',
+    stage: 'released',
     atlasCloudFeatureScope: 'group',
     description: {
       short: 'Enable connection folders in the sidebar',
