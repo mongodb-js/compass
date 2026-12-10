@@ -44,6 +44,21 @@ export const findContextQueries: GenAiUsecase[] = [
     `,
     name: 'pasted find: translate SQL',
   },
+  {
+    namespace: 'netflix.movies',
+    userInput: 'db.movies.find({year: 1983, genres: "Drama"',
+    expectedOutput: `<filter>{year: 1983, genres: "Drama"}</filter>`,
+    name: 'pasted find: fix an invalid query with no instruction',
+  },
+  {
+    namespace: 'netflix.movies',
+    userInput: 'db.movies.find({year: 1983}, {title: 1})',
+    expectedOutput: `
+      <filter>{year: 1983}</filter>
+      <project>{title: 1}</project>
+    `,
+    name: 'pasted find: valid query with no instruction',
+  },
 ];
 
 export const aggregateContextQueries: GenAiUsecase[] = [

@@ -18,14 +18,13 @@ function getCurrentDateInstructions() {
   ];
 }
 
-// Users often paste a query they already wrote (including SQL) into the request
-// itself, rather than relying on the one set in the UI.
+// Users often paste a query (including SQL) into the request itself, with or
+// without an instruction, rather than relying on the one set in the UI.
 function getPastedQueryInstructions() {
   return [
-    '- If the request contains a query (MongoDB or SQL), use it as the starting point and apply only the edit asked for. ' +
-      'For example, given "{ year: 1983 } change the year to 1984" return the same query with the year set to 1984.',
-    "- If you cannot apply the requested edit, return the user's query unchanged in the expected format " +
-      'instead of an empty result. Do not add explanations: only the tagged output is read.',
+    '- If the request includes a query (MongoDB or SQL), start from it: apply the requested change, ' +
+      'or if none is given, return it in the expected format, fixing it if it is invalid. ' +
+      'Never return an empty result.',
   ];
 }
 
