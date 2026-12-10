@@ -8,6 +8,7 @@ import configureReduxStore, {
   MockAtlasAiService,
 } from '../../../test/configure-store';
 import { toggleAutoPreview } from '../auto-preview';
+import { changeEditorValue } from './text-editor-pipeline';
 import {
   AIPipelineActionTypes,
   AI_INPUT_VISIBLE_STORAGE_KEY,
@@ -94,6 +95,27 @@ describe('AIPipelineReducer', function () {
         expect(store.getState().pipelineBuilder.aiPipeline.status).to.equal(
           'success'
         );
+      });
+
+      it('sends the current pipeline text as the aggregation context', async function () {
+        const currentPipeline = `[
+          // only active users
+          { $match: { status: 'active', _id: ObjectId('68a2dfe93d5adb16ebf4c866') } }
+        ]`;
+        const fetchJsonStub = sandbox.stub().resolves({
+          content: { aggregation: { pipeline: '[{ $limit: 10 }]' } },
+        });
+        const store = await configureStore({
+          getAggregationFromUserInput: fetchJsonStub,
+        });
+
+        store.dispatch(toggleAutoPreview(false));
+        await store.dispatch(changeEditorValue(currentPipeline));
+        await store.dispatch(runAIPipelineGeneration('add a limit stage'));
+
+        expect(fetchJsonStub).to.have.been.calledOnce;
+        const args = fetchJsonStub.getCall(0).firstArg;
+        expect(args).to.have.property('currentAggregation', currentPipeline);
       });
     });
 
