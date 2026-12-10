@@ -126,11 +126,8 @@ describe('<CellEditor />', function () {
         );
         expect(screen.getByTestId('table-view-cell-editor-fieldname-input')).to
           .exist;
-        expect(
-          screen.getByTestId<HTMLInputElement>(
-            'table-view-cell-editor-value-input'
-          )
-        ).to.exist;
+        expect(screen.getByTestId('table-view-cell-editor-value-input')).to
+          .exist;
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
         // Does not render add/remove/expand buttons for newly added element
@@ -167,11 +164,8 @@ describe('<CellEditor />', function () {
             context={context}
           />
         );
-        expect(
-          screen.getByTestId<HTMLInputElement>(
-            'table-view-cell-editor-value-input'
-          )
-        ).to.exist;
+        expect(screen.getByTestId('table-view-cell-editor-value-input')).to
+          .exist;
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
         expect(screen.getByTestId('table-view-cell-editor-add-field-button')).to
@@ -295,11 +289,8 @@ describe('<CellEditor />', function () {
         expect(screen.getByTestId('table-view-cell-editor-remove-field-button'))
           .to.exist;
         // Sub-level _id allows value editing and shows value input
-        expect(
-          screen.getByTestId<HTMLInputElement>(
-            'table-view-cell-editor-value-input'
-          )
-        ).to.exist;
+        expect(screen.getByTestId('table-view-cell-editor-value-input')).to
+          .exist;
         // Does not render fieldname input or expand for sub-level _id
         expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
           .to.not.exist;

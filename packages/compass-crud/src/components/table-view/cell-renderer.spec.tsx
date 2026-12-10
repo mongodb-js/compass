@@ -44,7 +44,6 @@ describe('<CellRenderer />', function () {
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
             timezone="UTC"
-            parentType=""
             context={context}
           />
         );
@@ -66,7 +65,6 @@ describe('<CellRenderer />', function () {
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
             timezone="UTC"
-            parentType=""
             context={context}
           />
         );
@@ -90,7 +88,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -118,7 +115,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -146,7 +142,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -176,7 +171,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -201,7 +195,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -230,7 +223,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context2}
           />
@@ -320,7 +312,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -346,7 +337,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -373,7 +363,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -409,7 +398,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -440,7 +428,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -474,7 +461,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -512,7 +498,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -547,7 +532,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -585,7 +569,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -615,7 +598,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
