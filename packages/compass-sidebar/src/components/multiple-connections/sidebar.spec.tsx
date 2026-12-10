@@ -267,12 +267,15 @@ describe('Multiple Connections Sidebar Component', function () {
         'Collapse all connections'
       );
       expect(within(menu).getByTestId('menu-group-0-item-1')).to.have.text(
-        'Add new connection'
+        'Create folder'
       );
       expect(within(menu).getByTestId('menu-group-0-item-2')).to.have.text(
-        'Import connections'
+        'Add new connection'
       );
       expect(within(menu).getByTestId('menu-group-0-item-3')).to.have.text(
+        'Import connections'
+      );
+      expect(within(menu).getByTestId('menu-group-0-item-4')).to.have.text(
         'Export connections'
       );
     });
@@ -987,9 +990,7 @@ describe('Multiple Connections Sidebar Component', function () {
         {
           folderStorage,
           connectionStorage,
-          ...(enableConnectionFolders && {
-            preferences: { enableConnectionFolders: true },
-          }),
+          preferences: { enableConnectionFolders },
         }
       );
       await waitFor(() => screen.getByRole('tree'));
