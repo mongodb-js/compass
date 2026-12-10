@@ -111,20 +111,6 @@ const sharedResolveOptions = (
       // an optional dependency to webpack because it's not wrapped in try/catch.
       '@aws-sdk/client-sso-oidc': false,
 
-      // The desktop renderer runs inside Electron with full Node.js access, so
-      // `@smithy/core/config` must resolve to its node build (which exports
-      // `parseKnownFiles`) rather than the browser build (which stubs
-      // `parseKnownFiles` to a non-callable sentinel), otherwise MONGODB-AWS
-      // credential resolution fails. We target only this module instead of
-      // removing the `browser` condition globally, because other packages rely
-      // on it (e.g. OIDC authentication). See COMPASS-11097.
-      '@smithy/core/config': require.resolve('@smithy/core/config'),
-
-      // Same as above for `@aws-sdk/core/client`, whose browser build stubs
-      // `emitWarningIfUnsupportedVersion` (called by the SSO client's node
-      // runtimeConfig) to a non-callable sentinel. See COMPASS-11164.
-      '@aws-sdk/core/client': require.resolve('@aws-sdk/core/client'),
-
       // Some lg test helpers that are getting bundled due to re-exporting from
       // the actual component packages, never needed in the webpack bundles
       '@lg-tools/test-harnesses': false,
@@ -274,6 +260,19 @@ export function createElectronRendererConfig(
         imageLoader(opts),
         sharedObjectLoader(opts),
         sourceLoader(opts),
+        // The renderer has full Node.js access, but the `electron-renderer`
+        // target enables the `browser` export condition, which makes the AWS
+        // SDK pick browser builds that stub out or break node-only code paths
+        // (`parseKnownFiles`, `emitWarningIfUnsupportedVersion`, response
+        // streams) and fail MONGODB-AWS auth. Resolve requests made from the
+        // driver and the SDK without it; other packages (e.g. OIDC) still rely
+        // on the `browser` condition. See COMPASS-11097 and COMPASS-11164.
+        {
+          test: /[\\/]node_modules[\\/](mongodb|@aws-sdk|@smithy)[\\/]/,
+          resolve: {
+            conditionNames: ['webpack', 'node', 'import', 'require', 'module'],
+          },
+        },
       ],
       parser: {
         javascript: {
