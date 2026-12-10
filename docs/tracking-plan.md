@@ -91,6 +91,7 @@
   - [Folder Created](#folder-created)
   - [Folder Deleted](#folder-deleted)
   - [Folder Renamed](#folder-renamed)
+  - [Folder Color Assigned](#folder-color-assigned)
   - [Connections Folder Change](#connections-folder-change)
 - [Context Menu](#context-menu)
   - [Context Menu Opened](#context-menu-opened)
@@ -1132,6 +1133,15 @@ This event is fired when a new folder is deleted.
 This event is fired when a folder is renamed.
 
 _No additional properties._
+
+### Folder Color Assigned
+
+This event is fired when a color is assigned to a folder (or cleared).
+
+| Property                 | Type                | Required | Description |
+| ------------------------ | ------------------- | -------- | ----------- |
+| `applied_to_connections` | `boolean`           | Yes      |             |
+| `is_compass_web`         | `true \| undefined` | No       |             |
 
 ### Connections Folder Change
 
