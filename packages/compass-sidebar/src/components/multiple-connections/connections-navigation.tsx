@@ -25,6 +25,7 @@ import {
   ConfirmationModalVariant,
   cx,
   FolderPlusIcon,
+  openToast,
   Placeholder,
   showConfirmation,
   useContextMenuGroups,
@@ -192,7 +193,7 @@ type ConnectionsNavigationComponentProps = {
     connectionIds: string[],
     folderId: string | null,
     source: Parameters<ConnectionActions['moveConnectionsToFolder']>[2]
-  ): Promise<unknown>;
+  ): Promise<{ movedIds: string[] }>;
   onMoveConnectionsToNewFolder(
     connectionIds: string[],
     name: string,
@@ -375,6 +376,47 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     setFolderModalOpen(true);
   }, []);
 
+  const moveConnectionsToFolder = useCallback(
+    async (
+      connectionIds: string[],
+      folderId: string | null,
+      source: Parameters<ConnectionActions['moveConnectionsToFolder']>[2]
+    ) => {
+      const { movedIds } = await onMoveConnectionsToFolder(
+        connectionIds,
+        folderId,
+        source
+      );
+      const isTargetHidden =
+        folderId === null
+          ? !!filter.hideUncategorizedConnections
+          : !!filter.hiddenFolderIds?.includes(folderId);
+      if (movedIds.length === 0 || !isTargetHidden) {
+        return;
+      }
+      openToast('connection-moved-to-hidden-folder', {
+        title:
+          folderId === null
+            ? 'Removed from folder'
+            : `Moved to ${
+                sidebarFolders.find((folder) => folder.id === folderId)!.name
+              }`,
+        description: `${
+          movedIds.length === 1
+            ? 'The connection is'
+            : `${movedIds.length} connections are`
+        } hidden by the current filter.`,
+        variant: 'note',
+      });
+    },
+    [
+      onMoveConnectionsToFolder,
+      filter.hideUncategorizedConnections,
+      filter.hiddenFolderIds,
+      sidebarFolders,
+    ]
+  );
+
   const onCloseFolderModal = useCallback(() => {
     setFolderModalOpen(false);
   }, []);
@@ -434,7 +476,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       })),
       onSubmit: (connectionIds: string[]) => {
         onCloseFolderModal();
-        void onMoveConnectionsToFolder(connectionIds, folderId, 'folder_form');
+        void moveConnectionsToFolder(connectionIds, folderId, 'folder_form');
       },
     };
   }, [
@@ -443,7 +485,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     sidebarFolders,
     sidebarFolderAssignments,
     onCloseFolderModal,
-    onMoveConnectionsToFolder,
+    moveConnectionsToFolder,
   ]);
 
   const onDeleteFolderWithConfirmation = useCallback(
@@ -556,6 +598,13 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     enableConnectionFolders,
   ]);
 
+  const onMoveConnectionToFolder = useCallback(
+    (connectionId: string, folderId: string | null) => {
+      void moveConnectionsToFolder([connectionId], folderId, 'drag_and_drop');
+    },
+    [moveConnectionsToFolder]
+  );
+
   const onItemAction: OnItemAction = useCallback(
     (item, action, actionPayload) => {
       if (item.type === 'folder') {
@@ -603,7 +652,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
         case 'move-to-folder':
           // Fired by the submenu items; the parent entry itself has no actionPayload.
           if (actionPayload?.folderId) {
-            void onMoveConnectionsToFolder(
+            void moveConnectionsToFolder(
               [connectionId],
               actionPayload.folderId,
               'connection_context_menu'
@@ -611,7 +660,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           }
           return;
         case 'remove-from-folder':
-          void onMoveConnectionsToFolder(
+          void moveConnectionsToFolder(
             [connectionId],
             null,
             'connection_context_menu'
@@ -771,7 +820,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
       onOpenCsfleModal,
       onOpenNonGenuineMongoDBModal,
       onOpenConnectViaModal,
-      onMoveConnectionsToFolder,
+      moveConnectionsToFolder,
       onAddToNewFolder,
       connections,
       openCollectionsWorkspace,
@@ -915,6 +964,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           onItemAction={onItemAction}
           onItemExpand={onItemExpand}
           expanded={expanded}
+          onMoveConnectionToFolder={onMoveConnectionToFolder}
         />
       ) : connections.length === 0 ? (
         <div className={noDeploymentStyles}>

@@ -92,6 +92,33 @@ async function submitFolderModal(
   await browser.$('aria/Folder name').waitForDisplayed({ reverse: true });
 }
 
+// Pointer actions in two steps: dnd-kit listens to mouse events and only
+// starts a drag after the pointer has moved past its activation distance.
+async function dragConnection(
+  browser: CompassBrowser,
+  connectionName: string,
+  targetSelector: string,
+  // Offset from the target's center; the drop area wraps the whole tree, so
+  // aim below the rows.
+  y = 0
+) {
+  const source = browser.$(Selectors.sidebarConnection(connectionName));
+  await source.waitForDisplayed();
+  await browser
+    .action('pointer')
+    .move({ origin: await source.getElement() })
+    .down({ button: 0 })
+    .move({ origin: 'pointer', y: 20, duration: 100 })
+    .perform(true);
+  const target = browser.$(targetSelector);
+  await target.waitForDisplayed();
+  await browser
+    .action('pointer')
+    .move({ origin: await target.getElement(), y, duration: 300 })
+    .up({ button: 0 })
+    .perform();
+}
+
 async function dismissToast(browser: CompassBrowser, toast: string) {
   await browser.$(toast).waitForDisplayed();
   await browser.clickVisible(Selectors.closeToastButton(toast));
@@ -261,5 +288,74 @@ describe('Connection folders', function () {
     await expandFolder(browser, 'Work');
     await expandFolder(browser, 'Side projects');
     await expectSidebarTree(browser, organizedTree);
+  });
+
+  it('moves connections into and out of folders by dragging', async function () {
+    const secondInWork = [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${first}`,
+      `  ${second}`,
+    ];
+
+    // Any row inside a folder moves the connection into that folder
+    await dragConnection(browser, second, Selectors.sidebarConnection(first));
+    await expectSidebarTree(browser, secondInWork);
+
+    // No uncategorized rows are left, so the empty space is the only target
+    const dropArea = browser.$(Selectors.SidebarUncategorizedDropArea);
+    await dragConnection(
+      browser,
+      second,
+      Selectors.SidebarUncategorizedDropArea,
+      Math.floor((await dropArea.getSize('height')) / 2) - 10
+    );
+    await expectSidebarTree(browser, organizedTree);
+
+    // Same for an uncategorized row
+    await dragConnection(browser, first, Selectors.sidebarConnection(second));
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      first,
+      second,
+    ]);
+
+    await dragConnection(browser, second, Selectors.sidebarFolder('Work'));
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${second}`,
+      first,
+    ]);
+  });
+
+  it('hides folders and disables dragging when folders are disabled', async function () {
+    await browser.setFeature('enableConnectionFolders', false);
+    await browser
+      .$(Selectors.SidebarCreateFolderButton)
+      .waitForDisplayed({ reverse: true });
+    const flatTree = [first, second, personal].sort();
+    await browser.waitUntil(async () => {
+      const tree = (await getSidebarTree(browser)).sort();
+      return JSON.stringify(tree) === JSON.stringify(flatTree);
+    });
+
+    // Would take the connection out of Work if dragging were enabled
+    await dragConnection(browser, second, Selectors.sidebarConnection(first));
+
+    await browser.setFeature('enableConnectionFolders', true);
+    await expandFolder(browser, 'Work');
+    await expandFolder(browser, 'Side projects');
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${second}`,
+      first,
+    ]);
   });
 });

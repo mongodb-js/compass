@@ -13,7 +13,7 @@ import { range } from 'lodash';
 import type { ClientMockOptions } from '../test/helpers';
 import { createMongoClientMock } from '../test/helpers';
 import type { DataService } from './data-service';
-import { DataServiceImpl } from './data-service';
+import { DataServiceImpl } from './data-service-impl';
 import type {
   ConnectionFleOptions,
   ConnectionOptions,

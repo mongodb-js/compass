@@ -8,7 +8,7 @@ import type {
   UpdatePreview,
   UpdatePreviewChange,
 } from './data-service';
-import { configuredKMSProviders } from './instance-detail-helper';
+import { configuredKMSProviders } from './kms-providers';
 import { createConnectionAttempt } from './connection-attempt';
 import type { ConnectionAttempt } from './connection-attempt';
 
