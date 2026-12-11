@@ -2,7 +2,7 @@ import { RpcServer } from '@mongodb-js/compass-events';
 import type { RpcPort } from '@mongodb-js/compass-events';
 import { DataServiceImpl } from './data-service-impl';
 import type { UnboundDataServiceImplLogger } from './logger';
-import { FORWARDED_METHODS } from './rpc-protocol';
+import { FORWARDED_EVENTS, FORWARDED_METHODS } from './rpc-protocol';
 import type {
   DataServiceRpcEvents,
   DeviceFlowInformation,
@@ -74,7 +74,17 @@ export function serveDataService(
               },
             }
           : connectionOptions;
-        dataService = new DataServiceImpl(options, logger, proxyOptions);
+        const created = new DataServiceImpl(options, logger, proxyOptions);
+        dataService = created;
+        for (const event of FORWARDED_EVENTS) {
+          created.on(event, (...args: unknown[]) => {
+            server.emit('stateChanged', stateOf(created));
+            (server.emit as (event: string, ...args: unknown[]) => void)(
+              event,
+              ...args
+            );
+          });
+        }
         dataService.addReauthenticationHandler(() => {
           const id = nextReauthenticationId++;
           const reauthentication = Promise.withResolvers<void>();
