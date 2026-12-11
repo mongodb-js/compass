@@ -217,7 +217,7 @@ function propertiesWithChanges({
             (existingProperty.right as Branch).value = change[1]; // right must exist because this is a change
             existingProperty.changeType = 'changed';
           } else {
-            throw new Error(`property with key "${key} does not exist"`);
+            throw new Error(`property with key "${key}" does not exist`);
           }
         } else if (change.length === 3) {
           // delete
@@ -226,7 +226,7 @@ function propertiesWithChanges({
             existingProperty.changeType = 'removed';
             delete existingProperty.right;
           } else {
-            throw new Error(`property with key "${key} does not exist"`);
+            throw new Error(`property with key "${key}" does not exist`);
           }
         } else {
           throw new Error('unexpected change length');
@@ -241,7 +241,7 @@ function propertiesWithChanges({
         if (existingProperty) {
           existingProperty.delta = change;
         } else {
-          throw new Error(`property with key "${key} does not exist"`);
+          throw new Error(`property with key "${key}" does not exist`);
         }
       }
     }
