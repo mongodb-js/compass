@@ -39,7 +39,7 @@ describe('PipelineToolbar', function () {
       expect(header).to.exist;
 
       expect(
-        within(header).getByTestId('pipeline-toolbar-open-pipelines-button'),
+        within(header).getByRole('button', { name: 'Open saved pipelines' }),
         'shows open saved pipelines button'
       ).to.exist;
 
@@ -49,11 +49,11 @@ describe('PipelineToolbar', function () {
       ).to.exist;
 
       expect(
-        within(header).getByTestId('pipeline-toolbar-run-button'),
+        within(header).getByRole('button', { name: 'Run aggregation' }),
         'shows run pipeline button'
       ).to.exist;
       expect(
-        within(header).getByTestId('pipeline-toolbar-options-button'),
+        within(header).getByRole('button', { name: 'More Options' }),
         'shows options button'
       ).to.exist;
     });
@@ -61,7 +61,7 @@ describe('PipelineToolbar', function () {
     it('renders toolbar options', function () {
       // Click the options toggle
       userEvent.click(
-        within(toolbar).getByTestId('pipeline-toolbar-options-button')
+        within(toolbar).getByRole('button', { name: 'More Options' })
       );
       const options = within(toolbar).getByTestId('pipeline-options');
       expect(options).to.exist;
@@ -93,7 +93,7 @@ describe('PipelineToolbar', function () {
       ).to.exist;
 
       expect(
-        within(settings).getByTestId('pipeline-toolbar-create-new-button'),
+        within(settings).getByRole('button', { name: 'Create new' }),
         'shows create-new button'
       ).to.exist;
 
@@ -102,7 +102,7 @@ describe('PipelineToolbar', function () {
         'shows auto-preview toggle'
       ).to.exist;
       expect(
-        within(settings).getByTestId('pipeline-toolbar-settings-button'),
+        within(settings).getByRole('button', { name: 'More Settings' }),
         'shows settings button'
       ).to.exist;
     });

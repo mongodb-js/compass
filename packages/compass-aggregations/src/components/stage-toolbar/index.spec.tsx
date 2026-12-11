@@ -70,7 +70,7 @@ describe('StageToolbar', function () {
   });
   it('renders option menu', async function () {
     await renderStageToolbar();
-    expect(screen.getByTestId('stage-option-menu-button')).to.exist;
+    expect(screen.getByRole('button', { name: 'Options' })).to.exist;
   });
   context('View token usage link', function () {
     it('does not render when stage is not $rerank', async function () {
@@ -90,21 +90,21 @@ describe('StageToolbar', function () {
   context('View Indexes button', function () {
     it('does not render when Atlas search indexes are disabled', async function () {
       await renderStageToolbar([{ $search: { index: 'default' } }]);
-      expect(screen.queryByTestId('stage-toolbar-view-indexes-button')).to.not
+      expect(screen.queryByRole('button', { name: 'View Indexes' })).to.not
         .exist;
     });
     it('does not render when stage is not a search stage', async function () {
       await renderStageToolbar([{ $match: { _id: 1 } }], undefined, {
         enableAtlasSearchIndexes: true,
       });
-      expect(screen.queryByTestId('stage-toolbar-view-indexes-button')).to.not
+      expect(screen.queryByRole('button', { name: 'View Indexes' })).to.not
         .exist;
     });
     it('renders when Atlas search indexes are enabled and stage is $search', async function () {
       await renderStageToolbar([{ $search: { index: 'default' } }], undefined, {
         enableAtlasSearchIndexes: true,
       });
-      expect(screen.getByTestId('stage-toolbar-view-indexes-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'View Indexes' })).to.exist;
       expect(screen.getByText('View Indexes')).to.exist;
     });
     it('renders when Atlas search indexes are enabled and stage is $searchMeta', async function () {
@@ -115,7 +115,7 @@ describe('StageToolbar', function () {
           enableAtlasSearchIndexes: true,
         }
       );
-      expect(screen.getByTestId('stage-toolbar-view-indexes-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'View Indexes' })).to.exist;
       expect(screen.getByText('View Indexes')).to.exist;
     });
     it('renders when Atlas search indexes are enabled and stage is $vectorSearch', async function () {
@@ -126,7 +126,7 @@ describe('StageToolbar', function () {
           enableAtlasSearchIndexes: true,
         }
       );
-      expect(screen.getByTestId('stage-toolbar-view-indexes-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'View Indexes' })).to.exist;
       expect(screen.getByText('View Indexes')).to.exist;
     });
   });
@@ -134,14 +134,14 @@ describe('StageToolbar', function () {
   context('rerank insight signal', function () {
     it('shows insight badge when $rerank is the first stage', async function () {
       await renderStageToolbar([{ $rerank: {} }]);
-      expect(screen.getByTestId('insight-badge-button')).to.exist;
+      expect(screen.getByRole('button', { name: /insight/i })).to.exist;
     });
 
     it('does not show insight badge when $rerank is not the first stage', async function () {
       await renderStageToolbar([{ $search: {} }, { $rerank: {} }], undefined, {
         stageIndex: 1,
       });
-      expect(screen.queryByTestId('insight-badge-button')).to.not.exist;
+      expect(screen.queryByRole('button', { name: /insight/i })).to.not.exist;
     });
   });
 });

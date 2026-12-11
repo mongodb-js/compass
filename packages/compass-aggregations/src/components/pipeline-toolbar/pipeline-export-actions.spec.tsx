@@ -71,8 +71,8 @@ describe('PipelineExportActions', function () {
         </PreferencesProvider>
       );
 
-      expect(screen.queryByTestId('pipeline-toolbar-export-data-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Export pipeline results' }))
+        .to.not.exist;
     });
 
     it('shows export data button when enableImportExport preference is enabled', async function () {
@@ -92,7 +92,7 @@ describe('PipelineExportActions', function () {
         </PreferencesProvider>
       );
 
-      expect(screen.getByTestId('pipeline-toolbar-export-data-button')).to
+      expect(screen.getByRole('button', { name: 'Export pipeline results' })).to
         .exist;
     });
   });
@@ -119,8 +119,8 @@ describe('PipelineExportActions', function () {
       );
 
       // Button should not be rendered when isExportDataEnabled is false
-      expect(screen.queryByTestId('pipeline-toolbar-export-data-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Export pipeline results' }))
+        .to.not.exist;
     });
 
     it('should disable export data button when isExportDataEnabled is false', async function () {
@@ -140,7 +140,9 @@ describe('PipelineExportActions', function () {
         </PreferencesProvider>
       );
 
-      const button = screen.getByTestId('pipeline-toolbar-export-data-button');
+      const button = screen.getByRole('button', {
+        name: 'Export pipeline results',
+      });
       expect(button.getAttribute('aria-disabled')).to.equal('true');
     });
 
@@ -161,7 +163,9 @@ describe('PipelineExportActions', function () {
         </PreferencesProvider>
       );
 
-      const button = screen.getByTestId('pipeline-toolbar-export-code-button');
+      const button = screen.getByRole('button', {
+        name: 'Export query to language',
+      });
       expect(button.getAttribute('aria-disabled')).to.equal('true');
     });
 
@@ -183,15 +187,15 @@ describe('PipelineExportActions', function () {
       );
 
       // Export data button should be disabled.
-      const dataButton = screen.getByTestId(
-        'pipeline-toolbar-export-data-button'
-      );
+      const dataButton = screen.getByRole('button', {
+        name: 'Export pipeline results',
+      });
       expect(dataButton.getAttribute('aria-disabled')).to.equal('true');
 
       // Export code button should be disabled
-      const codeButton = screen.getByTestId(
-        'pipeline-toolbar-export-code-button'
-      );
+      const codeButton = screen.getByRole('button', {
+        name: 'Export query to language',
+      });
       expect(codeButton.getAttribute('aria-disabled')).to.equal('true');
     });
   });
