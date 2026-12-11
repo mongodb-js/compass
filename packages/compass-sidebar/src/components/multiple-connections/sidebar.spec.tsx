@@ -781,6 +781,18 @@ describe('Multiple Connections Sidebar Component', function () {
           });
         });
 
+        it('expands the new folder after moving the connection into it', async function () {
+          await addConnectionToNewFolder('Work');
+
+          const { folders } = await folderStorage.load();
+          await waitFor(() => {
+            expect(screen.getByTestId(folders[0].id)).to.have.attribute(
+              'aria-expanded',
+              'true'
+            );
+          });
+        });
+
         it('shows an error and keeps the tree unchanged when the folder can not be saved', async function () {
           sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
 
@@ -899,11 +911,16 @@ describe('Multiple Connections Sidebar Component', function () {
             );
           });
           const { folders, assignments } = await folderStorage.load();
+          const workId = folders.find(({ name }) => name === 'Work')?.id;
           expect(assignments).to.deep.equal({
             [savedFavoriteConnection.id]: 'personal',
-            [savedRecentConnection.id]: folders.find(
-              ({ name }) => name === 'Work'
-            )?.id,
+            [savedRecentConnection.id]: workId,
+          });
+          await waitFor(() => {
+            expect(screen.getByTestId(workId!)).to.have.attribute(
+              'aria-expanded',
+              'true'
+            );
           });
         });
 
@@ -1040,6 +1057,27 @@ describe('Multiple Connections Sidebar Component', function () {
       expect(screen.getByTestId(savedRecentConnection.id)).to.be.visible;
       expect(screen.queryByTestId('folder_1')).not.to.exist;
       expect(screen.queryByText('Work')).not.to.exist;
+    });
+
+    it('should expand the folder a connection is moved into', async function () {
+      await renderWithFolders(true);
+      const item = await screen.findByTestId(savedRecentConnection.id);
+      expect(screen.getByTestId('folder_1')).to.have.attribute(
+        'aria-expanded',
+        'false'
+      );
+
+      userEvent.hover(within(item).getByTestId('base-navigation-item'));
+      userEvent.click(within(item).getByLabelText('Show actions'));
+      userEvent.click(screen.getByText('Move to folder'));
+      userEvent.click(screen.getByRole('menuitem', { name: 'Work' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('folder_1')).to.have.attribute(
+          'aria-expanded',
+          'true'
+        );
+      });
     });
 
     it('should collapse a folder when collapse all is triggered', async function () {

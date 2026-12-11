@@ -154,6 +154,15 @@ type ConnectionListTitleActions =
   | 'add-new-connection'
   | ConnectionImportExportAction;
 
+/**
+ * Sources that should automatically expand the target folder, so the moved
+ * connections stay visible. Managing an existing folder's connections should
+ * not expand it.
+ */
+const AUTO_EXPAND_FOLDER_SOURCES = new Set<
+  Parameters<ConnectionActions['moveConnectionsToFolder']>[2]
+>(['drag_and_drop', 'connection_context_menu', 'create_folder_form']);
+
 type FolderModalTarget =
   | { mode: 'create' }
   | { mode: 'rename'; folderId: string; name: string }
@@ -201,11 +210,6 @@ type ConnectionsNavigationComponentProps = {
     folderId: string | null,
     source: Parameters<ConnectionActions['moveConnectionsToFolder']>[2]
   ): Promise<{ movedIds: string[] }>;
-  onMoveConnectionsToNewFolder(
-    connectionIds: string[],
-    name: string,
-    source: Parameters<ConnectionActions['moveConnectionsToNewFolder']>[2]
-  ): Promise<unknown>;
 };
 
 type MapStateProps = {
@@ -259,7 +263,6 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   onSetFolderColor,
   onDeleteFolder,
   onMoveConnectionsToFolder,
-  onMoveConnectionsToNewFolder,
 }) => {
   const {
     openShellWorkspace,
@@ -400,6 +403,23 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     setFolderModalOpen(true);
   }, []);
 
+  const {
+    filteredConnections,
+    filteredFolders,
+    expanded,
+    onCollapseAll,
+    onConnectionToggle,
+    onDatabaseToggle,
+    onFolderToggle,
+  } = useFilteredConnections({
+    connections,
+    folders: sidebarFolders,
+    folderAssignments: sidebarFolderAssignments,
+    filter,
+    fetchAllCollections,
+    onDatabaseExpand,
+  });
+
   const moveConnectionsToFolder = useCallback(
     async (
       connectionIds: string[],
@@ -411,6 +431,13 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
         folderId,
         source
       );
+      if (
+        folderId !== null &&
+        movedIds.length > 0 &&
+        AUTO_EXPAND_FOLDER_SOURCES.has(source)
+      ) {
+        onFolderToggle(folderId, true);
+      }
       const isTargetHidden =
         folderId === null
           ? !!filter.hideUncategorizedConnections
@@ -435,6 +462,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     },
     [
       onMoveConnectionsToFolder,
+      onFolderToggle,
       filter.hideUncategorizedConnections,
       filter.hiddenFolderIds,
       sidebarFolders,
@@ -452,14 +480,18 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           onCloseFolderModal();
           void onRenameFolder(folderModalTarget.folderId, name);
           break;
-        case 'create-and-move':
+        case 'create-and-move': {
           onCloseFolderModal();
-          void onMoveConnectionsToNewFolder(
-            [folderModalTarget.connectionId],
-            name,
-            'connection_context_menu'
-          );
+          const folder = await onCreateFolder(name, 'connection_context_menu');
+          if (folder) {
+            void moveConnectionsToFolder(
+              [folderModalTarget.connectionId],
+              folder.id,
+              'connection_context_menu'
+            );
+          }
           break;
+        }
         default: {
           const folder = await onCreateFolder(name, 'sidebar_icon');
           if (folder) {
@@ -477,7 +509,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     [
       onCreateFolder,
       onRenameFolder,
-      onMoveConnectionsToNewFolder,
+      moveConnectionsToFolder,
       folderModalTarget,
       onCloseFolderModal,
     ]
@@ -575,23 +607,6 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     },
     [onDeleteFolder, connections, sidebarFolderAssignments]
   );
-
-  const {
-    filteredConnections,
-    filteredFolders,
-    expanded,
-    onCollapseAll,
-    onConnectionToggle,
-    onDatabaseToggle,
-    onFolderToggle,
-  } = useFilteredConnections({
-    connections,
-    folders: sidebarFolders,
-    folderAssignments: sidebarFolderAssignments,
-    filter,
-    fetchAllCollections,
-    onDatabaseExpand,
-  });
 
   // Falls back to `connections` so the message doesn't flash before the hook's effect computes a result.
   const isTreeEmpty =
