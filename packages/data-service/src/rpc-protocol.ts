@@ -89,8 +89,16 @@ export const FORWARDED_METHODS = [
 ] as const satisfies readonly (keyof (DataService &
   DataServiceCursorBatches))[];
 
+export type DeviceFlowInformation = {
+  verificationUrl: string;
+  userCode: string;
+};
+
 export type DataServiceConnectParams = {
+  /** Without `oidc.notifyDeviceFlow`, a function the renderer keeps */
   connectionOptions: ConnectionOptions;
+  /** Whether to emit `notifyDeviceFlow` for the renderer's callback */
+  notifyDeviceFlow?: boolean;
   proxyOptions?: DevtoolsProxyOptions;
   productName?: string;
   productDocsLink?: string;
@@ -105,6 +113,18 @@ export type DataServiceRpcMethods = Pick<
     params: DataServiceConnectParams,
     signal?: AbortSignal
   ): Promise<DataServiceState>;
+  /**
+   * Settles the `reauthenticationRequested` with this id: the renderer's
+   * handlers ran, and threw `error` if it is set
+   */
+  finishReauthentication(id: number, error?: unknown): void;
+};
+
+/** What the utility asks of the renderer while serving */
+export type DataServiceRpcEvents = {
+  notifyDeviceFlow(information: DeviceFlowInformation): void;
+  /** Answered with `finishReauthentication` */
+  reauthenticationRequested(id: number): void;
 };
 
 /** What the renderer's stand-in answers its sync getters from */
