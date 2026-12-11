@@ -188,9 +188,7 @@ function buildUserPromptForQuery({
       `The user's current ${
         type === 'find' ? 'query' : 'aggregation'
       }:${withCodeFence(
-        `<${contextTag}>${escapeXmlTags(currentContext, [
-          contextTag,
-        ])}</${contextTag}>`
+        `<${contextTag}>${escapeUserInput(currentContext)}</${contextTag}>`
       )}`
     );
   }
