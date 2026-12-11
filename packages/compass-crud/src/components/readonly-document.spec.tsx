@@ -28,9 +28,8 @@ describe('<ReadonlyDocument />', function () {
 
     it('does not render the expand/collapse button for an empty document', function () {
       render(<ReadonlyDocument doc={new HadronDocument({})} />);
-      hoverDocument();
       expect(screen.queryByTestId('readonly-document-empty')).to.exist;
-      expect(screen.queryByRole('button', { name: 'Expand all' })).to.not.exist;
+      expect(screen.queryByTestId('expand-document-button')).to.not.exist;
     });
 
     it('still renders the other actions for an empty document', function () {

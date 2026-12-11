@@ -300,7 +300,7 @@ describe('IndexesToolbar Component', function () {
       renderIndexesToolbar({
         isRefreshing: false,
       });
-      const refreshButton = screen.getByRole('button', { name: /refresh/i });
+      const refreshButton = screen.getByRole('button', { name: 'Refresh' });
       expect(refreshButton).to.exist;
       expect(refreshButton.getAttribute('aria-disabled')).to.equal('false');
     });
@@ -309,7 +309,7 @@ describe('IndexesToolbar Component', function () {
       renderIndexesToolbar({
         isRefreshing: true,
       });
-      const refreshButton = screen.getByRole('button', { name: /refresh/i });
+      const refreshButton = screen.getByRole('button', { name: 'Refresh' });
       expect(refreshButton).to.exist;
       expect(refreshButton.getAttribute('aria-disabled')).to.not.be.null;
       expect(within(refreshButton).getByTitle(/refreshing indexes/i)).to.exist;
@@ -320,7 +320,7 @@ describe('IndexesToolbar Component', function () {
       renderIndexesToolbar({
         onRefreshIndexes: onRefreshIndexesSpy,
       });
-      const refreshButton = screen.getByRole('button', { name: /refresh/i });
+      const refreshButton = screen.getByRole('button', { name: 'Refresh' });
       expect(onRefreshIndexesSpy.callCount).to.equal(0);
       userEvent.click(refreshButton);
       expect(onRefreshIndexesSpy).to.have.been.calledOnce;

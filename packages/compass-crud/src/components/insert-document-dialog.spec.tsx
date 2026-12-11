@@ -388,7 +388,7 @@ describe('InsertDocumentDialog', function () {
     rerender(renderDialog());
 
     userEvent.click(
-      await screen.findByRole('button', { name: /convert( all)? to long/i })
+      await screen.findByRole('button', { name: 'Convert to Long' })
     );
 
     await waitFor(() => {
@@ -421,7 +421,7 @@ describe('InsertDocumentDialog', function () {
     rerender(renderDialog());
 
     userEvent.click(
-      await screen.findByRole('button', { name: /convert( all)? to long/i })
+      await screen.findByRole('button', { name: 'Convert to Long' })
     );
 
     await waitFor(() => {

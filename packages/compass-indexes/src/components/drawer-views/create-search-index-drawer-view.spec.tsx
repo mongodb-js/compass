@@ -66,9 +66,8 @@ describe('CreateSearchIndexDrawerView', function () {
       expect(screen.getByTestId('create-search-index-drawer-view-editor')).to
         .exist;
       expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
-      expect(
-        screen.getByRole('button', { name: /^Create (Vector )?Search Index$/ })
-      ).to.exist;
+      expect(screen.getByRole('button', { name: 'Create Search Index' })).to
+        .exist;
     });
 
     it('has default index name set to "default"', function () {
@@ -102,9 +101,8 @@ describe('CreateSearchIndexDrawerView', function () {
       expect(
         screen.getByTestId('create-search-index-drawer-view-title').textContent
       ).to.include('Vector Search Index');
-      expect(
-        screen.getByRole('button', { name: /^Create (Vector )?Search Index$/ })
-      ).to.exist;
+      expect(screen.getByRole('button', { name: 'Create Vector Search Index' }))
+        .to.exist;
     });
 
     it('has default index name set to "vector_index"', function () {
@@ -151,7 +149,7 @@ describe('CreateSearchIndexDrawerView', function () {
       });
 
       const submitButton = screen.getByRole('button', {
-        name: /^Create (Vector )?Search Index$/,
+        name: 'Create Search Index',
       });
       expect(submitButton).to.have.attribute('aria-disabled', 'false');
     });
@@ -200,7 +198,7 @@ describe('CreateSearchIndexDrawerView', function () {
       });
 
       const submitButton = screen.getByRole('button', {
-        name: /^Create (Vector )?Search Index$/,
+        name: 'Create Search Index',
       });
       expect(submitButton).to.have.attribute('aria-disabled', 'false');
     });
@@ -211,7 +209,7 @@ describe('CreateSearchIndexDrawerView', function () {
       // The default template should be valid - wait for validation to complete
       await waitFor(() => {
         const submitButton = screen.getByRole('button', {
-          name: /^Create (Vector )?Search Index$/,
+          name: 'Create Search Index',
         });
         expect(submitButton).to.have.attribute('aria-disabled', 'false');
       });
@@ -231,7 +229,7 @@ describe('CreateSearchIndexDrawerView', function () {
       // Wait for validation to run and button to be disabled
       await waitFor(() => {
         const submitButton = screen.getByRole('button', {
-          name: /^Create (Vector )?Search Index$/,
+          name: 'Create Search Index',
         });
         expect(submitButton).to.have.attribute('aria-disabled', 'true');
       });
@@ -246,7 +244,7 @@ describe('CreateSearchIndexDrawerView', function () {
       );
 
       const submitButton = screen.getByRole('button', {
-        name: /^Create (Vector )?Search Index$/,
+        name: 'Create Search Index',
       });
       expect(submitButton).to.have.attribute('aria-disabled', 'true');
 
