@@ -10,6 +10,9 @@ import type { ItemActionGroupItem, ItemBase, MenuAction } from './types';
 import { SmallIconButton } from './small-icon-button';
 import { actionTestId, isSeparatorMenuAction } from './utils';
 
+// LG default (344px) plus one 36px item. Popover still clamps to the viewport.
+const MENU_MAX_HEIGHT = 380;
+
 const containerStyle = css({
   flex: 'none',
   marginLeft: 'auto',
@@ -71,6 +74,18 @@ export function ItemActionMenu<Action extends string>({
     [onAction]
   );
 
+  const scrollExpandedSubMenuIntoView = useCallback(
+    (evt: React.TransitionEvent<HTMLElement>) => {
+      if (evt.propertyName === 'max-height') {
+        (evt.target as HTMLElement).scrollIntoView({
+          block: 'nearest',
+          behavior: 'smooth',
+        });
+      }
+    },
+    []
+  );
+
   // Opening the menu should keep it visible
   useEffect(() => {
     if (setHidable) {
@@ -90,6 +105,8 @@ export function ItemActionMenu<Action extends string>({
       <Menu
         className={menuClassName}
         open={isMenuOpen}
+        maxHeight={MENU_MAX_HEIGHT}
+        onTransitionEnd={scrollExpandedSubMenuIntoView}
         setOpen={setIsMenuOpen}
         refEl={menuTriggerRef}
         renderMode={renderMode}
