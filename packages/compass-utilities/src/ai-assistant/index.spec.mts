@@ -51,17 +51,18 @@ describe('ai-assistant utility', function () {
     const port = createFakePort();
     parentPort.emit('message', { ports: [port] });
 
-    // The wire format the renderer's tools client sends, as prepared by
+    // The wire format RpcClient sends, as prepared by
     // @mongodb-js/structured-transfer: the signal is a stand-in until revived
-    const payload = { params: null, signal: { abortSignalId: 0 } };
+    const args = [{ abortSignalId: 0 }];
     port.emit('message', {
       data: {
         kind: 'request',
         id: 1,
         method: 'listDatabaseTools',
-        payload,
+        args,
         bsonValues: new Map(),
-        signalParents: [[payload, 'signal']],
+        decryptedKeys: new Map(),
+        signalParents: [[args, 0]],
       },
     });
 
