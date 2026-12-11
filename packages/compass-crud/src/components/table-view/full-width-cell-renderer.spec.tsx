@@ -44,8 +44,8 @@ describe('<FullWidthCellRenderer />', function () {
       );
 
       expect(screen.getByTestId('document-footer')).to.exist;
-      expect(screen.getByTestId('cancel-button')).to.exist;
-      expect(screen.getByTestId('update-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
+      expect(screen.getByRole('button', { name: 'Update' })).to.exist;
     });
 
     it('renders footer with Modified status when document is modified', function () {
@@ -74,8 +74,8 @@ describe('<FullWidthCellRenderer />', function () {
       const footer = screen.getByTestId('document-footer');
       expect(footer).to.exist;
       expect(footer.getAttribute('data-status')).to.equal('Modified');
-      expect(screen.getByTestId('cancel-button')).to.exist;
-      expect(screen.getByTestId('update-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
+      expect(screen.getByRole('button', { name: 'Update' })).to.exist;
     });
 
     it('renders footer with Deleting status and delete button in deleting mode', function () {
@@ -103,8 +103,8 @@ describe('<FullWidthCellRenderer />', function () {
       const footer = screen.getByTestId('document-footer');
       expect(footer).to.exist;
       expect(footer.getAttribute('data-status')).to.equal('Deleting');
-      expect(screen.getByTestId('cancel-button')).to.exist;
-      expect(screen.getByTestId('delete-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
+      expect(screen.getByRole('button', { name: 'Delete' })).to.exist;
     });
   });
 
@@ -136,7 +136,7 @@ describe('<FullWidthCellRenderer />', function () {
           />
         );
 
-        const cancelButton = screen.getByTestId('cancel-button');
+        const cancelButton = screen.getByRole('button', { name: 'Cancel' });
         expect(cancelButton).to.exist;
         userEvent.click(cancelButton);
 
@@ -189,7 +189,7 @@ describe('<FullWidthCellRenderer />', function () {
           />
         );
 
-        const cancelButton = screen.getByTestId('cancel-button');
+        const cancelButton = screen.getByRole('button', { name: 'Cancel' });
         expect(cancelButton).to.exist;
         userEvent.click(cancelButton);
 
@@ -231,7 +231,7 @@ describe('<FullWidthCellRenderer />', function () {
           />
         );
 
-        const cancelButton = screen.getByTestId('cancel-button');
+        const cancelButton = screen.getByRole('button', { name: 'Cancel' });
         expect(cancelButton).to.exist;
         userEvent.click(cancelButton);
 
@@ -271,7 +271,7 @@ describe('<FullWidthCellRenderer />', function () {
         const footer = screen.getByTestId('document-footer');
         expect(footer.getAttribute('data-status')).to.equal('Modified');
 
-        const updateButton = screen.getByTestId('update-button');
+        const updateButton = screen.getByRole('button', { name: 'Update' });
         expect(updateButton).to.exist;
         userEvent.click(updateButton);
 
@@ -307,7 +307,7 @@ describe('<FullWidthCellRenderer />', function () {
         const footer = screen.getByTestId('document-footer');
         expect(footer.getAttribute('data-status')).to.equal('Deleting');
 
-        const deleteButton = screen.getByTestId('delete-button');
+        const deleteButton = screen.getByRole('button', { name: 'Delete' });
         expect(deleteButton).to.exist;
         userEvent.click(deleteButton);
 

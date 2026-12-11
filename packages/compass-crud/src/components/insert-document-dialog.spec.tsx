@@ -276,9 +276,7 @@ describe('InsertDocumentDialog', function () {
     );
     rerender(renderDialog());
 
-    userEvent.click(
-      await screen.findByTestId('insert-document-ejson-conversion-button')
-    );
+    userEvent.click(await screen.findByRole('button', { name: 'Convert' }));
 
     // The Extended JSON becomes shell syntax and the parts that were already
     // shell syntax survive the conversion.
@@ -314,9 +312,7 @@ describe('InsertDocumentDialog', function () {
     );
     rerender(renderDialog());
 
-    userEvent.click(
-      await screen.findByTestId('insert-document-ejson-conversion-button')
-    );
+    userEvent.click(await screen.findByRole('button', { name: 'Convert' }));
     rerender(renderDialog());
 
     expect(await screen.findByTestId('insert-document-ejson-conversion-error'))
@@ -392,7 +388,7 @@ describe('InsertDocumentDialog', function () {
     rerender(renderDialog());
 
     userEvent.click(
-      await screen.findByTestId('insert-document-error-action-button')
+      await screen.findByRole('button', { name: /convert( all)? to long/i })
     );
 
     await waitFor(() => {
@@ -425,7 +421,7 @@ describe('InsertDocumentDialog', function () {
     rerender(renderDialog());
 
     userEvent.click(
-      await screen.findByTestId('insert-document-error-action-button')
+      await screen.findByRole('button', { name: /convert( all)? to long/i })
     );
 
     await waitFor(() => {

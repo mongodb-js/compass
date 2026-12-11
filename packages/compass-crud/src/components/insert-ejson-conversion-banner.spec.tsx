@@ -56,9 +56,7 @@ describe('InsertEJSONConversionBanner', function () {
       />
     );
 
-    userEvent.click(
-      screen.getByTestId('insert-document-ejson-conversion-button')
-    );
+    userEvent.click(screen.getByRole('button', { name: 'Convert' }));
 
     expect(onConvert).to.have.been.calledOnce;
   });
