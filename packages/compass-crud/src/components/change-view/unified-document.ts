@@ -1,4 +1,3 @@
-import assert from 'node:assert';
 import type { Delta } from 'jsondiffpatch';
 import * as jsondiffpatch from 'jsondiffpatch/with-text-diffs';
 
@@ -182,7 +181,9 @@ function propertiesWithChanges({
   );
 
   if (delta) {
-    assert(isSimpleObject(delta), 'delta should be a simple object');
+    if (!isSimpleObject(delta)) {
+      throw new Error('delta should be a simple object');
+    }
     for (const [key, change] of Object.entries(delta)) {
       /*
       delta = {
@@ -216,7 +217,7 @@ function propertiesWithChanges({
             (existingProperty.right as Branch).value = change[1]; // right must exist because this is a change
             existingProperty.changeType = 'changed';
           } else {
-            assert(false, `property with key "${key} does not exist"`);
+            throw new Error(`property with key "${key} does not exist"`);
           }
         } else if (change.length === 3) {
           // delete
@@ -225,20 +226,22 @@ function propertiesWithChanges({
             existingProperty.changeType = 'removed';
             delete existingProperty.right;
           } else {
-            assert(false, `property with key "${key} does not exist"`);
+            throw new Error(`property with key "${key} does not exist"`);
           }
         } else {
-          assert(false, 'unexpected change length');
+          throw new Error('unexpected change length');
         }
       } else {
-        assert(isSimpleObject(change), 'change should be a simple object');
+        if (!isSimpleObject(change)) {
+          throw new Error('change should be a simple object');
+        }
         // unchanged, so we pass the delta along as there are changes deeper in
         // the branch
         const existingProperty = properties.find((p) => p.objectKey === key);
         if (existingProperty) {
           existingProperty.delta = change;
         } else {
-          assert(false, `property with key "${key} does not exist"`);
+          throw new Error(`property with key "${key} does not exist"`);
         }
       }
     }
@@ -388,7 +391,9 @@ function itemsWithChanges({
       index5: innerDelta5,
     };
     */
-    assert('_t' in delta && delta._t === 'a', 'delta._t is not a');
+    if (!('_t' in delta && delta._t === 'a')) {
+      throw new Error('delta._t is not a');
+    }
     const toRemove = Object.keys(delta)
       .filter((key) => key.startsWith('_') && key !== '_t')
       .map((key) => parseInt(key.slice(1), 10));
@@ -402,7 +407,7 @@ function itemsWithChanges({
         existingItem.changeType = 'removed';
         delete existingItem.right;
       } else {
-        assert(false, `item with index "${index}" does not exist`);
+        throw new Error(`item with index "${index}" does not exist`);
       }
     }
 
@@ -415,9 +420,16 @@ function itemsWithChanges({
         // update/add in a separate pass after removing
 
         const index = parseInt(_index, 10);
-        assert(Array.isArray(change), 'unexpected non-array');
-        assert(change.length !== 3, 'array moves are not supported');
-        assert(change.length !== 2, 'array changes are not supported'); // always add and remove
+        if (!Array.isArray(change)) {
+          throw new Error('unexpected non-array');
+        }
+        if (change.length === 3) {
+          throw new Error('array moves are not supported');
+        }
+        // always add and remove
+        if (change.length === 2) {
+          throw new Error('array changes are not supported');
+        }
 
         // added
 
