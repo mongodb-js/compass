@@ -91,7 +91,7 @@ describe('<RowActionsRenderer />', function () {
       const rowNode = getNode({ field1: 'value' });
       const data = rowNode.data;
       const value = rowNode.data.hadronDocument.get('field1');
-      const context = getContext();
+      const context = getContext([]);
 
       render(
         <RowActionsRenderer
@@ -118,7 +118,7 @@ describe('<RowActionsRenderer />', function () {
       const rowNode = getNode({ field1: 'value' });
       const data = rowNode.data;
       const value = rowNode.data.hadronDocument.get('field1');
-      const context = getContext();
+      const context = getContext([]);
 
       render(
         <RowActionsRenderer
@@ -143,7 +143,7 @@ describe('<RowActionsRenderer />', function () {
       const rowNode = getNode({ field1: 'value' });
       const data = rowNode.data;
       const value = rowNode.data.hadronDocument.get('field1');
-      const context = getContext();
+      const context = getContext([]);
 
       render(
         <RowActionsRenderer
@@ -170,7 +170,7 @@ describe('<RowActionsRenderer />', function () {
       const rowNode = getNode({ field1: 'value' });
       const data = rowNode.data;
       const value = rowNode.data.hadronDocument.get('field1');
-      const context = getContext();
+      const context = getContext([]);
 
       render(
         <RowActionsRenderer

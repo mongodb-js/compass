@@ -1,8 +1,14 @@
 import { assert, expect } from 'chai';
 
-import type { TypeCastMap } from '@mongodb-js/hadron-type-checker';
+import type {
+  TypeCastMap,
+  TypeCastTypes,
+} from '@mongodb-js/hadron-type-checker';
 import configureActions from '../actions';
-import configureStore, { type GridStore } from './grid-store';
+import configureStore, {
+  type GridStore,
+  type TableHeaderType,
+} from './grid-store';
 
 describe('store', function () {
   let store: GridStore;
@@ -13,14 +19,14 @@ describe('store', function () {
     field3: 'Int32',
     field4: 'Binary',
     field5: 'Mixed',
-  };
+  } as Record<string, TableHeaderType>;
   const columns = {
     field1: { 1: 'Object', 2: 'Object', 3: 'Object' },
     field2: { 1: 'Array', 2: 'Array', 3: 'Array' },
     field3: { 1: 'Int32', 2: 'Int32', 3: 'Int32' },
     field4: { 1: 'Binary', 2: 'Binary', 3: 'Binary' },
     field5: { 1: 'Int32', 2: 'Int32', 3: 'String' },
-  };
+  } as Record<string, Record<string, TypeCastTypes>>;
   const arrayCols = {
     0: { id1: 'String', id2: 'Int64' },
     1: { id1: 'Int64', id2: 'Double' },
@@ -50,11 +56,11 @@ describe('store', function () {
             unsubscribe();
             expect(params).to.deep.equal({
               updateHeaders: { showing: { 1: 'Int64', 2: 'Mixed' } },
-              edit: { colId: 1, rowIndex: 3 },
+              edit: { colId: '1', rowIndex: 3 },
             });
             done();
           });
-          store.addColumn(1, 0, 3, ['array'], true, true, 'id2');
+          store.addColumn('1', '0', 3, ['array'], true, true, 'id2');
         });
         it('updates this.columns correctly', function () {
           expect(store.columns).to.deep.equal({
@@ -94,20 +100,20 @@ describe('store', function () {
                 },
               },
               add: {
-                newColId: 1,
-                colIdBefore: 0,
+                newColId: '1',
+                colIdBefore: '0',
                 path: ['array'],
                 isArray: true,
                 colType: '',
               },
               edit: {
-                colId: 1,
+                colId: '1',
                 rowIndex: 3,
               },
             });
             done();
           });
-          store.addColumn(1, 0, 3, ['array'], true, false, 'id1');
+          store.addColumn('1', '0', 3, ['array'], true, false, 'id1');
         });
         it('updates this.columns correctly', function () {
           expect(store.columns).to.deep.equal({
@@ -132,7 +138,7 @@ describe('store', function () {
             before(function (done) {
               store = configureStore({ actions: actions });
               store.resetColumns(arrayCols);
-              store.elementMarkRemoved(1, 'id1');
+              store.elementMarkRemoved('1', 'id1');
               expect(store.columns).to.deep.equal({
                 0: { id1: 'String', id2: 'Int64' },
                 1: { id2: 'Double' },
@@ -162,20 +168,20 @@ describe('store', function () {
                     },
                   },
                   add: {
-                    newColId: 1,
-                    colIdBefore: 0,
+                    newColId: '1',
+                    colIdBefore: '0',
                     path: ['array'],
                     isArray: true,
                     colType: '',
                   },
                   edit: {
-                    colId: 1,
+                    colId: '1',
                     rowIndex: 3,
                   },
                 });
                 done();
               });
-              store.addColumn(1, 0, 3, ['array'], true, false, 'id1');
+              store.addColumn('1', '0', 3, ['array'], true, false, 'id1');
             });
             it('updates this.columns correctly', function () {
               expect(store.columns).to.deep.equal({
@@ -202,7 +208,7 @@ describe('store', function () {
             before(function (done) {
               store = configureStore({ actions: actions });
               store.resetColumns(arrayCols);
-              store.elementMarkRemoved(0, 'id1');
+              store.elementMarkRemoved('0', 'id1');
               expect(store.columns).to.deep.equal({
                 0: { id2: 'Int64' },
                 1: { id1: 'Int64', id2: 'Double' },
@@ -233,20 +239,20 @@ describe('store', function () {
                     },
                   },
                   add: {
-                    newColId: 1,
-                    colIdBefore: 0,
+                    newColId: '1',
+                    colIdBefore: '0',
                     path: ['array'],
                     isArray: true,
                     colType: '',
                   },
                   edit: {
-                    colId: 1,
+                    colId: '1',
                     rowIndex: 3,
                   },
                 });
                 done();
               });
-              store.addColumn(1, 0, 3, ['array'], true, false, 'id1');
+              store.addColumn('1', '0', 3, ['array'], true, false, 'id1');
             });
             it('updates this.columns correctly', function () {
               expect(store.columns).to.deep.equal({
@@ -274,7 +280,7 @@ describe('store', function () {
             before(function (done) {
               store = configureStore({ actions: actions });
               store.resetColumns(arrayCols);
-              store.elementMarkRemoved(2, 'id1');
+              store.elementMarkRemoved('2', 'id1');
               expect(store.columns).to.deep.equal({
                 0: { id1: 'String', id2: 'Int64' },
                 1: { id1: 'Int64', id2: 'Double' },
@@ -303,20 +309,20 @@ describe('store', function () {
                     },
                   },
                   add: {
-                    newColId: 1,
-                    colIdBefore: 0,
+                    newColId: '1',
+                    colIdBefore: '0',
                     path: ['array'],
                     isArray: true,
                     colType: '',
                   },
                   edit: {
-                    colId: 1,
+                    colId: '1',
                     rowIndex: 3,
                   },
                 });
                 done();
               });
-              store.addColumn(1, 0, 3, ['array'], true, false, 'id1');
+              store.addColumn('1', '0', 3, ['array'], true, false, 'id1');
             });
             it('updates this.columns correctly', function () {
               expect(store.columns).to.deep.equal({
@@ -415,9 +421,9 @@ describe('store', function () {
         it('triggers correctly', function (done) {
           const unsubscribe = store.listen((params) => {
             unsubscribe();
-            const show = {};
-            show[key] = columns[key][1];
-            expect(params).to.deep.equal({ updateHeaders: { showing: show } });
+            expect(params).to.deep.equal({
+              updateHeaders: { showing: { [key]: columns[key][1] } },
+            });
             done();
           });
           store.elementAdded(key, columns[key]['1'], '1');
@@ -589,7 +595,7 @@ describe('store', function () {
               });
               done();
             });
-            store.elementRemoved(1, 'id1', true);
+            store.elementRemoved('1', 'id1', true);
           });
           it('updates this.columns correctly', function () {
             expect(store.columns).to.deep.equal({
@@ -626,7 +632,7 @@ describe('store', function () {
               });
               done();
             });
-            store.elementRemoved(0, 'id2', true);
+            store.elementRemoved('0', 'id2', true);
           });
           it('updates this.columns correctly', function () {
             expect(store.columns).to.deep.equal({
@@ -665,7 +671,7 @@ describe('store', function () {
               });
               done();
             });
-            store.elementRemoved(2, 'id1', true);
+            store.elementRemoved('2', 'id1', true);
           });
           it('updates this.columns correctly', function () {
             expect(store.columns).to.deep.equal({
@@ -700,7 +706,7 @@ describe('store', function () {
               });
               done();
             });
-            store.elementRemoved(1, 'id2', true);
+            store.elementRemoved('1', 'id2', true);
           });
           it('updates this.columns correctly', function () {
             expect(store.columns).to.deep.equal({
@@ -724,7 +730,7 @@ describe('store', function () {
         before(function (done) {
           store = configureStore({ actions: actions });
           store.resetColumns(arrayCols);
-          store.elementMarkRemoved(1, 'id1');
+          store.elementMarkRemoved('1', 'id1');
           expect(store.columns).to.deep.equal({
             0: { id1: 'String', id2: 'Int64' },
             1: { id2: 'Double' },
@@ -757,7 +763,7 @@ describe('store', function () {
             });
             done();
           });
-          store.elementRemoved(1, 'id1', true);
+          store.elementRemoved('1', 'id1', true);
         });
         it('updates this.columns correctly', function () {
           expect(store.columns).to.deep.equal({
@@ -780,7 +786,7 @@ describe('store', function () {
           before(function (done) {
             store = configureStore({ actions: actions });
             store.resetColumns(arrayCols);
-            store.elementMarkRemoved(2, 'id1');
+            store.elementMarkRemoved('2', 'id1');
             expect(store.columns).to.deep.equal({
               0: { id1: 'String', id2: 'Int64' },
               1: { id1: 'Int64', id2: 'Double' },
@@ -812,7 +818,7 @@ describe('store', function () {
               });
               done();
             });
-            store.elementRemoved(1, 'id1', true);
+            store.elementRemoved('1', 'id1', true);
           });
           it('updates this.columns correctly', function () {
             expect(store.columns).to.deep.equal({
@@ -1076,8 +1082,8 @@ describe('store', function () {
         const unsubscribe = store.listen(() => {
           assert.fail();
         });
-        store.elementRemoved('field1', '1');
-        store.elementRemoved('field1', '2');
+        store.elementRemoved('field1', '1', false);
+        store.elementRemoved('field1', '2', false);
         unsubscribe();
       });
       it('sets this.columns correctly', function () {
@@ -1103,7 +1109,7 @@ describe('store', function () {
           expect(params).to.deep.equal({ remove: { colIds: ['field1'] } });
           done();
         });
-        store.elementRemoved('field1', '3');
+        store.elementRemoved('field1', '3', false);
       });
       it('sets field1 this.showing correctly', function () {
         delete showing.field1;
@@ -1124,9 +1130,9 @@ describe('store', function () {
         store.resetColumns({
           field1: { 1: 'Object', 2: 'Object', 3: 'Object' },
         });
-        store.elementMarkRemoved('field1', 1);
-        store.elementMarkRemoved('field1', 2);
-        store.elementMarkRemoved('field1', 3);
+        store.elementMarkRemoved('field1', '1');
+        store.elementMarkRemoved('field1', '2');
+        store.elementMarkRemoved('field1', '3');
         expect(store.columns).to.deep.equal({});
         expect(store.showing).to.deep.equal({ field1: 'Object' });
         expect(store.stageRemove).to.deep.equal({
@@ -1208,7 +1214,7 @@ describe('store', function () {
           1: { id1: 'Int64', id2: 'Double' },
           2: { id1: 'Int32' },
         });
-        store.elementMarkRemoved(0, 'id1');
+        store.elementMarkRemoved('0', 'id1');
         done();
       });
       after(function (done) {
@@ -1256,7 +1262,7 @@ describe('store', function () {
           1: { id1: 'Int64', id2: 'Double' },
           2: { id1: 'Int32' },
         });
-        store.elementMarkRemoved(1, 'id2');
+        store.elementMarkRemoved('1', 'id2');
         done();
       });
       after(function (done) {

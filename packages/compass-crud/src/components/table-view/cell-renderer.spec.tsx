@@ -1,5 +1,6 @@
 import React from 'react';
 import { expect } from 'chai';
+import { Int32 } from 'bson';
 import {
   render,
   screen,
@@ -14,6 +15,7 @@ import {
   getActions,
   notCalledExcept,
   getContext,
+  cellRendererParams,
 } from '../../../test/aggrid-helper';
 import CellRenderer from './cell-renderer';
 
@@ -29,11 +31,12 @@ describe('<CellRenderer />', function () {
     describe('element is valid', function () {
       it('renders the element value correctly', function () {
         const rowNode = getNode({ field1: 'value' });
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         render(
           <CellRenderer
-            api={api as any}
-            column={column as any}
+            {...cellRendererParams}
+            api={api}
+            column={column}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
@@ -41,7 +44,6 @@ describe('<CellRenderer />', function () {
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
             timezone="UTC"
-            parentType=""
             context={context}
           />
         );
@@ -50,11 +52,12 @@ describe('<CellRenderer />', function () {
 
       it('does not render the undo button', function () {
         const rowNode = getNode({ field1: 'value' });
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         render(
           <CellRenderer
-            api={api as any}
-            column={column as any}
+            {...cellRendererParams}
+            api={api}
+            column={column}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
@@ -62,7 +65,6 @@ describe('<CellRenderer />', function () {
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
             timezone="UTC"
-            parentType=""
             context={context}
           />
         );
@@ -74,18 +76,18 @@ describe('<CellRenderer />', function () {
       it('renders the cell as added with value and undo button', function () {
         const rowNode = getNode({});
         rowNode.data.hadronDocument.insertEnd('field1', 'value');
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column as any}
+            {...cellRendererParams}
+            api={api}
+            column={column}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -100,19 +102,19 @@ describe('<CellRenderer />', function () {
     describe('element is modified', function () {
       it('renders the element as modified with undo button', function () {
         const rowNode = getNode({ field1: 'value' });
-        rowNode.data.hadronDocument.get('field1').edit('a new value');
-        const value = rowNode.data.hadronDocument.get('field1');
+        rowNode.data.hadronDocument.get('field1')!.edit('a new value');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column as any}
+            {...cellRendererParams}
+            api={api}
+            column={column}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -127,19 +129,19 @@ describe('<CellRenderer />', function () {
     describe('element is removed', function () {
       it('renders the element as removed with undo button', function () {
         const rowNode = getNode({ field1: 'value' });
-        rowNode.data.hadronDocument.get('field1').remove();
-        const value = rowNode.data.hadronDocument.get('field1');
+        rowNode.data.hadronDocument.get('field1')!.remove();
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column as any}
+            {...cellRendererParams}
+            api={api}
+            column={column}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -155,20 +157,20 @@ describe('<CellRenderer />', function () {
       it('renders the element as invalid', function () {
         const rowNode = getNode({ field1: 'value' });
         rowNode.data.hadronDocument
-          .get('field1')
+          .get('field1')!
           .setInvalid('invalid', 'String', 'message');
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column as any}
+            {...cellRendererParams}
+            api={api}
+            column={column}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -184,15 +186,15 @@ describe('<CellRenderer />', function () {
         const value = undefined;
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column as any}
+            {...cellRendererParams}
+            api={api}
+            column={column}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -212,15 +214,15 @@ describe('<CellRenderer />', function () {
         const column2 = getColumn(4);
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column2 as any}
+            {...cellRendererParams}
+            api={api}
+            column={column2}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context2}
           />
@@ -238,13 +240,14 @@ describe('<CellRenderer />', function () {
     describe('parent type of element is incorrect', function () {
       it('is array, object expected - renders as uneditable', function () {
         const rowNode = getNode({ array: [1, 2] });
-        const value = rowNode.data.hadronDocument.getChild(['array', 1]);
+        const value = rowNode.data.hadronDocument.getChild(['array', 1])!;
         const context2 = getContext(['array']);
         const column2 = getColumn(1);
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column2 as any}
+            {...cellRendererParams}
+            api={api}
+            column={column2}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
@@ -266,13 +269,14 @@ describe('<CellRenderer />', function () {
 
       it('is object, array expected - renders as uneditable', function () {
         const rowNode = getNode({ obj: { field1: 1, field2: 2 } });
-        const value = rowNode.data.hadronDocument.getChild(['obj', 'field1']);
+        const value = rowNode.data.hadronDocument.getChild(['obj', 'field1'])!;
         const context2 = getContext(['obj']);
         const column2 = getColumn('field1');
         const { container } = render(
           <CellRenderer
-            api={api as any}
-            column={column2 as any}
+            {...cellRendererParams}
+            api={api}
+            column={column2}
             node={rowNode}
             value={value}
             drillDown={actions.drillDown}
@@ -296,9 +300,10 @@ describe('<CellRenderer />', function () {
     describe('element is expandable', function () {
       it('renders the element with expand button', function () {
         const rowNode = getNode({ field1: { subfield1: 1 } });
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -307,7 +312,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -321,9 +325,10 @@ describe('<CellRenderer />', function () {
     describe('element is array', function () {
       it('renders the element correctly', function () {
         const rowNode = getNode({ field1: [1, 2, 3] });
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -332,7 +337,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -345,11 +349,12 @@ describe('<CellRenderer />', function () {
       it('renders both undo and expand buttons', function () {
         const rowNode = getNode({ field1: { subfield1: 1 } });
         rowNode.data.hadronDocument
-          .getChild(['field1', 'subfield1'])
+          .getChild(['field1', 'subfield1'])!
           .edit('a new value');
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const { container } = render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -358,7 +363,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -379,12 +383,13 @@ describe('<CellRenderer />', function () {
     describe('undo', function () {
       it('clicking undo on an element reverts it to original value', function () {
         const rowNode = getNode({ field1: 'value' });
-        rowNode.data.hadronDocument.get('field1').edit('a new value');
-        const value = rowNode.data.hadronDocument.get('field1');
+        rowNode.data.hadronDocument.get('field1')!.edit('a new value');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const api = getApi();
         const actions = getActions();
         render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -393,7 +398,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -410,11 +414,12 @@ describe('<CellRenderer />', function () {
       it('clicking undo on an added element calls elementRemoved action', function () {
         const rowNode = getNode({});
         rowNode.data.hadronDocument.insertEnd('field1', 'value');
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const api = getApi();
         const actions = getActions();
         render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -423,7 +428,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -442,12 +446,13 @@ describe('<CellRenderer />', function () {
 
       it('clicking undo on a type changed element calls elementTypeChanged action', function () {
         const rowNode = getNode({ field1: 'value' });
-        rowNode.data.hadronDocument.get('field1').edit(100);
-        const value = rowNode.data.hadronDocument.get('field1');
+        rowNode.data.hadronDocument.get('field1')!.edit(new Int32(100));
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const api = getApi();
         const actions = getActions();
         render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -456,7 +461,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -479,12 +483,13 @@ describe('<CellRenderer />', function () {
 
       it('clicking undo on a removed element calls elementAdded action', function () {
         const rowNode = getNode({ field1: 'value' });
-        rowNode.data.hadronDocument.get('field1').remove();
-        const value = rowNode.data.hadronDocument.get('field1');
+        rowNode.data.hadronDocument.get('field1')!.remove();
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const api = getApi();
         const actions = getActions();
         render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -493,7 +498,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -516,9 +520,10 @@ describe('<CellRenderer />', function () {
         const api = getApi();
         const actions = getActions();
         const rowNode = getNode({ field1: { subfield1: 1 } });
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -527,7 +532,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -553,9 +557,10 @@ describe('<CellRenderer />', function () {
         const api = getApi();
         const actions = getActions();
         const rowNode = getNode({ field1: 'value' });
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const { container } = render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -564,7 +569,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />
@@ -582,9 +586,10 @@ describe('<CellRenderer />', function () {
         const actions = getActions();
         const rowNode = getNode({ field1: 'value' });
         rowNode.data.state = 'editing';
-        const value = rowNode.data.hadronDocument.get('field1');
+        const value = rowNode.data.hadronDocument.get('field1')!;
         const { container } = render(
           <CellRenderer
+            {...cellRendererParams}
             api={api}
             column={column}
             node={rowNode}
@@ -593,7 +598,6 @@ describe('<CellRenderer />', function () {
             elementAdded={actions.elementAdded}
             elementRemoved={actions.elementRemoved}
             elementTypeChanged={actions.elementTypeChanged}
-            parentType=""
             timezone="UTC"
             context={context}
           />

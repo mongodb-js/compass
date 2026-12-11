@@ -768,7 +768,6 @@ export class DocumentTableView extends React.Component<DocumentTableViewProps> {
         elementRemoved: this.props.elementRemoved,
         elementTypeChanged: this.props.elementTypeChanged,
         drillDown: this.props.drillDown,
-        parentType: '',
         timezone: this.props.timezone,
         darkMode: this.props.darkMode,
         legacyUUIDDisplayEncoding: this.props.legacyUUIDDisplayEncoding,

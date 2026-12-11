@@ -22,6 +22,7 @@ import {
   createElectronFavoriteQueryStorage,
 } from '@mongodb-js/my-queries-storage';
 import { satisfies } from 'semver';
+import type { Document, WithId } from 'mongodb';
 import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { createSandboxFromDefaultPreferences } from '@mongodb-js/compass-preferences-model';
 
@@ -72,14 +73,20 @@ chai.use(chaiAsPromised);
 
 const delay = util.promisify(setTimeout);
 
-function waitForStates(store, cbs, timeout = 2000) {
+type CrudState = CrudStore['state'];
+
+function waitForStates(
+  store: CrudStore,
+  cbs: ((state: CrudState, index: number) => void)[],
+  timeout = 2000
+) {
   let numMatches = 0;
-  const states: any[] = [];
+  const states: CrudState[] = [];
   const errors: Error[] = [];
   let unsubscribe: () => void;
 
   const waiter = new Promise((resolve, reject) => {
-    unsubscribe = store.listen((state) => {
+    unsubscribe = store.listen((state: CrudState) => {
       states.push(state);
       try {
         // eslint-disable-next-line callback-return
@@ -131,7 +138,11 @@ function waitForStates(store, cbs, timeout = 2000) {
     });
 }
 
-function waitForState(store, cb, timeout?: number) {
+function waitForState(
+  store: CrudStore,
+  cb: (state: CrudState) => void,
+  timeout?: number
+) {
   return waitForStates(store, [cb], timeout);
 }
 
@@ -639,7 +650,7 @@ describe('store', function () {
 
       it('deletes the document from the collection', async function () {
         const listener = waitForState(store, (state) => {
-          expect(state.docs.length).to.equal(0);
+          expect(state.docs!.length).to.equal(0);
           expect(state.count).to.equal(0);
           expect(state.end).to.equal(0);
         });
@@ -662,7 +673,7 @@ describe('store', function () {
 
       it('deletes the document from the collection', async function () {
         const listener = waitForState(store, (state) => {
-          expect(state.docs.length).to.equal(0);
+          expect(state.docs!.length).to.equal(0);
           expect(state.count).to.equal(0);
           expect(state.end).to.equal(0);
         });
@@ -685,7 +696,7 @@ describe('store', function () {
 
       it('keeps the count as null after the delete', async function () {
         const listener = waitForState(store, (state) => {
-          expect(state.docs.length).to.equal(0);
+          expect(state.docs!.length).to.equal(0);
           expect(state.count).to.equal(null);
           expect(state.end).to.equal(0);
         });
@@ -744,9 +755,9 @@ describe('store', function () {
       });
 
       it('replaces the document in the list', function (done) {
-        const unsubscribe = store.listen((state) => {
-          expect(state.docs[0]).to.not.equal(hadronDoc);
-          expect(state.docs[0].elements.at(1).key === 'new name');
+        const unsubscribe = store.listen((state: CrudState) => {
+          expect(state.docs![0]).to.not.equal(hadronDoc);
+          expect(state.docs![0].elements.at(1)!.key === 'new name');
           unsubscribe();
           done();
         }, store);
@@ -781,10 +792,10 @@ describe('store', function () {
       });
 
       it('updates the document in the list', function (done) {
-        const unsubscribe = store.listen((state) => {
-          expect(state.docs[0]).to.not.equal(hadronDoc);
-          expect(state.docs[0]).to.have.property('elements');
-          expect(state.docs[0].elements.at(2).key).to.equal('new field');
+        const unsubscribe = store.listen((state: CrudState) => {
+          expect(state.docs![0]).to.not.equal(hadronDoc);
+          expect(state.docs![0]).to.have.property('elements');
+          expect(state.docs![0].elements.at(2)!.key).to.equal('new field');
           unsubscribe();
           // Ensure we have enough time for update-blocked or update-error to be called.
           setTimeout(() => done(), 100);
@@ -870,11 +881,13 @@ describe('store', function () {
     context('when update is called on an edited doc', function () {
       const doc = { _id: 'testing', name: 'Beach Sand' };
       const hadronDoc = new HadronDocument(doc);
-      let stub;
+      let stub: sinon.SinonStub;
 
       beforeEach(function () {
         hadronDoc.get('name')?.edit('Desert Sand');
-        stub = sinon.stub(dataService, 'findOneAndUpdate').resolves({});
+        stub = sinon
+          .stub(dataService, 'findOneAndUpdate')
+          .resolves({} as WithId<Document>);
       });
 
       it('has the original value for the edited value in the query', async function () {
@@ -897,12 +910,14 @@ describe('store', function () {
       function () {
         const doc = { _id: 'testing', name: 'Beach Sand', yes: 'no' };
         const hadronDoc = new HadronDocument(doc);
-        let stub;
+        let stub: sinon.SinonStub;
 
         beforeEach(function () {
           store.state.shardKeys = { yes: 1 };
           hadronDoc.get('name')?.edit('Desert Sand');
-          stub = sinon.stub(dataService, 'findOneAndUpdate').resolves({});
+          stub = sinon
+            .stub(dataService, 'findOneAndUpdate')
+            .resolves({} as WithId<Document>);
         });
 
         afterEach(function () {
@@ -949,18 +964,18 @@ describe('store', function () {
       function () {
         const doc = { _id: 'testing', name: 'Beach Sand' };
         const hadronDoc = new HadronDocument(doc);
-        let findOneAndReplaceStub;
-        let findOneAndUpdateStub;
-        let isUpdateAllowedStub;
+        let findOneAndReplaceStub: sinon.SinonStub;
+        let findOneAndUpdateStub: sinon.SinonStub;
+        let isUpdateAllowedStub: sinon.SinonStub;
 
         beforeEach(function () {
           hadronDoc.get('name')?.edit('Desert Sand');
           findOneAndReplaceStub = sinon
             .stub(dataService, 'findOneAndReplace')
-            .resolves({});
+            .resolves({} as WithId<Document>);
           findOneAndUpdateStub = sinon
             .stub(dataService, 'findOneAndUpdate')
-            .resolves({});
+            .resolves({} as WithId<Document>);
           isUpdateAllowedStub = sinon.stub().resolves(false);
           sinon.stub(dataService, 'getCSFLEMode').returns('enabled');
           sinon
@@ -1187,7 +1202,7 @@ describe('store', function () {
 
       it('replaces the document in the list', async function () {
         const listener = waitForState(store, (state) => {
-          expect(state.docs[0]).to.not.equal(hadronDoc);
+          expect(state.docs![0]).to.not.equal(hadronDoc);
         });
 
         void store.replaceDocument(hadronDoc);
@@ -1219,11 +1234,13 @@ describe('store', function () {
     context('when replace is called on an edited doc', function () {
       const doc = { _id: 'testing', name: 'Beach Sand' };
       const hadronDoc = new HadronDocument(doc);
-      let stub;
+      let stub: sinon.SinonStub;
 
       beforeEach(function () {
         hadronDoc.get('name')?.edit('Desert Sand');
-        stub = sinon.stub(dataService, 'findOneAndReplace').resolves({});
+        stub = sinon
+          .stub(dataService, 'findOneAndReplace')
+          .resolves({} as WithId<Document>);
       });
 
       it('has the original value for the edited value in the query', async function () {
@@ -1241,12 +1258,14 @@ describe('store', function () {
       function () {
         const doc = { _id: 'testing', name: 'Beach Sand', yes: 'no' };
         const hadronDoc = new HadronDocument(doc);
-        let stub;
+        let stub: sinon.SinonStub;
 
         beforeEach(function () {
           store.state.shardKeys = { yes: 1 };
           hadronDoc.get('name')?.edit('Desert Sand');
-          stub = sinon.stub(dataService, 'findOneAndReplace').resolves({});
+          stub = sinon
+            .stub(dataService, 'findOneAndReplace')
+            .resolves({} as WithId<Document>);
         });
 
         afterEach(function () {
@@ -1274,18 +1293,18 @@ describe('store', function () {
       function () {
         const doc = { _id: 'testing', name: 'Beach Sand' };
         const hadronDoc = new HadronDocument(doc);
-        let findOneAndReplaceStub;
-        let findOneAndUpdateStub;
-        let isUpdateAllowedStub;
+        let findOneAndReplaceStub: sinon.SinonStub;
+        let findOneAndUpdateStub: sinon.SinonStub;
+        let isUpdateAllowedStub: sinon.SinonStub;
 
         beforeEach(function () {
           hadronDoc.get('name')?.edit('Desert Sand');
           findOneAndReplaceStub = sinon
             .stub(dataService, 'findOneAndReplace')
-            .resolves({});
+            .resolves({} as WithId<Document>);
           findOneAndUpdateStub = sinon
             .stub(dataService, 'findOneAndUpdate')
-            .resolves({});
+            .resolves({} as WithId<Document>);
           isUpdateAllowedStub = sinon.stub().resolves(false);
           sinon.stub(dataService, 'getCSFLEMode').returns('enabled');
           sinon
@@ -1332,7 +1351,7 @@ describe('store', function () {
 
         it('inserts the document', async function () {
           const listener = waitForState(store, (state) => {
-            expect(state.docs.length).to.equal(1);
+            expect(state.docs!.length).to.equal(1);
             expect(state.count).to.equal(1);
             expect(state.end).to.equal(1);
             expect(state.insert.doc).to.equal(null);
@@ -1363,7 +1382,7 @@ describe('store', function () {
 
         it('inserts the document but does not add to the list', async function () {
           const listener = waitForState(store, (state) => {
-            expect(state.docs.length).to.equal(0);
+            expect(state.docs!.length).to.equal(0);
             expect(state.count).to.equal(0);
             expect(state.insert.doc).to.equal(null);
             expect(state.insert.editorText).to.equal(null);
@@ -1392,14 +1411,14 @@ describe('store', function () {
 
         it('does not insert the document and sets the error', async function () {
           const listener = waitForState(store, (state) => {
-            expect(state.docs.length).to.equal(0);
+            expect(state.docs!.length).to.equal(0);
             expect(state.count).to.equal(0);
             expect(state.insert.doc).to.deep.equal(hadronDoc);
             expect(state.insert.editorText).to.equal(editorText);
             expect(state.insert.isOpen).to.equal(true);
             expect(state.insert.insertView).to.equal('json');
             expect(state.insert.error).to.exist;
-            expect(state.insert.error.message).to.not.be.empty;
+            expect(state.insert.error!.message).to.not.be.empty;
             expect(state.insert.mode).to.equal('error');
           });
 
@@ -1429,14 +1448,14 @@ describe('store', function () {
 
         it('does not insert the document', async function () {
           const listener = waitForState(store, (state) => {
-            expect(state.docs.length).to.equal(0);
+            expect(state.docs!.length).to.equal(0);
             expect(state.count).to.equal(0);
             expect(state.insert.doc).to.deep.equal(hadronDoc);
             expect(state.insert.editorText).to.equal(editorText);
             expect(state.insert.isOpen).to.equal(true);
             expect(state.insert.insertView).to.equal('json');
             expect(state.insert.error).to.exist;
-            expect(state.insert.error.message).to.not.be.empty;
+            expect(state.insert.error!.message).to.not.be.empty;
           });
 
           void store.insertDocument();
@@ -1461,14 +1480,14 @@ describe('store', function () {
 
         it('does not insert the document', async function () {
           const listener = waitForState(store, (state) => {
-            expect(state.docs.length).to.equal(0);
+            expect(state.docs!.length).to.equal(0);
             expect(state.count).to.equal(0);
             expect(state.insert.doc).to.equal(doc);
             expect(state.insert.editorText).to.equal(editorText);
             expect(state.insert.isOpen).to.equal(true);
             expect(state.insert.insertView).to.equal('shell');
             expect(state.insert.error).to.exist;
-            expect(state.insert.error.message).to.not.be.empty;
+            expect(state.insert.error!.message).to.not.be.empty;
           });
 
           store.state.insert.doc = doc;
@@ -1496,15 +1515,15 @@ describe('store', function () {
 
         it('does not insert the document', async function () {
           const listener = waitForState(store, (state) => {
-            expect(state.docs.length).to.equal(0);
+            expect(state.docs!.length).to.equal(0);
             expect(state.count).to.equal(0);
             expect(state.insert.doc).to.deep.equal(hadronDoc);
             expect(state.insert.editorText).to.equal(editorText);
             expect(state.insert.isOpen).to.equal(true);
             expect(state.insert.insertView).to.equal('json');
             expect(state.insert.error).to.exist;
-            expect(state.insert.error.message).to.not.be.empty;
-            expect(state.insert.error.info).not.to.be.empty;
+            expect(state.insert.error!.message).to.not.be.empty;
+            expect(state.insert.error!.info).not.to.be.empty;
           });
 
           void store.insertDocument();
@@ -1553,7 +1572,7 @@ describe('store', function () {
             (state) => {
               // after it refreshed the documents it will update the store again
               expect(state.error).to.equal(null);
-              expect(state.docs.length).to.equal(2);
+              expect(state.docs!.length).to.equal(2);
               expect(state.count).to.equal(2);
               expect(state.end).to.equal(2);
 
@@ -1597,7 +1616,7 @@ describe('store', function () {
 
         it('inserts both documents but does not add to the list', async function () {
           const listener = waitForState(store, (state) => {
-            expect(state.docs.length).to.equal(0);
+            expect(state.docs!.length).to.equal(0);
             expect(state.count).to.equal(0);
             expect(state.end).to.equal(0);
             expect(state.insert.doc).to.equal(null);
@@ -1656,7 +1675,7 @@ describe('store', function () {
 
       it('does not insert the document', async function () {
         const listener = waitForState(store, (state) => {
-          expect(state.docs.length).to.equal(0);
+          expect(state.docs!.length).to.equal(0);
           expect(state.count).to.equal(0);
           expect(state.insert.doc?.generateObject()).to.deep.equal({});
           expect(state.insert.editorText).to.deep.equal(docs);
@@ -1689,7 +1708,7 @@ describe('store', function () {
     context('when clone is true', function () {
       it('removes _id from the document', async function () {
         const listener = waitForState(store, (state) => {
-          expect(state.insert.doc.elements.at(0).key).to.equal('name');
+          expect(state.insert.doc!.elements.at(0)!.key).to.equal('name');
         });
 
         void store.openInsertDocumentDialog(doc, true);
@@ -1701,7 +1720,7 @@ describe('store', function () {
     context('when clone is false', function () {
       it('does not remove _id from the document', async function () {
         const listener = waitForState(store, (state) => {
-          expect(state.insert.doc.elements.at(0).key).to.equal('_id');
+          expect(state.insert.doc!.elements.at(0)!.key).to.equal('_id');
         });
 
         void store.openInsertDocumentDialog(doc, false);
@@ -1711,9 +1730,9 @@ describe('store', function () {
     });
 
     context('with CSFLE connection', function () {
-      let getCSFLEMode;
-      let knownSchemaForCollection;
-      let isUpdateAllowed;
+      let getCSFLEMode: sinon.SinonStub;
+      let knownSchemaForCollection: sinon.SinonStub;
+      let isUpdateAllowed: sinon.SinonStub;
 
       beforeEach(function () {
         knownSchemaForCollection = sinon.stub();
@@ -1994,7 +2013,7 @@ describe('store', function () {
             (state) => {
               expect(state.error).to.equal(null);
               expect(state.docs).to.have.length(2);
-              expect(state.docs[0].doc.name).to.equal('testing1');
+              expect(state.docs![0].doc.name).to.equal('testing1');
               expect(state.debouncingLoad).to.equal(false);
               expect(state.count).to.equal(2);
               expect(state.start).to.equal(1);
@@ -2020,7 +2039,7 @@ describe('store', function () {
             (state) => {
               expect(state.error).to.equal(null);
               expect(state.docs).to.have.length(2);
-              expect(state.docs[0].doc.name).to.equal('testing2');
+              expect(state.docs![0].doc.name).to.equal('testing2');
               expect(state.debouncingLoad).to.equal(false);
               expect(state.count).to.equal(2);
               expect(state.start).to.equal(1);
@@ -2229,7 +2248,7 @@ describe('store', function () {
           (state) => {
             // the operation should fail
             expect(state.status).to.equal('error');
-            expect(state.error.message).to.equal('This operation was aborted');
+            expect(state.error!.message).to.equal('This operation was aborted');
             expect(state.abortController).to.be.null;
             expect(state.loadingCount).to.be.false; // eventually count loads
           },
@@ -2249,7 +2268,7 @@ describe('store', function () {
 
   describe('#getPage', function () {
     let store: CrudStore;
-    let findSpy;
+    let findSpy: sinon.SinonSpy;
 
     beforeEach(async function () {
       const plugin = activatePlugin();
@@ -2375,7 +2394,7 @@ describe('store', function () {
     it('returns documents in view order', async function () {
       const listener = waitForState(store, (state) => {
         expect(state.docs).to.have.lengthOf(4);
-        expect(state.docs.map((doc) => doc.generateObject())).to.deep.equal([
+        expect(state.docs!.map((doc) => doc.generateObject())).to.deep.equal([
           { _id: '003', cat: 'amy' },
           { _id: '002', cat: 'chashu' },
           { _id: '001', cat: 'nori' },
@@ -2390,12 +2409,12 @@ describe('store', function () {
   });
 
   describe('#findAndModifyWithFLEFallback', function () {
-    let dataServiceStub;
-    let findFake;
-    let findOneAndReplaceFake;
-    let findOneAndUpdateFake;
-    let updateOneFake;
-    let replaceOneFake;
+    let dataServiceStub: DataService;
+    let findFake: sinon.SinonStub;
+    let findOneAndReplaceFake: sinon.SinonStub;
+    let findOneAndUpdateFake: sinon.SinonStub;
+    let updateOneFake: sinon.SinonStub;
+    let replaceOneFake: sinon.SinonStub;
 
     const updatedDocument = { _id: 1234, name: 'document_12345' };
 
@@ -2411,7 +2430,7 @@ describe('store', function () {
         findOneAndUpdate: findOneAndUpdateFake,
         updateOne: updateOneFake,
         replaceOne: replaceOneFake,
-      };
+      } as unknown as DataService;
     });
 
     afterEach(function () {
@@ -2806,8 +2825,10 @@ describe('store', function () {
   });
 
   describe('saveUpdateQuery', function () {
-    let favoriteQueriesStorage;
-    let saveQueryStub;
+    let favoriteQueriesStorage: ReturnType<
+      typeof compassFavoriteQueryStorageAccess.getStorage
+    >;
+    let saveQueryStub: sinon.SinonStub;
     let store: CrudStore;
 
     beforeEach(function () {
@@ -2850,7 +2871,7 @@ describe('store', function () {
 
   describe('updateBulkUpdatePreview', function () {
     context('with isUpdatePreviewSupported=false', function () {
-      let previewUpdateStub;
+      let previewUpdateStub: sinon.SinonStub;
       let store: CrudStore;
 
       beforeEach(function () {
@@ -2952,7 +2973,7 @@ describe('store', function () {
     });
 
     context('with isUpdatePreviewSupported=true', function () {
-      let previewUpdateStub;
+      let previewUpdateStub: sinon.SinonStub;
       let store: CrudStore;
 
       beforeEach(function () {
@@ -3000,8 +3021,10 @@ describe('store', function () {
   });
 
   describe('saveRecentQueryQuery', function () {
-    let recentQueriesStorage;
-    let saveQueryStub;
+    let recentQueriesStorage: ReturnType<
+      typeof compassRecentQueryStorageAccess.getStorage
+    >;
+    let saveQueryStub: sinon.SinonStub;
     let store: CrudStore;
 
     beforeEach(function () {
