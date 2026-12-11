@@ -25,7 +25,7 @@ describe('DesktopWelcomeTab', function () {
   it('does not render create cluster button when enableCreatingNewConnections is false', function () {
     renderDesktopWelcomeTab({ enableCreatingNewConnections: false });
     try {
-      screen.getByTestId('add-new-connection-button');
+      screen.getByRole('button', { name: 'Add new connection' });
       expect.fail('add-new-connection-button should not be rendered');
     } catch (err: any) {
       expect(err.message).to.not.equal(
@@ -44,7 +44,8 @@ describe('DesktopWelcomeTab', function () {
 
     it('renders create cluster button', function () {
       renderDesktopWelcomeTab({ enableCreatingNewConnections: true });
-      expect(screen.getByTestId('add-new-connection-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Add new connection' })).to
+        .exist;
     });
 
     it('renders atlas help section', function () {

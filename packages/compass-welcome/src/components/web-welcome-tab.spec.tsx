@@ -33,7 +33,7 @@ describe('WebWelcomeTab', function () {
     });
     it('renders with create cluster button', function () {
       renderWebWelcomeTab();
-      expect(screen.getByTestId('add-new-atlas-cluster-button')).to.exist;
+      expect(screen.getByRole('link', { name: 'Create a Cluster' })).to.exist;
     });
     it('renders help text', function () {
       renderWebWelcomeTab();
@@ -52,7 +52,7 @@ describe('WebWelcomeTab', function () {
     it('does not render create cluster button', function () {
       renderWebWelcomeTab([CONNECTION_ITEM]);
       try {
-        screen.getByTestId('add-new-atlas-cluster-button');
+        screen.getByRole('link', { name: 'Create a Cluster' });
       } catch (err: any) {
         expect(err.message).to.not.equal(
           'add-new-atlas-cluster-button should not be rendered'
