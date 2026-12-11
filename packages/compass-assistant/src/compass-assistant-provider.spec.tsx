@@ -331,7 +331,7 @@ describe('CompassAssistantProvider', function () {
     });
 
     expect(
-      screen.getByRole('button', { name: 'MongoDB Assistant' })
+      within(screen.getByRole('toolbar')).getAllByRole('button')[0]
     ).to.have.attr('aria-label', 'MongoDB Assistant');
   });
 
