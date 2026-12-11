@@ -99,7 +99,7 @@ describe('CrudToolbar Component', function () {
     });
 
     expect(getPageSpy.called).to.be.false;
-    userEvent.click(screen.getByTestId('docs-toolbar-next-page-btn'));
+    userEvent.click(screen.getByRole('button', { name: 'Next Page' }));
 
     expect(getPageSpy.calledOnce).to.be.true;
     expect(getPageSpy.firstCall.args[0]).to.equal(1);
@@ -112,15 +112,14 @@ describe('CrudToolbar Component', function () {
     });
 
     expect(getPageSpy.called).to.be.false;
-    userEvent.click(screen.getByTestId('docs-toolbar-prev-page-btn'));
+    userEvent.click(screen.getByRole('button', { name: 'Previous Page' }));
 
-    expect(screen.getByTestId('docs-toolbar-prev-page-btn')).to.have.attribute(
-      'aria-disabled',
-      'true'
-    );
+    expect(
+      screen.getByRole('button', { name: 'Previous Page' })
+    ).to.have.attribute('aria-disabled', 'true');
 
     expect(getPageSpy.calledOnce).to.be.false;
-    expect(screen.getByTestId('docs-toolbar-prev-page-btn')).to.be.visible;
+    expect(screen.getByRole('button', { name: 'Previous Page' })).to.be.visible;
   });
 
   context('respecting the docsPerPage setting', () => {
@@ -135,10 +134,10 @@ describe('CrudToolbar Component', function () {
         end: 50,
       });
       expect(getPageSpy.called).to.be.false;
-      userEvent.click(screen.getByTestId('docs-toolbar-next-page-btn'));
+      userEvent.click(screen.getByRole('button', { name: 'Next Page' }));
 
       expect(
-        screen.getByTestId('docs-toolbar-next-page-btn')
+        screen.getByRole('button', { name: 'Next Page' })
       ).to.have.attribute('aria-disabled', 'true');
 
       expect(getPageSpy.calledOnce).to.be.false;
@@ -155,10 +154,10 @@ describe('CrudToolbar Component', function () {
         end: 25,
       });
       expect(getPageSpy.called).to.be.false;
-      userEvent.click(screen.getByTestId('docs-toolbar-next-page-btn'));
+      userEvent.click(screen.getByRole('button', { name: 'Next Page' }));
 
       expect(
-        screen.getByTestId('docs-toolbar-next-page-btn')
+        screen.getByRole('button', { name: 'Next Page' })
       ).to.have.attribute('aria-disabled', 'false');
 
       expect(getPageSpy.calledOnce).to.be.true;
@@ -174,13 +173,12 @@ describe('CrudToolbar Component', function () {
       start: 20,
       end: 40,
     });
-    expect(screen.getByTestId('docs-toolbar-prev-page-btn')).to.have.attribute(
-      'aria-disabled',
-      'false'
-    );
+    expect(
+      screen.getByRole('button', { name: 'Previous Page' })
+    ).to.have.attribute('aria-disabled', 'false');
 
     expect(getPageSpy.called).to.be.false;
-    userEvent.click(screen.getByTestId('docs-toolbar-prev-page-btn'));
+    userEvent.click(screen.getByRole('button', { name: 'Previous Page' }));
 
     expect(getPageSpy.calledOnce).to.be.true;
     expect(getPageSpy.firstCall.args[0]).to.equal(0);
@@ -197,9 +195,9 @@ describe('CrudToolbar Component', function () {
     });
 
     expect(getPageSpy.called).to.be.false;
-    userEvent.click(screen.getByTestId('docs-toolbar-next-page-btn'));
+    userEvent.click(screen.getByRole('button', { name: 'Next Page' }));
 
-    expect(screen.getByTestId('docs-toolbar-next-page-btn')).to.have.attribute(
+    expect(screen.getByRole('button', { name: 'Next Page' })).to.have.attribute(
       'aria-disabled',
       'true'
     );
@@ -215,7 +213,7 @@ describe('CrudToolbar Component', function () {
       count: undefined,
     });
 
-    const nextButton = screen.getByTestId('docs-toolbar-next-page-btn');
+    const nextButton = screen.getByRole('button', { name: 'Next Page' });
     expect(nextButton).to.have.attribute('aria-disabled', 'false');
 
     expect(getPageSpy.called).to.be.false;
@@ -777,9 +775,9 @@ describe('CrudToolbar Component', function () {
         insights,
       });
 
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
 
-      expect(screen.getByTestId('tell-me-more-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Tell me more' })).to.exist;
       expect(screen.getByText('Tell me more')).to.exist;
 
       const learnMoreLinks = screen.getAllByTestId('insight-signal-link');
@@ -798,12 +796,14 @@ describe('CrudToolbar Component', function () {
         insights,
       });
 
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
 
       expect(screen.getByTestId('insight-signal-link')).to.exist;
       expect(screen.getByText('Learn more')).to.exist;
 
-      expect(() => screen.getByTestId('tell-me-more-button')).to.throw();
+      expect(() =>
+        screen.getByRole('button', { name: 'Tell me more' })
+      ).to.throw();
     });
 
     it('should call onAssistantButtonClick when "Tell me more" button is clicked', function () {
@@ -820,9 +820,11 @@ describe('CrudToolbar Component', function () {
         insights,
       });
 
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
 
-      const tellMeMoreButton = screen.getByTestId('tell-me-more-button');
+      const tellMeMoreButton = screen.getByRole('button', {
+        name: 'Tell me more',
+      });
       userEvent.click(tellMeMoreButton);
 
       expect(onAssistantButtonClick).to.have.been.calledOnce;
@@ -831,7 +833,7 @@ describe('CrudToolbar Component', function () {
     it('should not render signal popover when insights is not provided', function () {
       renderCrudToolbar();
 
-      expect(() => screen.getByTestId('insight-badge-button')).to.throw();
+      expect(() => screen.getByRole('button', { name: /insight/i })).to.throw();
     });
   });
 

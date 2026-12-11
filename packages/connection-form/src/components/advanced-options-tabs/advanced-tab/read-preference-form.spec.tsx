@@ -68,11 +68,9 @@ describe('ReadPreferenceForm', function () {
     selectMode('Secondary');
 
     userEvent.type(getTagSetInputs()[0], 'region:South,datacenter:A');
-    userEvent.click(screen.getByTestId('read-preference-tags-add-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Add' }));
     userEvent.type(getTagSetInputs()[1], 'rack:rack-1');
-    userEvent.click(
-      screen.getAllByTestId('read-preference-tags-add-button')[1]
-    );
+    userEvent.click(screen.getAllByRole('button', { name: 'Add' })[1]);
 
     expect(getTagSetInputs()).to.have.lengthOf(3);
     expect(getConnectionString()).to.equal(
@@ -102,9 +100,7 @@ describe('ReadPreferenceForm', function () {
       'c:d',
     ]);
 
-    userEvent.click(
-      screen.getAllByTestId('read-preference-tags-remove-button')[0]
-    );
+    userEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]);
     expect(getTagSetInputs().map((input) => input.value)).to.deep.equal([
       'c:d',
     ]);

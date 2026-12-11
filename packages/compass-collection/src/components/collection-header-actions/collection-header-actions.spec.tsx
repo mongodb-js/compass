@@ -47,11 +47,10 @@ describe('CollectionHeaderActions [Component]', function () {
     });
 
     it('does not render any buttons', function () {
-      expect(screen.queryByTestId('collection-header-actions-edit-button')).to
-        .not.exist;
-      expect(
-        screen.queryByTestId('collection-header-actions-return-to-view-button')
-      ).to.not.exist;
+      expect(screen.queryByRole('button', { name: /Edit Pipeline/ })).to.not
+        .exist;
+      expect(screen.queryByRole('button', { name: /Return to View/ })).to.not
+        .exist;
     });
   });
 
@@ -69,11 +68,10 @@ describe('CollectionHeaderActions [Component]', function () {
         { readWrite: true }
       );
 
-      expect(screen.queryByTestId('collection-header-actions-edit-button')).to
-        .not.exist;
-      expect(
-        screen.queryByTestId('collection-header-actions-return-to-view-button')
-      ).to.not.exist;
+      expect(screen.queryByRole('button', { name: /Edit Pipeline/ })).to.not
+        .exist;
+      expect(screen.queryByRole('button', { name: /Return to View/ })).to.not
+        .exist;
     });
 
     it('renders edit view buttons when not in readonly mode', async function () {
@@ -84,7 +82,7 @@ describe('CollectionHeaderActions [Component]', function () {
         sourcePipeline: [{ $match: { a: 1 } }],
       });
 
-      expect(screen.getByTestId('collection-header-actions-edit-button')).to.be
+      expect(screen.getByRole('button', { name: /Edit Pipeline/ })).to.be
         .visible;
     });
   });
@@ -107,14 +105,11 @@ describe('CollectionHeaderActions [Component]', function () {
     });
 
     it('shows a button to edit the view pipeline', function () {
-      expect(screen.getByTestId('collection-header-actions-edit-button')).to
-        .exist;
+      expect(screen.getByRole('button', { name: /Edit Pipeline/ })).to.exist;
     });
     it('calls openEditViewWorkspace when the edit button is clicked', function () {
       expect(openEditViewWorkspaceStub).to.not.have.been.called;
-      const button = screen.getByTestId(
-        'collection-header-actions-edit-button'
-      );
+      const button = screen.getByRole('button', { name: /Edit Pipeline/ });
       button.click();
       expect(openEditViewWorkspaceStub).to.have.been.calledOnceWith(
         'TEST',
@@ -143,15 +138,11 @@ describe('CollectionHeaderActions [Component]', function () {
       );
     });
     it('shows a button to return to the view', function () {
-      expect(
-        screen.getByTestId('collection-header-actions-return-to-view-button')
-      ).to.exist;
+      expect(screen.getByRole('button', { name: /Return to View/ })).to.exist;
     });
     it('calls openCollectionWorkspace when the return to view button is clicked', function () {
       expect(openCollectionWorkspaceStub).to.not.have.been.called;
-      const button = screen.getByTestId(
-        'collection-header-actions-return-to-view-button'
-      );
+      const button = screen.getByRole('button', { name: /Return to View/ });
       button.click();
       expect(openCollectionWorkspaceStub).to.have.been.calledOnceWith(
         'TEST',

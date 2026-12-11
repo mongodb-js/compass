@@ -391,9 +391,9 @@ describe('Collection tab mock data generator integration', function () {
     expect(
       await screen.findByTestId('schema-analysis-error-banner')
     ).to.include.text('No documents found');
-    userEvent.click(await screen.findByTestId('retry-analysis-button'));
+    userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() => {
-      expect(screen.queryByTestId('retry-analysis-button')).not.to.exist;
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.to.exist;
     });
     expect(sampleCursor).to.have.been.calledTwice;
   });

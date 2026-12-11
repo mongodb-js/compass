@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@mongodb-js/testing-library-compass';
+import { render, screen, userEvent } from '@mongodb-js/testing-library-compass';
 import HadronDocument from '@mongodb-js/hadron-document';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -8,6 +8,13 @@ import ReadonlyDocument from './readonly-document';
 
 describe('<ReadonlyDocument />', function () {
   describe('render', function () {
+    // The document actions are only visible once the document is hovered.
+    function hoverDocument() {
+      userEvent.hover(
+        screen.getByTestId('readonly-document').firstElementChild as Element
+      );
+    }
+
     it('renders the list div', function () {
       render(<ReadonlyDocument doc={new HadronDocument({ a: 1 })} />);
       expect(screen.getByTestId('readonly-document')).to.exist;
@@ -15,7 +22,8 @@ describe('<ReadonlyDocument />', function () {
 
     it('renders the expand/collapse button for a non-empty document', function () {
       render(<ReadonlyDocument doc={new HadronDocument({ a: 1 })} />);
-      expect(screen.getByTestId('expand-document-button')).to.exist;
+      hoverDocument();
+      expect(screen.getByRole('button', { name: 'Expand all' })).to.exist;
     });
 
     it('does not render the expand/collapse button for an empty document', function () {
@@ -32,9 +40,11 @@ describe('<ReadonlyDocument />', function () {
           openInsertDocumentDialog={sinon.spy()}
         />
       );
-      expect(screen.getByTestId('copy-document-button')).to.exist;
-      expect(screen.getByTestId('clone-document-button')).to.exist;
-      expect(screen.queryByTestId('expand-document-button')).to.not.exist;
+      hoverDocument();
+      expect(screen.getByRole('button', { name: 'Copy document to clipboard' }))
+        .to.exist;
+      expect(screen.getByRole('button', { name: 'Clone document' })).to.exist;
+      expect(screen.queryByRole('button', { name: 'Expand all' })).to.not.exist;
     });
   });
 });

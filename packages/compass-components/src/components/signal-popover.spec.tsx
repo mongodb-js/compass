@@ -32,13 +32,13 @@ describe('SignalPopover', function () {
 
   it('should render a signal', function () {
     render(<SignalPopover signals={signals[0]}></SignalPopover>);
-    userEvent.click(screen.getByTestId('insight-badge-button'));
+    userEvent.click(screen.getByRole('button', { name: /insight/i }));
     expect(screen.getByText('Unbounded array detected')).to.exist;
   });
 
   it('should render multiple signals', function () {
     render(<SignalPopover signals={signals}></SignalPopover>);
-    userEvent.click(screen.getByTestId('insight-badge-button'));
+    userEvent.click(screen.getByRole('button', { name: /insight/i }));
     expect(screen.getByText('Unbounded array detected')).to.exist;
     userEvent.click(screen.getByTitle('Show next insight'));
     expect(screen.getByText('Possibly bloated documents')).to.exist;
@@ -59,9 +59,9 @@ describe('SignalPopover', function () {
       };
 
       render(<SignalPopover signals={signalWithAssistant}></SignalPopover>);
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
 
-      expect(screen.getByTestId('tell-me-more-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Tell me more' })).to.exist;
       expect(screen.getByText('Tell me more')).to.exist;
 
       const learnMoreLinks = screen.getAllByTestId('insight-signal-link');
@@ -70,12 +70,14 @@ describe('SignalPopover', function () {
 
     it('should show "Learn more" link and hide "Tell me more" button when onAssistantButtonClick is not provided', function () {
       render(<SignalPopover signals={signals[0]}></SignalPopover>);
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
 
       expect(screen.getByTestId('insight-signal-link')).to.exist;
       expect(screen.getByText('Learn more')).to.exist;
 
-      expect(() => screen.getByTestId('tell-me-more-button')).to.throw();
+      expect(() =>
+        screen.getByRole('button', { name: 'Tell me more' })
+      ).to.throw();
     });
 
     it('should call onAssistantButtonClick when "Tell me more" button is clicked', function () {
@@ -86,9 +88,11 @@ describe('SignalPopover', function () {
       };
 
       render(<SignalPopover signals={signalWithAssistant}></SignalPopover>);
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
 
-      const tellMeMoreButton = screen.getByTestId('tell-me-more-button');
+      const tellMeMoreButton = screen.getByRole('button', {
+        name: 'Tell me more',
+      });
       userEvent.click(tellMeMoreButton);
 
       expect(onAssistantButtonClick).to.have.been.calledOnce;
@@ -111,7 +115,7 @@ describe('SignalPopover', function () {
         </SignalHooksProvider>
       );
 
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
       userEvent.click(screen.getByText('Bound those arrays'), undefined, {
         skipPointerEventsCheck: true,
       });

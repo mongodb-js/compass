@@ -19,7 +19,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: false,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       // The button should have a disabled bolt icon (gray color)
       const icon = button.querySelector('svg path[fill="#C1C7C6"]');
       expect(icon).to.exist;
@@ -31,7 +33,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: true,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       // The button should have an active bolt icon (green color)
       const icon = button.querySelector('svg path[fill="#00A35C"]');
       expect(icon).to.exist;
@@ -45,7 +49,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: false,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       expect(button.getAttribute('aria-expanded')).to.equal('false');
 
       userEvent.click(button);
@@ -62,7 +68,9 @@ describe('ToolToggle', function () {
       });
       expect(screen.queryByTestId('tool-toggle-switch')).to.not.exist;
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -77,7 +85,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: false,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -96,7 +106,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: false,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -117,7 +129,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: false,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -139,7 +153,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: true,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -155,7 +171,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: false,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -169,7 +187,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: true,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -183,7 +203,9 @@ describe('ToolToggle', function () {
         enableGenAIToolCalling: false,
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -201,7 +223,9 @@ describe('ToolToggle', function () {
         },
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -222,7 +246,9 @@ describe('ToolToggle', function () {
         },
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -240,7 +266,9 @@ describe('ToolToggle', function () {
         },
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -260,7 +288,9 @@ describe('ToolToggle', function () {
 
       const savePreferencesSpy = sinon.spy(preferences, 'savePreferences');
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -289,7 +319,9 @@ describe('ToolToggle', function () {
 
       const savePreferencesSpy = sinon.spy(preferences, 'savePreferences');
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -318,7 +350,9 @@ describe('ToolToggle', function () {
 
       const savePreferencesSpy = sinon.spy(preferences, 'savePreferences');
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
 
       // Initially should have disabled icon
       let disabledIcon = button.querySelector('svg path[fill="#C1C7C6"]');
@@ -355,7 +389,9 @@ describe('ToolToggle', function () {
         projectId: 'test-project-id',
       });
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -371,7 +407,9 @@ describe('ToolToggle', function () {
     it('shows Compass docs link when projectId is not provided', async function () {
       renderWithProvider(<ToolToggle />);
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {
@@ -396,7 +434,9 @@ describe('ToolToggle', function () {
         { projectId }
       );
 
-      const button = screen.getByTestId('tool-toggle-button');
+      const button = screen.getByRole('button', {
+        name: 'Configure tool calling',
+      });
       userEvent.click(button);
 
       await waitFor(() => {

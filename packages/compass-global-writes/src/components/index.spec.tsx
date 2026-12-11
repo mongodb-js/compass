@@ -12,7 +12,7 @@ describe('Compass GlobalWrites Plugin', function () {
 
   it('renders plugin in UNSHARDED state', async function () {
     await renderWithStore(<GlobalWrites shardingStatus={'UNSHARDED'} />);
-    expect(screen.getByTestId('shard-collection-button')).to.exist;
+    expect(screen.getByRole('button', { name: 'Shard Collection' })).to.exist;
   });
 
   it('renders plugin in SHARDING state', async function () {

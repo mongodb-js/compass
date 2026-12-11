@@ -338,7 +338,8 @@ describe('FocusModeStagePreview', function () {
           diagnoseSearchStage: Sinon.spy(),
         }
       );
-      expect(screen.getByTestId('focus-mode-diagnose-search-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Investigate no results' })).to
+        .exist;
     });
 
     it('does not render the diagnose button when the assistant is disabled and keeps SearchNoResults', async function () {
@@ -346,8 +347,8 @@ describe('FocusModeStagePreview', function () {
         { stageOperator: '$search', documents: [] },
         { enableSearchActivationP2Experiment: true }
       );
-      expect(screen.queryByTestId('focus-mode-diagnose-search-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Investigate no results' }))
+        .to.not.exist;
       expect(
         screen.getByText(
           'This may be because your search has no results or your search index does not exist.'
@@ -377,7 +378,7 @@ describe('FocusModeStagePreview', function () {
         diagnoseSearchStage.resetHistory();
         onCloseFocusMode.resetHistory();
         userEvent.click(
-          screen.getByTestId('focus-mode-diagnose-search-button')
+          screen.getByRole('button', { name: 'Investigate no results' })
         );
         expect(diagnoseSearchStage).to.have.been.calledOnceWith({
           stageOperator: '$search',
@@ -404,8 +405,8 @@ describe('FocusModeStagePreview', function () {
           interpretAnalyzeOutput: Sinon.spy(),
         }
       );
-      expect(screen.getByTestId('focus-mode-analyze-search-output-button')).to
-        .exist;
+      expect(screen.getByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.exist;
     });
 
     it('does not render the button when the assistant is disabled', async function () {
@@ -416,8 +417,8 @@ describe('FocusModeStagePreview', function () {
         },
         { enableSearchActivationP2Experiment: true }
       );
-      expect(screen.queryByTestId('focus-mode-analyze-search-output-button')).to
-        .not.exist;
+      expect(screen.queryByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.not.exist;
     });
 
     it('does not render the button when score metadata is absent', async function () {
@@ -428,8 +429,8 @@ describe('FocusModeStagePreview', function () {
         },
         { enableSearchActivationP2Experiment: true, enableAIAssistant: true }
       );
-      expect(screen.queryByTestId('focus-mode-analyze-search-output-button')).to
-        .not.exist;
+      expect(screen.queryByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.not.exist;
     });
 
     it('does not render the button when P2 experiment is not enabled', async function () {
@@ -440,8 +441,8 @@ describe('FocusModeStagePreview', function () {
         },
         { enableAIAssistant: true }
       );
-      expect(screen.queryByTestId('focus-mode-analyze-search-output-button')).to
-        .not.exist;
+      expect(screen.queryByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.not.exist;
     });
 
     it('closes focus mode and calls interpretAnalyzeOutput with the correct args when clicked', async function () {
@@ -465,7 +466,7 @@ describe('FocusModeStagePreview', function () {
       );
 
       userEvent.click(
-        screen.getByTestId('focus-mode-analyze-search-output-button')
+        screen.getByRole('button', { name: 'Analyze & Refine Results' })
       );
 
       expect(onCloseFocusMode).to.have.been.calledOnce;

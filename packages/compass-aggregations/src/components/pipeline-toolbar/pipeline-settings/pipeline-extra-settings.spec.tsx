@@ -50,9 +50,9 @@ describe('PipelineExtraSettings', function () {
     const onToggleSettingsSpy = spy();
     renderPipelineExtraSettings({ onToggleSettings: onToggleSettingsSpy });
     const container = screen.getByTestId('pipeline-toolbar-extra-settings');
-    const button = within(container).getByTestId(
-      'pipeline-toolbar-settings-button'
-    );
+    const button = within(container).getByRole('button', {
+      name: 'More Settings',
+    });
     expect(button).to.exist;
     userEvent.click(button);
     expect(onToggleSettingsSpy.calledOnce).to.be.true;
@@ -69,9 +69,9 @@ describe('PipelineExtraSettings', function () {
       const onToggleSidePanelSpy = spy();
       renderPipelineExtraSettings({ onToggleSidePanel: onToggleSidePanelSpy });
       const container = screen.getByTestId('pipeline-toolbar-extra-settings');
-      const button = within(container).getByTestId(
-        'pipeline-toolbar-side-panel-button'
-      );
+      const button = within(container).getByRole('button', {
+        name: 'Toggle Stage Wizard',
+      });
       expect(button).to.exist;
       expect(onToggleSidePanelSpy.calledOnce).to.be.false;
       userEvent.click(button);
@@ -84,7 +84,7 @@ describe('PipelineExtraSettings', function () {
       });
       expect(
         screen
-          .getByTestId('pipeline-toolbar-side-panel-button')
+          .getByRole('button', { name: 'Toggle Stage Wizard' })
           .getAttribute('aria-disabled')
       ).to.equal('true');
     });

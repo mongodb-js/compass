@@ -46,7 +46,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const select = screen.getByTestId('leafygreen-ui-select-menubutton');
+      const select = screen.getByRole('button', { name: 'Select a type' });
       fireEvent.click(select);
       expect(screen.queryByText('columnstore')).to.not.exist;
     });
@@ -64,7 +64,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const minusButton = screen.queryByTestId('remove-index-field-button');
+      const minusButton = screen.queryByRole('button', { name: 'Remove' });
       expect(minusButton).to.not.exist;
     });
 
@@ -84,7 +84,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const minusButton = screen.getAllByTestId('remove-index-field-button');
+      const minusButton = screen.getAllByRole('button', { name: 'Remove' });
       expect(minusButton.length).to.be.equal(2);
     });
 
@@ -101,7 +101,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const minusButton = screen.getAllByTestId('add-index-field-button');
+      const minusButton = screen.getAllByRole('button', { name: 'Add' });
       expect(minusButton.length).to.be.equal(1);
     });
 
@@ -121,7 +121,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const minusButton = screen.getAllByTestId('add-index-field-button');
+      const minusButton = screen.getAllByRole('button', { name: 'Add' });
       expect(minusButton.length).to.be.equal(2);
     });
   });
@@ -140,7 +140,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const select = screen.getByTestId('leafygreen-ui-select-menubutton');
+      const select = screen.getByRole('button', { name: 'Select a type' });
       fireEvent.click(select);
       expect(screen.getByText('columnstore')).to.be.visible;
     });

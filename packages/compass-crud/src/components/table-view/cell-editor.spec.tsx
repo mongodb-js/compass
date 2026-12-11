@@ -84,16 +84,14 @@ describe('<CellEditor />', function () {
           />
         );
         // Add field button exists
-        expect(screen.getByTestId('table-view-cell-editor-add-field-button')).to
-          .exist;
+        expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
         // Remove field button exists
-        expect(screen.getByTestId('table-view-cell-editor-remove-field-button'))
-          .to.exist;
+        expect(screen.getByRole('button', { name: 'Remove field' })).to.exist;
         // Does not render field name input or expand button for simple element
         expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
           .to.not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-expand-button')).to
-          .not.exist;
+        expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
+          .exist;
       });
     });
 
@@ -127,13 +125,12 @@ describe('<CellEditor />', function () {
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
         // Does not render add/remove/expand buttons for newly added element
-        expect(screen.queryByTestId('table-view-cell-editor-add-field-button'))
-          .to.not.exist;
-        expect(
-          screen.queryByTestId('table-view-cell-editor-remove-field-button')
-        ).to.not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-expand-button')).to
-          .not.exist;
+        expect(screen.queryByRole('button', { name: 'Add field' })).to.not
+          .exist;
+        expect(screen.queryByRole('button', { name: 'Remove field' })).to.not
+          .exist;
+        expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
+          .exist;
       });
     });
 
@@ -164,16 +161,14 @@ describe('<CellEditor />', function () {
           .exist;
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
-        expect(screen.getByTestId('table-view-cell-editor-add-field-button')).to
-          .exist;
+        expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
         // Does not render trash, fieldname input, or expand for empty element
-        expect(
-          screen.queryByTestId('table-view-cell-editor-remove-field-button')
-        ).to.not.exist;
+        expect(screen.queryByRole('button', { name: 'Remove field' })).to.not
+          .exist;
         expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
           .to.not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-expand-button')).to
-          .not.exist;
+        expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
+          .exist;
       });
     });
 
@@ -202,12 +197,9 @@ describe('<CellEditor />', function () {
         );
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
-        expect(screen.getByTestId('table-view-cell-editor-expand-button')).to
-          .exist;
-        expect(screen.getByTestId('table-view-cell-editor-add-field-button')).to
-          .exist;
-        expect(screen.getByTestId('table-view-cell-editor-remove-field-button'))
-          .to.exist;
+        expect(screen.getByRole('button', { name: 'Expand field' })).to.exist;
+        expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
+        expect(screen.getByRole('button', { name: 'Remove field' })).to.exist;
         // Does not render input or fieldname input for expandable element
         expect(screen.queryByTestId('table-view-cell-editor-value-input')).to
           .not.exist;
@@ -239,8 +231,7 @@ describe('<CellEditor />', function () {
             context={context}
           />
         );
-        expect(screen.getByTestId('table-view-cell-editor-add-field-button')).to
-          .exist;
+        expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
         // Does not render other options for top-level _id
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.not.exist;
@@ -248,11 +239,10 @@ describe('<CellEditor />', function () {
           .not.exist;
         expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
           .to.not.exist;
-        expect(
-          screen.queryByTestId('table-view-cell-editor-remove-field-button')
-        ).to.not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-expand-button')).to
-          .not.exist;
+        expect(screen.queryByRole('button', { name: 'Remove field' })).to.not
+          .exist;
+        expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
+          .exist;
       });
 
       it('sub-level _id renders type dropdown, add, remove buttons', function () {
@@ -280,18 +270,16 @@ describe('<CellEditor />', function () {
         );
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
-        expect(screen.getByTestId('table-view-cell-editor-add-field-button')).to
-          .exist;
-        expect(screen.getByTestId('table-view-cell-editor-remove-field-button'))
-          .to.exist;
+        expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
+        expect(screen.getByRole('button', { name: 'Remove field' })).to.exist;
         // Sub-level _id allows value editing and shows value input
         expect(screen.getByTestId('table-view-cell-editor-value-input')).to
           .exist;
         // Does not render fieldname input or expand for sub-level _id
         expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
           .to.not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-expand-button')).to
-          .not.exist;
+        expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
+          .exist;
       });
     });
   });

@@ -66,7 +66,9 @@ describe('PipelineAI Component', function () {
   describe('when rendered', function () {
     it('closes the input', async function () {
       userEvent.click(screen.getByRole('button', { name: 'Close AI Helper' }));
-      expect(await screen.queryByTestId('close-ai-button')).to.eq(null);
+      expect(
+        await screen.queryByRole('button', { name: 'Close AI Helper' })
+      ).to.eq(null);
     });
   });
 
