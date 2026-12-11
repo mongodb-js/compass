@@ -50,7 +50,7 @@ describe('ShardingError', function () {
   it('the cancel sharding button is disabled also when sharding is in progress', async function () {
     const onCancelSharding = Sinon.spy();
     await renderWithProps({ onCancelSharding, isSubmittingForSharding: true });
-    const btn = screen.getByTestId('cancel-sharding-btn');
+    const btn = screen.getByRole('button', { name: 'Cancel Request' });
 
     userEvent.click(btn);
     expect(onCancelSharding).not.to.have.been.called;
