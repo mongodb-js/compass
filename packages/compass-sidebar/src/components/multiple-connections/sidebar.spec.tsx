@@ -312,7 +312,8 @@ describe('Multiple Connections Sidebar Component', function () {
 
         userEvent.click(addNewConnectionBtn);
         // Connect button in the form modal
-        expect(screen.getByTestId('connect-button')).to.be.visible;
+        expect(screen.getByRole('button', { name: 'Save & Connect' })).to.be
+          .visible;
       });
     });
 
@@ -706,7 +707,8 @@ describe('Multiple Connections Sidebar Component', function () {
             userEvent.click(screen.getByText('Duplicate connection'));
 
             // We see the connect button in the form modal
-            expect(screen.getByTestId('connect-button')).to.be.visible;
+            expect(screen.getByRole('button', { name: 'Save & Connect' })).to.be
+              .visible;
 
             // Connection string is pre-filled with a duplicate
             expect(screen.getByTestId('connectionString')).to.have.value(
@@ -764,7 +766,7 @@ describe('Multiple Connections Sidebar Component', function () {
 
           const input = await screen.findByLabelText('Folder name');
           userEvent.type(input, name);
-          userEvent.click(screen.getByTestId('submit-button'));
+          userEvent.click(screen.getByRole('button', { name: 'Create' }));
         };
 
         it('creates a folder and moves the connection into it', async function () {
@@ -1077,7 +1079,9 @@ describe('Multiple Connections Sidebar Component', function () {
 
       const input = await screen.findByLabelText('Folder name');
       userEvent.type(input, 'Production');
-      userEvent.click(screen.getByTestId('submit-button'));
+      userEvent.click(
+        screen.getByRole('button', { name: 'Create and add connections' })
+      );
 
       expect(
         await screen.findByText('New folder Production created in sidebar.')
@@ -1092,7 +1096,9 @@ describe('Multiple Connections Sidebar Component', function () {
 
       userEvent.click(screen.getByLabelText('Create folder'));
       userEvent.type(await screen.findByLabelText('Folder name'), 'Production');
-      userEvent.click(screen.getByTestId('submit-button'));
+      userEvent.click(
+        screen.getByRole('button', { name: 'Create and add connections' })
+      );
 
       const cancelButton = screen.getByText('Cancel').closest('button');
       expect(cancelButton).to.have.attribute('aria-disabled', 'true');
@@ -1111,12 +1117,13 @@ describe('Multiple Connections Sidebar Component', function () {
 
       expect(screen.getByText('A folder with this name already exists')).to.be
         .visible;
-      expect(screen.getByTestId('submit-button')).to.have.attribute(
-        'aria-disabled',
-        'true'
-      );
+      expect(
+        screen.getByRole('button', { name: 'Create and add connections' })
+      ).to.have.attribute('aria-disabled', 'true');
 
-      userEvent.click(screen.getByTestId('submit-button'));
+      userEvent.click(
+        screen.getByRole('button', { name: 'Create and add connections' })
+      );
 
       expect(screen.queryByText(/folder .* created in sidebar/)).not.to.exist;
     });
@@ -1148,7 +1155,7 @@ describe('Multiple Connections Sidebar Component', function () {
 
       userEvent.clear(input);
       userEvent.type(input, 'Personal');
-      userEvent.click(screen.getByTestId('submit-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
       expect(await screen.findByText('Folder renamed Work to Personal')).to.be
         .visible;
@@ -1278,7 +1285,7 @@ describe('Multiple Connections Sidebar Component', function () {
       const input = await screen.findByLabelText('Folder name');
       userEvent.clear(input);
       userEvent.type(input, 'Personal');
-      userEvent.click(screen.getByTestId('submit-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
       expect(await screen.findByText('Failed to rename folder')).to.be.visible;
       expect(screen.getByText('disk full')).to.be.visible;
