@@ -6,10 +6,12 @@ import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { createSandboxFromDefaultPreferences } from '@mongodb-js/compass-preferences-model';
 import { createNoopLogger } from '@mongodb-js/compass-logging/provider';
 import { createNoopTrack } from '@mongodb-js/compass-telemetry/provider';
+import { getDefaultFormFields } from '../utils/query';
 import {
   AIQueryActionTypes,
   AI_INPUT_VISIBLE_STORAGE_KEY,
   cancelAIQuery,
+  getCurrentQueryContext,
   runAIQuery,
   showInput,
   hideInput,
@@ -413,6 +415,28 @@ describe('aiQueryReducer', function () {
 
       const store3 = createAIQueryStore();
       expect(store3.getState().aiQuery.isInputVisible).to.equal(false);
+    });
+  });
+
+  describe('getCurrentQueryContext', function () {
+    it('returns undefined when every field is unset', function () {
+      const fields = getDefaultFormFields();
+      fields.filter.string = '{}';
+      fields.project.string = '{}';
+      fields.sort.string = '{}';
+      fields.skip.string = '0';
+      fields.limit.string = '0';
+      expect(getCurrentQueryContext(fields)).to.equal(undefined);
+    });
+
+    it('includes only the fields with content', function () {
+      const fields = getDefaultFormFields();
+      fields.filter.string = '{year: 1983}';
+      fields.sort.string = '{}';
+      fields.limit.string = '10';
+      expect(getCurrentQueryContext(fields)).to.equal(
+        'filter: {year: 1983}\nlimit: 10'
+      );
     });
   });
 });
