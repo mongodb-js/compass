@@ -1,4 +1,3 @@
-import { EventEmitter } from 'node:events';
 import { listen, waitUntil } from '@mongodb-js/compass-events';
 import type {
   Runtime,
@@ -14,13 +13,21 @@ import {
   createCaller,
   deserializeEvaluationResult,
   serializeConnectOptions,
-  WorkerProcessMongoshBus,
   WorkerThreadEvaluationListener,
 } from '@mongosh/node-runtime-worker-thread/client';
-import type { ShellMetaRequest } from '../utility/protocol';
+import type {
+  ShellMetaEvent,
+  ShellMetaRequest,
+  ShellTelemetryPayload,
+} from '../utility/protocol';
 import { isShellMeta } from '../utility/protocol';
 
 type DriverOptions = Parameters<typeof serializeConnectOptions>[0];
+
+type ShellTelemetry = {
+  deviceId: string;
+  track: (event: `Shell ${string}`, payload: ShellTelemetryPayload) => void;
+};
 
 const rpcMethods = [
   'init',
@@ -41,8 +48,6 @@ const rpcMethods = [
  */
 export class ShellRuntime implements Runtime {
   evaluationListener: RuntimeEvaluationListener | null = null;
-  /** Read by the shell store (`runtime['eventEmitter']`), as with WorkerRuntime */
-  private eventEmitter: EventEmitter;
   private port: MessagePort;
   private rpc?: Caller<WorkerThreadRuntime, (typeof rpcMethods)[number]>;
   private initPromise: Promise<void>;
@@ -60,17 +65,19 @@ export class ShellRuntime implements Runtime {
     driverOptions: DriverOptions,
     cliOptions: { nodb?: boolean } = {},
     workerOptions: { name?: string } = {},
-    eventEmitter: EventEmitter = new EventEmitter()
+    telemetry: ShellTelemetry = { deviceId: 'unknown', track: () => {} }
   ) {
     this.port = port;
-    this.eventEmitter = eventEmitter;
     this.disposables.adopt(port, (port) => {
       port.postMessage({ meta: 'terminate' } satisfies ShellMetaRequest);
       port.close();
     });
     this.disposables.use(
       listen(port, 'message', ({ data }: MessageEvent) => {
-        if (isShellMeta(data) && data.meta === 'error') this.fail(data.error);
+        if (!isShellMeta(data)) return;
+        const event = data as ShellMetaEvent;
+        if (event.meta === 'error') this.fail(event.error);
+        if (event.meta === 'track') telemetry.track(event.event, event.payload);
       })
     );
     this.disposables.use(
@@ -78,7 +85,13 @@ export class ShellRuntime implements Runtime {
         this.fail(new Error('The embedded shell utility process went away'))
       )
     );
-    this.initPromise = this.init(uri, driverOptions, cliOptions, workerOptions);
+    this.initPromise = this.init(
+      uri,
+      driverOptions,
+      cliOptions,
+      workerOptions,
+      telemetry.deviceId
+    );
   }
 
   private send(request: ShellMetaRequest) {
@@ -97,7 +110,8 @@ export class ShellRuntime implements Runtime {
     uri: string,
     driverOptions: DriverOptions,
     cliOptions: { nodb?: boolean },
-    workerOptions: { name?: string }
+    workerOptions: { name?: string },
+    deviceId: string
   ) {
     const ready = waitUntil(
       this.port,
@@ -106,17 +120,13 @@ export class ShellRuntime implements Runtime {
       { signal: this.failure.signal }
     );
     this.port.start();
-    this.send({ meta: 'spawn', workerOptions });
+    this.send({ meta: 'spawn', workerOptions, deviceId });
     await ready;
 
     const rpc = (this.rpc = createCaller([...rpcMethods], this.port));
     this.disposables.defer(() => rpc[cancel]());
     this.disposables.adopt(
       new WorkerThreadEvaluationListener(this, this.port),
-      (bridge) => bridge.terminate()
-    );
-    this.disposables.adopt(
-      new WorkerProcessMongoshBus(this.eventEmitter, this.port),
       (bridge) => bridge.terminate()
     );
 

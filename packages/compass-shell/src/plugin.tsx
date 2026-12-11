@@ -62,7 +62,7 @@ export function onActivated(
   services: ShellPluginServices,
   { addCleanup, cleanup }: ActivateHelpers
 ) {
-  const { preferences, dataService, logger, track, connectionInfo } = services;
+  const { preferences, dataService, track, connectionInfo } = services;
   const deviceId = preferences.getPreferences().telemetryDeviceId ?? 'unknown';
 
   const store = createStore(
@@ -70,13 +70,8 @@ export function onActivated(
     {
       runtimeId: preferences.getPreferences().enableShell
         ? (initialProps.runtimeId ??
-          createAndStoreRuntime(
-            dataService,
-            logger,
-            track,
-            connectionInfo,
-            deviceId
-          ).id)
+          createAndStoreRuntime(dataService, track, connectionInfo, deviceId)
+            .id)
         : null,
       history: null,
     },

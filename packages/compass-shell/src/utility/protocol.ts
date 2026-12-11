@@ -1,3 +1,10 @@
+import type { TelemetryEvent } from '@mongosh/logging';
+
+export type ShellTelemetryPayload = Exclude<
+  TelemetryEvent,
+  { name: 'Identify' }
+>['payload'];
+
 /**
  * Messages between the renderer's shell runtime and the embedded-shell
  * utility that are about the worker itself rather than for it. Everything
@@ -6,7 +13,7 @@
  */
 export type ShellMetaRequest =
   /** Start the worker. The renderer then talks to it with the runtime's RPC. */
-  | { meta: 'spawn'; workerOptions: { name?: string } }
+  | { meta: 'spawn'; workerOptions: { name?: string }; deviceId: string }
   /** Interrupt the running evaluation from outside the worker thread. */
   | { meta: 'interrupt' }
   | { meta: 'terminate' };
@@ -15,7 +22,13 @@ export type ShellMetaEvent =
   /** The worker failed to start or threw outside an RPC call. */
   | { meta: 'error'; error: Error }
   /** Reply to `interrupt`: false when nothing interruptible was running. */
-  | { meta: 'interrupted'; interrupted: boolean };
+  | { meta: 'interrupted'; interrupted: boolean }
+  /** A telemetry event from mongosh, for the renderer to track. */
+  | {
+      meta: 'track';
+      event: `Shell ${string}`;
+      payload: ShellTelemetryPayload;
+    };
 
 export function isShellMeta(
   data: unknown

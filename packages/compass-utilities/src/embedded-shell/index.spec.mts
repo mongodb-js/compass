@@ -65,7 +65,11 @@ describe('embedded-shell utility', function () {
 
     it('starts the worker runtime in a worker thread', async function () {
       this.timeout(20_000);
-      port.postMessage({ meta: 'spawn', workerOptions: { name: 'test' } });
+      port.postMessage({
+        meta: 'spawn',
+        workerOptions: { name: 'test' },
+        deviceId: 'test-device',
+      });
       const [{ data }] = await once<[MessageEvent]>(port, 'message');
       expect(data).to.equal('ready');
     });

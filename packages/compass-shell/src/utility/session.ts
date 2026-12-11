@@ -1,8 +1,11 @@
+import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { EventEmitter } from 'node:events';
 import { errorFromEvent, listen } from '@mongodb-js/compass-events';
 import Worker from 'web-worker';
 import { interrupt as nativeInterrupt } from 'interruptor';
+import { setupLoggingAndTelemetry } from '@mongosh/logging';
+import { WorkerProcessMongoshBus } from '@mongosh/node-runtime-worker-thread/client';
 import type { InterruptHandle } from 'interruptor';
 import type { Logger } from '@mongodb-js/compass-logging';
 import type { ShellMetaEvent, ShellMetaRequest } from './protocol';
@@ -43,6 +46,7 @@ export class ShellSession
   private readonly workerRuntimePath: string;
   private worker: Worker | null = null;
   private interruptHandle: InterruptHandle | null = null;
+  private readonly workerListeners = new DisposableStack();
   private disposed = false;
 
   constructor(port: MessagePort, options: ShellSessionOptions) {
@@ -90,6 +94,8 @@ export class ShellSession
       });
       return;
     }
+    // Answered by the bus in `setUpLoggingAndTelemetry`
+    if (isRpcCall(data, 'emit')) return;
     this.port.postMessage(data);
   };
 
@@ -107,7 +113,7 @@ export class ShellSession
   private handleMeta(request: ShellMetaRequest) {
     switch (request.meta) {
       case 'spawn':
-        this.spawn(request.workerOptions);
+        this.spawn(request.workerOptions, request.deviceId);
         return;
       case 'interrupt':
         this.interrupt();
@@ -123,7 +129,7 @@ export class ShellSession
     }
   }
 
-  private spawn(workerOptions: { name?: string }) {
+  private spawn(workerOptions: { name?: string }, deviceId: string) {
     this.worker = new Worker(pathToFileURL(this.workerRuntimePath).href, {
       type: 'module',
       name: workerOptions.name,
@@ -136,6 +142,35 @@ export class ShellSession
     );
     this.worker.addEventListener('message', this.onWorkerMessage);
     this.worker.addEventListener('error', this.onWorkerError);
+    this.setUpLoggingAndTelemetry(this.worker, deviceId);
+  }
+
+  private setUpLoggingAndTelemetry(worker: Worker, deviceId: string) {
+    const bus = new EventEmitter();
+    this.workerListeners.adopt(
+      new WorkerProcessMongoshBus(bus, worker),
+      (bridge) => bridge.terminate()
+    );
+    const loggingAndTelemetry = setupLoggingAndTelemetry({
+      bus,
+      analytics: {
+        track: ({ name, payload }) => {
+          // Compass identifies the user itself
+          if (name === 'Identify') return;
+          // Prefixed to avoid collisions with Compass event names
+          this.send({ meta: 'track', event: `Shell ${name}`, payload });
+        },
+        flush: () => Promise.resolve(),
+      },
+      deviceId,
+      userTraits: { platform: process.platform, arch: process.arch },
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-require-imports
+      mongoshVersion: require('../../package.json').version,
+    });
+    loggingAndTelemetry.attachLogger(this.logger.log.unbound);
+    this.workerListeners.defer(() => void loggingAndTelemetry.detachLogger());
+    // Compass tracks its own user id
+    bus.emit('mongosh:new-user', '<compass user>');
   }
 
   private interrupt() {
@@ -159,6 +194,7 @@ export class ShellSession
       'Session disposed'
     );
     this.portListeners.dispose();
+    this.workerListeners.dispose();
     this.worker?.terminate();
     this.port.close();
     this.emit('close');
