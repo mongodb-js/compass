@@ -5,7 +5,6 @@ import {
   ToastBody,
   showErrorDetails,
 } from '@mongodb-js/compass-components';
-import { MongoNetworkError } from 'mongodb';
 import type { MongoServerError } from 'mongodb';
 
 type BulkDeleteSuccessToastProps = {
@@ -81,7 +80,11 @@ type BulkOperationFailureToastProps = {
   type: 'delete' | 'update';
 };
 
-const isNetworkError = (error: Error) => error instanceof MongoNetworkError;
+// Checked by name: errors from the data-service utility arrive as plain
+// `Error`s that keep only the driver's error name
+const isNetworkError = (error: Error) =>
+  error.name === 'MongoNetworkError' ||
+  error.name === 'MongoNetworkTimeoutError';
 
 export function openBulkOperationFailureToast({
   affectedDocuments,

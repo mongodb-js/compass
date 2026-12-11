@@ -3,7 +3,7 @@ import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
 import { mongoLogId } from './logger';
 
 import type { UnboundDataServiceImplLogger } from './logger';
-import connect from './connect';
+import type connect from './connect';
 import type { DataService } from './data-service';
 import type { ConnectionOptions } from './connection-options';
 
@@ -131,11 +131,11 @@ export class ConnectionAttempt {
 export function createConnectionAttempt({
   logger,
   proxyOptions,
-  connectFn = connect,
+  connectFn,
 }: {
   logger: UnboundDataServiceImplLogger;
   proxyOptions: DevtoolsProxyOptions;
-  connectFn?: typeof connect;
+  connectFn: typeof connect;
 }): ConnectionAttempt {
   return new ConnectionAttempt({
     logger,

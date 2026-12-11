@@ -29,7 +29,10 @@ import type {
   InstanceDetails,
   ServerHeartbeatFailure,
 } from '@mongodb-js/mongodb-data-service';
-import { createConnectionAttempt } from '@mongodb-js/mongodb-data-service';
+import {
+  connectInUtility,
+  createConnectionAttempt,
+} from '@mongodb-js/mongodb-data-service';
 import { UUID } from 'bson';
 import { assign, cloneDeep, isEqual, merge } from 'lodash';
 import {
@@ -1810,7 +1813,7 @@ const performConnection = (
         proxyOptions: proxyPreferenceToProxyOptions(
           preferences.getPreferences().proxy
         ),
-        connectFn,
+        connectFn: connectFn ?? connectInUtility,
       });
 
       // Registered before the async option adjustments below so that cancelling

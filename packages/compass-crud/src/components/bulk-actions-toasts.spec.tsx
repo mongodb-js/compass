@@ -19,6 +19,11 @@ import {
   openBulkUpdateFailureToast,
 } from './bulk-actions-toasts';
 
+// The shape of a driver error after it crosses the data-service utility RPC
+class NamedNetworkError extends Error {
+  name = 'MongoNetworkError';
+}
+
 function renderToastPortal() {
   return render(<ToastArea></ToastArea>);
 }
@@ -90,6 +95,15 @@ describe('Bulk Action Toasts', function () {
           expected: [
             'Delete operation - network error occurred.',
             'Connection lost',
+          ],
+        },
+        {
+          modal: openBulkDeleteFailureToast,
+          affected: 2,
+          error: new NamedNetworkError('Connection lost over the utility'),
+          expected: [
+            'Delete operation - network error occurred.',
+            'Connection lost over the utility',
           ],
         },
       ];
