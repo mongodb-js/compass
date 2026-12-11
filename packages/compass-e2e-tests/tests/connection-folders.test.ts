@@ -180,7 +180,7 @@ describe('Connection folders', function () {
 
     // Move a connection into a new folder from its menu
     await browser.selectConnectionMenuItem(first, 'aria/Move to folder');
-    await browser.clickVisible('aria/New folder');
+    await browser.clickVisible('aria/Create new folder');
     await submitFolderModal(browser, 'Work', 'Create');
 
     // Create a folder from the sidebar and file a new connection into it

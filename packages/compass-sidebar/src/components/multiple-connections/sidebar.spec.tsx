@@ -760,7 +760,7 @@ describe('Multiple Connections Sidebar Component', function () {
           userEvent.hover(within(item).getByTestId('base-navigation-item'));
           userEvent.click(within(item).getByLabelText('Show actions'));
           userEvent.click(screen.getByText('Move to folder'));
-          userEvent.click(screen.getByText('New folder'));
+          userEvent.click(screen.getByText('Create new folder'));
 
           const input = await screen.findByLabelText('Folder name');
           userEvent.type(input, name);

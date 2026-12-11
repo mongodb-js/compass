@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **Mongodb Compass**.
-This document was automatically generated on Thu Dec 10 2026.
+This document was automatically generated on Fri Dec 11 2026.
 
 ## List of dependencies
 
