@@ -32,7 +32,7 @@ describe('ShellHeader', function () {
     });
 
     it('renders an info button', function () {
-      expect(screen.getByTestId('shell-info-button')).to.be.visible;
+      expect(screen.getByRole('button', { name: 'Shell Info' })).to.be.visible;
     });
 
     it('does not render the loader', function () {
