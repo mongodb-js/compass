@@ -81,7 +81,7 @@
     "@mongodb-js/compass-workspaces": "^1.10.0",
     "@mongodb-js/mongodb-constants": "^0.34.21",
     "@mongodb-js/mongodb-ns": "^3.2.13",
-    "@mongodb-js/shell-bson-parser": "^2.2.8",
+    "@mongodb-js/shell-bson-parser": "^2.2.9",
     "bson": "^7.3.4",
     "lodash": "^4.18.1",
     "mongodb": "^7.10.0",

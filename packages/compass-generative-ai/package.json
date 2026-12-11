@@ -74,7 +74,7 @@
     "@mongodb-js/mock-data-generator": "^1.2.2",
     "@mongodb-js/mongodb-build-info": "^1.9.24",
     "@mongodb-js/mongodb-schema": "^12.8.20",
-    "@mongodb-js/shell-bson-parser": "^2.2.8",
+    "@mongodb-js/shell-bson-parser": "^2.2.9",
     "@mongodb-js/structured-transfer": "^0.2.0",
     "@mongosh/service-provider-core": "^5.6.2",
     "@mongosh/service-provider-node-driver": "^5.6.12",
