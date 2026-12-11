@@ -73,10 +73,13 @@ describe('ConnectionForm with an Atlas connection', function () {
     const onSaveAndConnectClicked = sinon.spy();
     renderForm(atlasConnectionInfo, { onSaveAndConnectClicked });
 
-    expect(screen.getByTestId('cancel-button')).to.exist;
-    expect(screen.getByTestId('connect-button')).to.have.text('Connect');
-    expect(screen.queryByTestId('save-button')).to.not.exist;
-    expect(screen.queryByTestId('save-and-connect-button')).to.not.exist;
+    expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
+    expect(screen.getByRole('button', { name: 'Connect' })).to.have.text(
+      'Connect'
+    );
+    expect(screen.queryByRole('button', { name: 'Save' })).to.not.exist;
+    expect(screen.queryByRole('button', { name: 'Save & Connect' })).to.not
+      .exist;
 
     userEvent.click(screen.getByRole('button', { name: 'Connect' }));
     await waitFor(
@@ -129,7 +132,7 @@ describe('ConnectionForm with an Atlas connection', function () {
       'To change the read preference, you must first disconnect. Beware that disconnecting might cause work in progress to be lost.Disconnect'
     );
     expect(screen.queryByTestId('read-preferences')).to.not.exist;
-    expect(screen.queryByTestId('connect-button')).to.not.exist;
+    expect(screen.queryByRole('button', { name: 'Connect' })).to.not.exist;
   });
 
   it('connects with X.509 and no client certificate', async function () {

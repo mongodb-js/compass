@@ -75,7 +75,7 @@ describe('Authentication OIDC Connection Form', function () {
       expected: ConnectionOptions | ((expected: ConnectionOptions) => void)
     ): Promise<void> => {
       connectSpy.resetHistory();
-      fireEvent.click(screen.getByTestId('connect-button'));
+      fireEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
       try {
         await waitFor(() => expect(connectSpy).to.have.been.calledOnce);
       } catch {
