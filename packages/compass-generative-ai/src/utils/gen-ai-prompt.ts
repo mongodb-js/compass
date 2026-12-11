@@ -22,13 +22,15 @@ function getCurrentDateInstructions() {
 // without an instruction, rather than relying on the one set in the UI.
 function getPastedQueryInstructions() {
   return [
-    '- If the request includes a query (MongoDB or SQL), start from it: apply the requested change, ' +
-      'or if none is given, return it in the expected format, fixing it if it is invalid. ' +
-      'Never return an empty result.',
+    '- If the <user_prompt> includes a query (in any language or syntax, such as MongoDB shell, ' +
+      'driver code, or SQL), use it as the starting point. Apply the requested change and keep ' +
+      "the rest of the query's content as is, in the expected format. If no change is requested, " +
+      'return it in the expected format, fixing only syntax errors or bugs. If the change cannot ' +
+      'be applied, return the query unchanged rather than an empty result.',
   ];
 }
 
-function buildInstructionsForFindQuery() {
+function buildInstructionsForFindQuery(hasQueryContext: boolean) {
   return [
     'Reduce prose to the minimum, your output will be parsed by a machine. ' +
       'You generate MongoDB find query arguments. Provide filter, project, sort, skip, ' +
@@ -43,24 +45,32 @@ function buildInstructionsForFindQuery() {
     '- Only use the aggregation field when the request cannot be represented with the other fields.',
     '- Do not use the aggregation field if a find query fulfills the objective.',
     '- If specifying latitude and longitude coordinates, list the longitude first, and then latitude.',
-    '- If a <user_query_context> block is provided, it contains the query currently set in the query bar. ' +
-      'It may or may not be relevant to the request: if the request is an iteration on it, build on it ' +
-      'and preserve its structure and comments; otherwise ignore it.',
+    ...(hasQueryContext
+      ? [
+          '- If a <user_query_context> block is provided, it contains the query currently set in the query bar. ' +
+            'It may or may not be relevant to the request: if the request is an iteration on it, build on it ' +
+            'and preserve its structure and comments; otherwise ignore it.',
+        ]
+      : []),
     ...getPastedQueryInstructions(),
     ...getCurrentDateInstructions(),
   ].join('\n');
 }
 
-function buildInstructionsForAggregateQuery() {
+function buildInstructionsForAggregateQuery(hasAggregationContext: boolean) {
   return [
     'Reduce prose to the minimum, your output will be parsed by a machine. ' +
       'You generate MongoDB aggregation pipelines. Provide only the aggregation ' +
       'pipeline contents in an array in shell syntax, wrapped with XML delimiters as follows:',
     '<aggregation>[]</aggregation>',
     'Additional instructions:',
-    '- If a <user_aggregation_context> block is provided, it contains the aggregation currently set in the pipeline editor. ' +
-      'It may or may not be relevant to the request: if the request is an iteration on it, build on it ' +
-      'and preserve its structure and comments; otherwise ignore it.',
+    ...(hasAggregationContext
+      ? [
+          '- If a <user_aggregation_context> block is provided, it contains the aggregation currently set in the pipeline editor. ' +
+            'It may or may not be relevant to the request: if the request is an iteration on it, build on it ' +
+            'and preserve its structure and comments; otherwise ignore it.',
+        ]
+      : []),
     '- If specifying latitude and longitude coordinates, list the longitude first, and then latitude.',
     '- Only pass the contents of the aggregation, no surrounding syntax.',
     '- Do not use database-level aggregation stages ' +
@@ -127,6 +137,14 @@ export function escapeUserInput(input: string): string {
   return escapeXmlTags(input, RESERVED_XML_TAGS);
 }
 
+// An empty query (`{}`) or pipeline (`[]`) carries nothing to iterate on, so
+// treat it as no context at all: the prompt then gets neither the context
+// block nor the instructions that reference it.
+function hasContext(context: string | undefined): context is string {
+  const trimmed = context?.trim();
+  return !!trimmed && trimmed !== '{}' && trimmed !== '[]';
+}
+
 function buildUserPromptForQuery({
   type,
   userInput,
@@ -160,7 +178,7 @@ function buildUserPromptForQuery({
     );
   }
   const currentContext = type === 'find' ? currentQuery : currentAggregation;
-  if (currentContext) {
+  if (hasContext(currentContext)) {
     // Pushed before the sample documents so that when the prompt is too
     // large, the sample documents are dropped before the current
     // query/aggregation context.
@@ -233,17 +251,15 @@ export type AiQueryPrompt = {
   };
 };
 
-function buildMetadata({
-  type,
-  analyticsId,
-  requestId,
-  enableStorage,
-}: BuildMetadataOptions): AiQueryPrompt['metadata'] {
+function buildMetadata(
+  { type, analyticsId, requestId, enableStorage }: BuildMetadataOptions,
+  currentContext?: string
+): AiQueryPrompt['metadata'] {
   return {
     instructions:
       type === 'find'
-        ? buildInstructionsForFindQuery()
-        : buildInstructionsForAggregateQuery(),
+        ? buildInstructionsForFindQuery(hasContext(currentContext))
+        : buildInstructionsForAggregateQuery(hasContext(currentContext)),
     analyticsId,
     requestId,
     sensitiveStorage: enableStorage ? 'true' : 'false',
@@ -263,12 +279,10 @@ export function buildFindQueryPrompt({
   });
   return {
     prompt,
-    metadata: buildMetadata({
-      type,
-      analyticsId,
-      requestId,
-      enableStorage,
-    }),
+    metadata: buildMetadata(
+      { type, analyticsId, requestId, enableStorage },
+      restOfTheOptions.currentQuery
+    ),
   };
 }
 
@@ -285,6 +299,9 @@ export function buildAggregateQueryPrompt({
   });
   return {
     prompt,
-    metadata: buildMetadata({ type, analyticsId, requestId, enableStorage }),
+    metadata: buildMetadata(
+      { type, analyticsId, requestId, enableStorage },
+      restOfTheOptions.currentAggregation
+    ),
   };
 }

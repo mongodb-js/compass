@@ -299,6 +299,46 @@ describe('GenAI Prompts', function () {
       expect(prompt).to.not.include('user_aggregation_context');
     });
 
+    it('includes the context instructions only when a context is provided', function () {
+      expect(
+        buildFindQueryPrompt(OPTIONS).metadata.instructions
+      ).to.not.include('user_query_context');
+      expect(
+        buildAggregateQueryPrompt(OPTIONS).metadata.instructions
+      ).to.not.include('user_aggregation_context');
+
+      const find = buildFindQueryPrompt({
+        ...OPTIONS,
+        currentQuery: 'filter: {year: 1983}',
+      });
+      expect(find.metadata.instructions).to.include(
+        'If a <user_query_context> block is provided'
+      );
+
+      const aggregate = buildAggregateQueryPrompt({
+        ...OPTIONS,
+        currentAggregation: '[{$match: {year: 1983}}]',
+      });
+      expect(aggregate.metadata.instructions).to.include(
+        'If a <user_aggregation_context> block is provided'
+      );
+    });
+
+    it('treats an empty query or pipeline as no context', function () {
+      const find = buildFindQueryPrompt({ ...OPTIONS, currentQuery: '{}' });
+      expect(find.prompt).to.not.include('user_query_context');
+      expect(find.metadata.instructions).to.not.include('user_query_context');
+
+      const aggregate = buildAggregateQueryPrompt({
+        ...OPTIONS,
+        currentAggregation: '[]',
+      });
+      expect(aggregate.prompt).to.not.include('user_aggregation_context');
+      expect(aggregate.metadata.instructions).to.not.include(
+        'user_aggregation_context'
+      );
+    });
+
     it('escapes the context tag in the provided context', function () {
       const { prompt } = buildFindQueryPrompt({
         ...OPTIONS,
@@ -329,5 +369,24 @@ describe('GenAI Prompts', function () {
       expect(prompt).to.include('user_query_context');
       expect(prompt).to.not.include('Sample documents from the collection:');
     });
+  });
+
+  describe('pasted query instructions', function () {
+    // Whether the request contains a pasted query can only be known by the
+    // model, so these instructions are included in every prompt.
+    for (const [name, build] of [
+      ['find', buildFindQueryPrompt],
+      ['aggregate', buildAggregateQueryPrompt],
+    ] as const) {
+      it(`are always included for ${name} prompts`, function () {
+        const { metadata } = build(OPTIONS);
+        expect(metadata.instructions).to.include(
+          'If the <user_prompt> includes a query'
+        );
+        expect(metadata.instructions).to.include(
+          'return the query unchanged rather than an empty result'
+        );
+      });
+    }
   });
 });
