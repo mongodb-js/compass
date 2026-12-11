@@ -29,6 +29,15 @@ type ShellTelemetry = {
   track: (event: `Shell ${string}`, payload: ShellTelemetryPayload) => void;
 };
 
+export type ShellRuntimeOptions = {
+  port: MessagePort;
+  uri: string;
+  driverOptions: DriverOptions;
+  cliOptions?: { nodb?: boolean };
+  workerOptions?: { name?: string };
+  telemetry: ShellTelemetry;
+};
+
 const rpcMethods = [
   'init',
   'evaluate',
@@ -59,14 +68,8 @@ export class ShellRuntime implements Runtime {
   /** Everything the session owns, released in reverse by `terminate` */
   private disposables = new DisposableStack();
 
-  constructor(
-    port: MessagePort,
-    uri: string,
-    driverOptions: DriverOptions,
-    cliOptions: { nodb?: boolean } = {},
-    workerOptions: { name?: string } = {},
-    telemetry: ShellTelemetry = { deviceId: 'unknown', track: () => {} }
-  ) {
+  constructor(options: ShellRuntimeOptions) {
+    const { port, telemetry } = options;
     this.port = port;
     this.disposables.adopt(port, (port) => {
       port.postMessage({ meta: 'terminate' } satisfies ShellMetaRequest);
@@ -85,13 +88,7 @@ export class ShellRuntime implements Runtime {
         this.fail(new Error('The embedded shell utility process went away'))
       )
     );
-    this.initPromise = this.init(
-      uri,
-      driverOptions,
-      cliOptions,
-      workerOptions,
-      telemetry.deviceId
-    );
+    this.initPromise = this.init(options);
   }
 
   private send(request: ShellMetaRequest) {
@@ -106,13 +103,13 @@ export class ShellRuntime implements Runtime {
     this.rpc?.[cancel]();
   }
 
-  private async init(
-    uri: string,
-    driverOptions: DriverOptions,
-    cliOptions: { nodb?: boolean },
-    workerOptions: { name?: string },
-    deviceId: string
-  ) {
+  private async init({
+    uri,
+    driverOptions,
+    cliOptions = {},
+    workerOptions = {},
+    telemetry: { deviceId },
+  }: ShellRuntimeOptions) {
     const ready = waitUntil(
       this.port,
       'message',

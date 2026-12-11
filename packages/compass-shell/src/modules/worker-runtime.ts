@@ -29,18 +29,16 @@ export function createWorkerRuntime(
     );
   }
 
-  return new ShellRuntime(
-    openUtilityPort('embedded-shell'),
-    driverUrl,
+  return new ShellRuntime({
+    port: openUtilityPort('embedded-shell'),
+    uri: driverUrl,
     driverOptions,
-    cliOptions ?? {},
-    {
-      name: 'Compass Shell Worker',
-    },
-    {
+    cliOptions: cliOptions ?? {},
+    workerOptions: { name: 'Compass Shell Worker' },
+    telemetry: {
       deviceId,
       // Always tracked here: Compass's track checks whether telemetry is on
       track: (event, payload) => track(event, payload, connectionInfo.current),
-    }
-  );
+    },
+  });
 }

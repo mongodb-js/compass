@@ -13,17 +13,16 @@ describe('ShellRuntime', function () {
     renderer = channel.port1;
     utility = channel.port2;
     tracked = [];
-    runtime = new ShellRuntime(
-      renderer,
-      '',
-      { productName: 'Compass', productDocsLink: '' },
-      { nodb: true },
-      {},
-      {
+    runtime = new ShellRuntime({
+      port: renderer,
+      uri: '',
+      driverOptions: { productName: 'Compass', productDocsLink: '' },
+      cliOptions: { nodb: true },
+      telemetry: {
         deviceId: 'test-device',
         track: (event, payload) => tracked.push([event, payload]),
-      }
-    );
+      },
+    });
   });
 
   afterEach(async function () {

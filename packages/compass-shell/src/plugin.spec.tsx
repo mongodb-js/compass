@@ -1,4 +1,3 @@
-import { EventEmitter } from 'node:events';
 import { expect } from 'chai';
 import React from 'react';
 import {
@@ -13,15 +12,12 @@ import { WorkspaceTab } from './index';
 
 type EvaluateArgs = Parameters<ShellRuntime['evaluate']>;
 
-type TestRuntime = Pick<ShellRuntime, 'evaluate' | 'terminate'> & {
-  eventEmitter: EventEmitter;
-};
+type TestRuntime = Pick<ShellRuntime, 'evaluate' | 'terminate'>;
 
 function setTestRuntime(
   onEvaluate: (...args: EvaluateArgs) => void = () => {}
 ) {
   const runtime: TestRuntime = {
-    eventEmitter: new EventEmitter(),
     terminate() {
       return Promise.resolve();
     },
