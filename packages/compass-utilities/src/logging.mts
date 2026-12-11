@@ -12,14 +12,27 @@ import type { UtilityParentPort } from './ipc.mts';
  * `name` is the utility's directory name; its upper-cased form is the log
  * component. Logs one line identifying the process, so every utility's boot
  * shows up the same way.
+ *
+ * Every line is tagged with `utility` and `pid`: code that logs through
+ * `log.unbound` (DataServiceImpl, for one) picks its own component, so the
+ * component alone does not say which process wrote the line.
  */
 export function createUtilityLogger(
   parentPort: UtilityParentPort,
   name: string
 ): Logger {
-  const logger = createGenericLogger(name.toUpperCase(), (channel, data) => {
-    parentPort.postMessage({ channel, data });
-  });
+  // Stringified, not templated: web workers have no `process.pid`, and a bare
+  // `undefined` would make the line invalid JSON
+  const tag = `,${JSON.stringify({ utility: name, pid: process.pid }).slice(1)}`;
+  const logger = createGenericLogger(
+    name.toUpperCase(),
+    (channel, { line }: { line: string }) => {
+      parentPort.postMessage({
+        channel,
+        data: { line: line.replace(/}(\s*)$/, `${tag}$1`) },
+      });
+    }
+  );
   logger.log.info(logger.mongoLogId(1_001_000_442), 'Utility', 'Started', {
     pid: process.pid,
     ppid: process.ppid,

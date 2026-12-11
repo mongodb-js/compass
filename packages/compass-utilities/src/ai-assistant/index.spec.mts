@@ -41,6 +41,8 @@ describe('ai-assistant utility', function () {
       id: 1_001_000_442,
       ctx: 'Utility',
       msg: 'Started',
+      utility: 'ai-assistant',
+      pid: process.pid,
     });
     expect(entry.attr).to.include({ pid: process.pid, ppid: process.ppid });
     expect(entry.attr.startupMs).to.be.a('number');

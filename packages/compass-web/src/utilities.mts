@@ -17,6 +17,14 @@ const UTILITIES: Map<string, () => CrossOriginWorker> = new Map([
         { name: 'ai-assistant' }
       ),
   ],
+  [
+    'data-service',
+    () =>
+      new CrossOriginWorker(
+        new URL('@mongodb-js/compass-utilities/data-service', import.meta.url),
+        { name: 'data-service' }
+      ),
+  ],
 ]);
 
 export function startUtilities(
