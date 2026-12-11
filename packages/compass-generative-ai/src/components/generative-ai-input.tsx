@@ -328,7 +328,7 @@ function GenerativeAIInput({
   errorMessage,
   errorCode,
   isFetching,
-  placeholder = 'Tell us what to find (e.g. movies from 2000) or paste a query in another language (SQL, Java, etc.)',
+  placeholder = 'Tell us what to find (e.g. movies from 2000) or paste a read-only query in another language (SQL, Java, etc.)',
   show,
   onCancelRequest,
   onClose,
