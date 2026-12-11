@@ -235,7 +235,7 @@ describe('IndexesToolbar Component', function () {
         });
         expect(onCreateRegularIndexClickSpy).to.not.have.been.called;
 
-        screen.getByTestId('open-create-index-modal-button').click();
+        screen.getByRole('button', { name: 'Create Index' }).click();
 
         expect(onCreateRegularIndexClickSpy).to.have.been.calledOnce;
       });
@@ -300,7 +300,7 @@ describe('IndexesToolbar Component', function () {
       renderIndexesToolbar({
         isRefreshing: false,
       });
-      const refreshButton = screen.getByTestId('refresh-indexes-button');
+      const refreshButton = screen.getByRole('button', { name: /refresh/i });
       expect(refreshButton).to.exist;
       expect(refreshButton.getAttribute('aria-disabled')).to.equal('false');
     });
@@ -309,7 +309,7 @@ describe('IndexesToolbar Component', function () {
       renderIndexesToolbar({
         isRefreshing: true,
       });
-      const refreshButton = screen.getByTestId('refresh-indexes-button');
+      const refreshButton = screen.getByRole('button', { name: /refresh/i });
       expect(refreshButton).to.exist;
       expect(refreshButton.getAttribute('aria-disabled')).to.not.be.null;
       expect(within(refreshButton).getByTitle(/refreshing indexes/i)).to.exist;
@@ -320,7 +320,7 @@ describe('IndexesToolbar Component', function () {
       renderIndexesToolbar({
         onRefreshIndexes: onRefreshIndexesSpy,
       });
-      const refreshButton = screen.getByTestId('refresh-indexes-button');
+      const refreshButton = screen.getByRole('button', { name: /refresh/i });
       expect(onRefreshIndexesSpy.callCount).to.equal(0);
       userEvent.click(refreshButton);
       expect(onRefreshIndexesSpy).to.have.been.calledOnce;
@@ -332,7 +332,9 @@ describe('IndexesToolbar Component', function () {
       renderIndexesToolbar({
         hasTooManyIndexes: true,
       });
-      expect(() => screen.getByTestId('insight-badge-button')).to.not.throw();
+      expect(() =>
+        screen.getByRole('button', { name: /insight/i })
+      ).to.not.throw();
     });
 
     context('and when there is an error', function () {
@@ -341,7 +343,9 @@ describe('IndexesToolbar Component', function () {
           hasTooManyIndexes: true,
           errorMessage: 'Something bad happened',
         });
-        expect(() => screen.getByTestId('insight-badge-button')).to.throw();
+        expect(() =>
+          screen.getByRole('button', { name: /insight/i })
+        ).to.throw();
       });
     });
   });

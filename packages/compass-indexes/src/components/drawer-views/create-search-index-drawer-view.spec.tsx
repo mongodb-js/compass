@@ -65,11 +65,9 @@ describe('CreateSearchIndexDrawerView', function () {
         .to.exist;
       expect(screen.getByTestId('create-search-index-drawer-view-editor')).to
         .exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
       expect(
-        screen.getByTestId('create-search-index-drawer-view-cancel-button')
-      ).to.exist;
-      expect(
-        screen.getByTestId('create-search-index-drawer-view-submit-button')
+        screen.getByRole('button', { name: /^Create (Vector )?Search Index$/ })
       ).to.exist;
     });
 
@@ -105,7 +103,7 @@ describe('CreateSearchIndexDrawerView', function () {
         screen.getByTestId('create-search-index-drawer-view-title').textContent
       ).to.include('Vector Search Index');
       expect(
-        screen.getByTestId('create-search-index-drawer-view-submit-button')
+        screen.getByRole('button', { name: /^Create (Vector )?Search Index$/ })
       ).to.exist;
     });
 
@@ -152,9 +150,9 @@ describe('CreateSearchIndexDrawerView', function () {
         isBusy: false,
       });
 
-      const submitButton = screen.getByTestId(
-        'create-search-index-drawer-view-submit-button'
-      );
+      const submitButton = screen.getByRole('button', {
+        name: /^Create (Vector )?Search Index$/,
+      });
       expect(submitButton).to.have.attribute('aria-disabled', 'false');
     });
   });
@@ -201,9 +199,9 @@ describe('CreateSearchIndexDrawerView', function () {
         expect(lintMarkers.length).to.be.greaterThan(0);
       });
 
-      const submitButton = screen.getByTestId(
-        'create-search-index-drawer-view-submit-button'
-      );
+      const submitButton = screen.getByRole('button', {
+        name: /^Create (Vector )?Search Index$/,
+      });
       expect(submitButton).to.have.attribute('aria-disabled', 'false');
     });
 
@@ -212,9 +210,9 @@ describe('CreateSearchIndexDrawerView', function () {
 
       // The default template should be valid - wait for validation to complete
       await waitFor(() => {
-        const submitButton = screen.getByTestId(
-          'create-search-index-drawer-view-submit-button'
-        );
+        const submitButton = screen.getByRole('button', {
+          name: /^Create (Vector )?Search Index$/,
+        });
         expect(submitButton).to.have.attribute('aria-disabled', 'false');
       });
     });
@@ -232,9 +230,9 @@ describe('CreateSearchIndexDrawerView', function () {
 
       // Wait for validation to run and button to be disabled
       await waitFor(() => {
-        const submitButton = screen.getByTestId(
-          'create-search-index-drawer-view-submit-button'
-        );
+        const submitButton = screen.getByRole('button', {
+          name: /^Create (Vector )?Search Index$/,
+        });
         expect(submitButton).to.have.attribute('aria-disabled', 'true');
       });
     });
@@ -247,9 +245,9 @@ describe('CreateSearchIndexDrawerView', function () {
         { preferences: { readOnly: true } }
       );
 
-      const submitButton = screen.getByTestId(
-        'create-search-index-drawer-view-submit-button'
-      );
+      const submitButton = screen.getByRole('button', {
+        name: /^Create (Vector )?Search Index$/,
+      });
       expect(submitButton).to.have.attribute('aria-disabled', 'true');
 
       const editor = screen.getByTestId(
