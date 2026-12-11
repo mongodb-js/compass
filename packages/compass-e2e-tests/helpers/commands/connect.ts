@@ -163,7 +163,7 @@ export async function waitForConnectionResult(
           connected: true,
         })
       )
-      .waitForDisplayed();
+      .waitForDisplayed(waitOptions);
   } else if (connectionStatus === 'failure') {
     await browser
       .$(Selectors.ConnectionToastErrorText)
