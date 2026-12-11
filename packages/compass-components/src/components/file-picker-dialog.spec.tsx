@@ -37,7 +37,7 @@ describe('FileInput', function () {
       />
     );
 
-    const button = screen.getByTestId('file-input-button');
+    const button = screen.getByRole('button', { name: 'Select a file' });
     expect(button.textContent).to.equal('Select a file…');
   });
 
@@ -52,7 +52,7 @@ describe('FileInput', function () {
       />
     );
 
-    const button = screen.getByTestId('file-input-button');
+    const button = screen.getByRole('button', { name: 'Select a file' });
     expect(button.textContent).to.equal('Select a file…');
   });
 
@@ -67,7 +67,7 @@ describe('FileInput', function () {
       />
     );
 
-    const button = screen.getByTestId('file-input-button');
+    const button = screen.getByRole('button', { name: 'Select a file' });
     expect(button.textContent).to.equal('Select files…');
   });
 
@@ -82,7 +82,7 @@ describe('FileInput', function () {
       />
     );
 
-    const button = screen.getByTestId('file-input-button');
+    const button = screen.getByRole('button', { name: 'Select a file' });
     expect(button.textContent).to.equal('a.png');
   });
 
@@ -97,7 +97,7 @@ describe('FileInput', function () {
       />
     );
 
-    const button = screen.getByTestId('file-input-button');
+    const button = screen.getByRole('button', { name: 'Select a file' });
     expect(button.textContent).to.equal('a.png, b.png');
   });
 
@@ -668,7 +668,9 @@ describe('FileInput', function () {
       });
 
       it('calls to open a file input', async function () {
-        const selectFileButton = screen.getByTestId('file-input-button');
+        const selectFileButton = screen.getByRole('button', {
+          name: 'Select a file',
+        });
         await waitFor(() => fireEvent.click(selectFileButton));
 
         expect(spy).to.been.calledOnce;

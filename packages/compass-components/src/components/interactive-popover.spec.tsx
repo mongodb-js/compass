@@ -129,7 +129,7 @@ describe('InteractivePopover Component', function () {
     });
     expect(openSpy.calledOnce).to.be.false;
 
-    const button = screen.getByTestId('interactive-popover-close-button');
+    const button = screen.getByRole('button', { name: 'Close' });
     button.click();
     expect(openSpy.calledOnce).to.be.true;
     expect(openSpy.firstCall.firstArg).to.equal(false);
@@ -141,8 +141,7 @@ describe('InteractivePopover Component', function () {
       hideCloseButton: true,
     });
 
-    expect(screen.queryByTestId('interactive-popover-close-button')).to.not
-      .exist;
+    expect(screen.queryByRole('button', { name: 'Close' })).to.not.exist;
   });
 
   it('should close when escape key is pressed', function () {
@@ -216,12 +215,14 @@ describe('InteractivePopover Component', function () {
       setOpen: openSpy,
     });
 
-    const triggerButton = screen.getByTestId('trigger-button');
+    const triggerButton = screen.getByRole('button', {
+      name: 'Trigger Button Text',
+    });
     triggerButton.addEventListener('focus', () => {
       done();
     });
 
-    const closeButton = screen.getByTestId('interactive-popover-close-button');
+    const closeButton = screen.getByRole('button', { name: 'Close' });
     closeButton.click();
   });
 });

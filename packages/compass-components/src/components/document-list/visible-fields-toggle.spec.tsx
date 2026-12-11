@@ -94,7 +94,6 @@ describe('DocumentFieldsToggleGroup', function () {
       ></TestComponent>
     );
 
-    expect(screen.queryByTestId('show-more-fields-button')).to.eq(null);
-    expect(screen.queryByTestId('hide-fields-button')).to.eq(null);
+    expect(screen.queryByRole('button')).to.eq(null);
   });
 });
