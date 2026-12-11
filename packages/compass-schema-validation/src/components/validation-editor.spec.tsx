@@ -44,8 +44,6 @@ async function renderValidationEditor(
   );
 }
 
-const updateValidationTestId = 'update-validation-button';
-
 describe('ValidationEditor [Component]', function () {
   context(
     'when it is an editable mode but editing is not yet enabled',
@@ -63,10 +61,10 @@ describe('ValidationEditor [Component]', function () {
       it('does not allow to edit the editor', function () {
         expect(screen.getByTestId('validation-editor')).to.exist;
         expect(screen.getByRole('textbox').ariaReadOnly).to.eq('true');
-        expect(screen.getByTestId('enable-edit-validation-button')).to.be
+        expect(screen.getByRole('button', { name: 'Edit rules' })).to.be
           .visible;
         expect(onClickEnableEditRulesSpy).to.not.have.been.called;
-        userEvent.click(screen.getByTestId('enable-edit-validation-button'));
+        userEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
         expect(onClickEnableEditRulesSpy).to.have.been.calledOnce;
       });
     }
@@ -82,8 +80,7 @@ describe('ValidationEditor [Component]', function () {
 
     it('allows to edit the editor', function () {
       expect(screen.getByRole('textbox').ariaReadOnly).to.eq(null);
-      expect(screen.queryByTestId('enable-edit-validation-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Edit rules' })).to.not.exist;
     });
   });
 
@@ -96,8 +93,7 @@ describe('ValidationEditor [Component]', function () {
 
     it('sets editor into readonly mode', function () {
       expect(screen.getByRole('textbox').ariaReadOnly).to.eq('true');
-      expect(screen.queryByTestId('enable-edit-validation-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Edit rules' })).to.not.exist;
     });
   });
 
@@ -195,7 +191,7 @@ describe('ValidationEditor [Component]', function () {
     });
 
     it('does not allow applying the rules', function () {
-      const applyBtn = screen.queryByTestId(updateValidationTestId);
+      const applyBtn = screen.queryByRole('button', { name: 'Apply' });
       expect(applyBtn).to.not.exist;
     });
   });
@@ -215,7 +211,7 @@ describe('ValidationEditor [Component]', function () {
     });
 
     it('allows to apply changes', function () {
-      const applyBtn = screen.getByTestId(updateValidationTestId);
+      const applyBtn = screen.getByRole('button', { name: 'Apply' });
       expect(applyBtn).to.be.visible;
       expect(applyBtn).to.have.attribute('aria-disabled', 'false');
     });
@@ -237,7 +233,7 @@ describe('ValidationEditor [Component]', function () {
     });
 
     it('disables the apply button and shows a spin loader', function () {
-      const applyBtn = screen.queryByTestId(updateValidationTestId);
+      const applyBtn = screen.queryByTestId('update-validation-button');
       expect(applyBtn).to.be.visible;
       expect(applyBtn).to.have.attribute('aria-disabled', 'true');
     });

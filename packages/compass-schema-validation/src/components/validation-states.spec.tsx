@@ -178,7 +178,7 @@ describe('ValidationStates [Component]', function () {
 
       it('renders the rules but does not offer to edit them', function () {
         expect(screen.getByTestId('validation-editor')).to.exist;
-        expect(screen.queryByTestId('enable-edit-validation-button')).to.not
+        expect(screen.queryByRole('button', { name: 'Edit rules' })).to.not
           .exist;
       });
     }
@@ -208,8 +208,7 @@ describe('ValidationStates [Component]', function () {
     });
 
     it('does not offer to edit the rules', function () {
-      expect(screen.queryByTestId('enable-edit-validation-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Edit rules' })).to.not.exist;
     });
   });
 
