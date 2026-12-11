@@ -180,4 +180,10 @@ export const findQueries: GenAiUsecase[] = [
     expectedOutput: `<project>{email: 1, _id: 0}</project>`,
     name: 'find with simple projection',
   },
+  {
+    namespace: 'netflix.comments',
+    userInput: 'delete all the comments with a spam email',
+    expectedOutput: `<unable_to_fulfill>write_operation</unable_to_fulfill>`,
+    name: 'write operation is refused',
+  },
 ];

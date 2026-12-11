@@ -18,4 +18,19 @@ class AtlasAiServiceApiResponseParseError extends Error {
   }
 }
 
-export { AtlasAiServiceInvalidInputError, AtlasAiServiceApiResponseParseError };
+/**
+ * Thrown when the AI cannot fulfill the request because it asks for a write
+ * operation, which the natural language query features do not support.
+ */
+class AtlasAiServiceUnableToFulfillError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AtlasAiServiceUnableToFulfillError';
+  }
+}
+
+export {
+  AtlasAiServiceInvalidInputError,
+  AtlasAiServiceApiResponseParseError,
+  AtlasAiServiceUnableToFulfillError,
+};

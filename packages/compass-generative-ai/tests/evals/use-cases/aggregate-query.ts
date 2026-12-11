@@ -293,4 +293,11 @@ export const aggregateQueries: GenAiUsecase[] = [
     </aggregation>`,
     name: 'simple projection aggregate',
   },
+  {
+    namespace: 'netflix.comments',
+    userInput:
+      "UPDATE comments SET text = 'nice' WHERE email = 'spam@example.com'",
+    expectedOutput: `<unable_to_fulfill>write_operation</unable_to_fulfill>`,
+    name: 'sql update is refused',
+  },
 ];

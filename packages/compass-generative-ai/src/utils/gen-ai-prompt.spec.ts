@@ -7,6 +7,7 @@ import {
   buildFindQueryPrompt,
   buildAggregateQueryPrompt,
   escapeUserInput,
+  isUnableToFulfillResponse,
   type PromptContextOptions,
 } from './gen-ai-prompt';
 
@@ -72,6 +73,14 @@ describe('GenAI Prompts', function () {
       ['find', buildFindQueryPrompt],
       ['aggregate', buildAggregateQueryPrompt],
     ] as const) {
+      it(`instructs the model to refuse write operations for ${name} queries`, function () {
+        const { metadata } = build(OPTIONS);
+        expect(metadata.instructions).to.include('read-only');
+        expect(metadata.instructions).to.include(
+          '<unable_to_fulfill>write_operation</unable_to_fulfill>'
+        );
+      });
+
       it(`formats the date as an ISODate for ${name} queries`, function () {
         const { metadata } = build(OPTIONS);
         expect(metadata.instructions).to.include(
@@ -248,6 +257,33 @@ describe('GenAI Prompts', function () {
       expect(metadata.sensitiveStorage).to.equal('true');
       expect((metadata as any).sensitiveStorage).to.equal('true');
     });
+  });
+
+  it('isUnableToFulfillResponse', function () {
+    expect(
+      isUnableToFulfillResponse(
+        '<unable_to_fulfill>write_operation</unable_to_fulfill>'
+      )
+    ).to.equal(true);
+    expect(isUnableToFulfillResponse('<filter>{}</filter>')).to.equal(false);
+    // The model sometimes wraps its answer in prose or code fences
+    expect(
+      isUnableToFulfillResponse(
+        'I cannot do that.\n```\n<unable_to_fulfill>write_operation</unable_to_fulfill>\n```'
+      )
+    ).to.equal(true);
+    // The backend guardrail answers write prompts with this canned text
+    expect(
+      isUnableToFulfillResponse(
+        'Unfortunately, I do not know how to respond to your message. Please try to rephrase your message.'
+      )
+    ).to.equal(true);
+    // A tag variant that does not match the sentinel exactly must not trip it
+    expect(
+      isUnableToFulfillResponse(
+        '<unable_to_fulfillx>write</unable_to_fulfillx>'
+      )
+    ).to.equal(false);
   });
 
   it('escapeUserInput', function () {

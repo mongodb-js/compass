@@ -18,6 +18,34 @@ function getCurrentDateInstructions() {
   ];
 }
 
+// The sentinel tag is how the client detects write-operation requests:
+// parsing ignores unknown tags, so the raw response is checked for it before
+// the query fields are validated. In practice the backend guardrail answers
+// write-operation prompts with a canned refusal before the model sees them,
+// so the sentinel only fires once the backend starts returning the tag (or
+// the guardrail is removed). The canned text is matched as a prose substring:
+// if the backend ever changes its wording, detection silently degrades to the
+// generic query-generation error.
+const UNABLE_TO_FULFILL_TAG = 'unable_to_fulfill';
+const CANNED_GUARDRAIL_RESPONSE = 'do not know how to respond';
+
+function getReadOnlyInstructions() {
+  return [
+    '- This generator is read-only: it cannot run write operations. ' +
+      'If the request asks to insert, update, delete or drop data, or to ' +
+      'create or drop a collection or index (including SQL UPDATE, DELETE, ' +
+      'INSERT or DROP statements), do not generate a query. Instead return ' +
+      `<${UNABLE_TO_FULFILL_TAG}>write_operation</${UNABLE_TO_FULFILL_TAG}> and nothing else.`,
+  ];
+}
+
+export function isUnableToFulfillResponse(response: string): boolean {
+  return (
+    response.includes(`<${UNABLE_TO_FULFILL_TAG}>`) ||
+    response.includes(CANNED_GUARDRAIL_RESPONSE)
+  );
+}
+
 function buildInstructionsForFindQuery() {
   return [
     'Reduce prose to the minimum, your output will be parsed by a machine. ' +
@@ -33,6 +61,7 @@ function buildInstructionsForFindQuery() {
     '- Only use the aggregation field when the request cannot be represented with the other fields.',
     '- Do not use the aggregation field if a find query fulfills the objective.',
     '- If specifying latitude and longitude coordinates, list the longitude first, and then latitude.',
+    ...getReadOnlyInstructions(),
     ...getCurrentDateInstructions(),
   ].join('\n');
 }
@@ -49,6 +78,7 @@ function buildInstructionsForAggregateQuery() {
     '- Do not use database-level aggregation stages ' +
       'such as $documents, $changeStream, $changeStreamSplitLargeEvent, $currentOp, $listLocalSessions, or $queryStats. ' +
       'This aggregation runs against a collection, not a database.',
+    ...getReadOnlyInstructions(),
     ...getCurrentDateInstructions(),
   ].join('\n');
 }
