@@ -517,7 +517,9 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
               );
               screen.getByTestId('update-query-aggregation-checkbox').click();
 
-              userEvent.click(screen.getByTestId('submit-button'));
+              userEvent.click(
+                screen.getByRole('button', { name: 'Run Query' })
+              );
               await waitFor(() => {
                 expect(
                   workspaces.openCollectionWorkspace
@@ -581,7 +583,7 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
             );
             screen.getByTestId('update-query-aggregation-checkbox').click();
 
-            userEvent.click(screen.getByTestId('submit-button'));
+            userEvent.click(screen.getByRole('button', { name: 'Run Query' }));
             await waitFor(() => {
               expect(
                 workspaces.openCollectionWorkspace
@@ -673,7 +675,9 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
                 )
               );
 
-              userEvent.click(screen.getByTestId('submit-button'));
+              userEvent.click(
+                screen.getByRole('button', { name: 'Run Query' })
+              );
               await waitFor(() => {
                 expect(
                   workspaces.openCollectionWorkspace
@@ -741,7 +745,9 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
               );
               screen.getByTestId('update-query-aggregation-checkbox').click();
 
-              userEvent.click(screen.getByTestId('submit-button'));
+              userEvent.click(
+                screen.getByRole('button', { name: 'Run Query' })
+              );
               await waitFor(() => {
                 expect(
                   workspaces.openCollectionWorkspace
