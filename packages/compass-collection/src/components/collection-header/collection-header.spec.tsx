@@ -169,8 +169,8 @@ describe('CollectionHeader [Component]', function () {
       renderCollectionHeader({
         sourcePipeline: [{ $match: { $text: {} } }],
       });
-      expect(screen.getByTestId('insight-badge-button')).to.exist;
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      expect(screen.getByRole('button', { name: /insight/i })).to.exist;
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
       expect(screen.getByText('Alternate text search options available')).to
         .exist;
     });
@@ -179,8 +179,8 @@ describe('CollectionHeader [Component]', function () {
       renderCollectionHeader({
         sourcePipeline: [{ $match: { $regex: {} } }],
       });
-      expect(screen.getByTestId('insight-badge-button')).to.exist;
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      expect(screen.getByRole('button', { name: /insight/i })).to.exist;
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
       expect(screen.getByText('Alternate text search options available')).to
         .exist;
     });
@@ -189,8 +189,8 @@ describe('CollectionHeader [Component]', function () {
       renderCollectionHeader({
         sourcePipeline: [{ $lookup: {} }],
       });
-      expect(screen.getByTestId('insight-badge-button')).to.exist;
-      userEvent.click(screen.getByTestId('insight-badge-button'));
+      expect(screen.getByRole('button', { name: /insight/i })).to.exist;
+      userEvent.click(screen.getByRole('button', { name: /insight/i }));
       expect(screen.getByText('$lookup usage')).to.exist;
     });
   });
