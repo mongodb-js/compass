@@ -50,6 +50,6 @@
     "@mongodb-js/compass-generative-ai": "^1.10.0",
     "@mongodb-js/compass-logging": "^1.20.0",
     "@mongodb-js/compass-shell": "^4.11.0",
-    "@mongosh/node-runtime-worker-thread": "^5.5.7"
+    "@mongosh/node-runtime-worker-thread": "^5.5.9"
   }
 }

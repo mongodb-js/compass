@@ -53,7 +53,7 @@
   },
   "dependencies": {
     "@mongodb-js/compass-events": "^0.2.0",
-    "@mongodb-js/devtools-connect": "^5.0.28",
+    "@mongodb-js/devtools-connect": "^5.0.29",
     "@mongodb-js/devtools-proxy-support": "^0.7.35",
     "@mongodb-js/mongodb-build-info": "^1.9.24",
     "@mongodb-js/mongodb-ns": "^3.2.13",
