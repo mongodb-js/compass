@@ -110,8 +110,8 @@
       "kerberos": "^7.0.0"
     },
     "@mongodb-js/eslint-config-devtools": {
-      "@typescript-eslint/eslint-plugin": "^8.74.0",
-      "@typescript-eslint/parser": "^8.74.0",
+      "@typescript-eslint/eslint-plugin": "^8.75.0",
+      "@typescript-eslint/parser": "^8.75.0",
       "eslint": "^8.57.1",
       "eslint-plugin-jsx-a11y": "^6.10.2",
       "eslint-plugin-react": "^7.37.5",
