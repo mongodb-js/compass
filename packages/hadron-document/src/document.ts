@@ -1,7 +1,7 @@
 'use strict';
 import EventEmitter from 'eventemitter3';
 import { EJSON, UUID } from 'bson';
-import { toJSString } from '@mongodb-js/shell-bson-parser';
+import { toJSString } from '@mongodb-js/shell-bson-parser/stringify';
 import type { Binary, MongoServerError } from 'mongodb';
 import type { Element, ElementEventsType } from './element';
 import { ElementList } from './element';

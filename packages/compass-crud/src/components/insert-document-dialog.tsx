@@ -18,11 +18,11 @@ import {
   SegmentedControlOption,
   spacing,
   useSyncStateOnPropChange,
-  useParsedShellValue,
   InfoSprinkle,
   Code,
   Tooltip,
 } from '@mongodb-js/compass-components';
+import { useParsedShellValue } from '@mongodb-js/compass-components/parsed-shell-value';
 
 import type { Logger } from '@mongodb-js/compass-logging/provider';
 import { withLogger } from '@mongodb-js/compass-logging/provider';

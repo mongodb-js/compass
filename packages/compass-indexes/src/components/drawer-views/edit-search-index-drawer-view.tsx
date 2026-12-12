@@ -13,9 +13,9 @@ import {
   Body,
   Tooltip,
   useDarkMode,
-  useParsedShellValue,
   cx,
 } from '@mongodb-js/compass-components';
+import { useParsedShellValue } from '@mongodb-js/compass-components/parsed-shell-value';
 import {
   CodemirrorMultilineEditor,
   useJsonSchemaAutocompleter,

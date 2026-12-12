@@ -1,11 +1,7 @@
 import React, { useMemo } from 'react';
 import { connect } from 'react-redux';
-import {
-  Body,
-  Link,
-  Tooltip,
-  useParsedShellValue,
-} from '@mongodb-js/compass-components';
+import { Body, Link, Tooltip } from '@mongodb-js/compass-components';
+import { useParsedShellValue } from '@mongodb-js/compass-components/parsed-shell-value';
 import { usePreferences } from '@mongodb-js/compass-preferences-model/provider';
 import type { Document } from 'mongodb';
 import type { RootState } from '../../modules';

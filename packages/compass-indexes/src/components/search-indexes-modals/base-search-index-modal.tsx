@@ -22,8 +22,8 @@ import {
   SpinLoader,
   Tooltip,
   useSyncStateOnPropChange,
-  useParsedShellValue,
 } from '@mongodb-js/compass-components';
+import { useParsedShellValue } from '@mongodb-js/compass-components/parsed-shell-value';
 import type { Annotation, EditorRef } from '@mongodb-js/compass-editor';
 import {
   CodemirrorMultilineEditor,
