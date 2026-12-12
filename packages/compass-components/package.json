@@ -6,11 +6,14 @@
   "main": "dist/index.js",
   "compass:main": "src/index.ts",
   "compass:exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./parsed-shell-value": "./src/hooks/use-parsed-shell-value.ts"
   },
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "parsed-shell-value.js",
+    "parsed-shell-value.d.ts"
   ],
   "scripts": {
     "bootstrap": "npm run compile",

@@ -8,7 +8,7 @@ import TypeChecker, {
   isUUIDType,
 } from '@mongodb-js/hadron-type-checker';
 import { Binary, UUID } from 'bson';
-import { toJSString } from '@mongodb-js/shell-bson-parser';
+import { toJSString } from '@mongodb-js/shell-bson-parser/stringify';
 import type { TypeCastTypes } from '@mongodb-js/hadron-type-checker';
 import type { ObjectId } from 'bson';
 import type { ObjectGeneratorOptions } from './object-generator';

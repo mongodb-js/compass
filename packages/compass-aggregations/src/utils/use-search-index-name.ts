@@ -1,4 +1,4 @@
-import { useParsedShellValue } from '@mongodb-js/compass-components';
+import { useParsedShellValue } from '@mongodb-js/compass-components/parsed-shell-value';
 import { useMemo } from 'react';
 import type { Document } from 'mongodb';
 import type { SearchIndex } from '@mongodb-js/mongodb-data-service';
