@@ -120,6 +120,14 @@ const sharedResolveOptions = (
       // extensionless subpaths of a package without an `exports` map, which
       // webpack refuses to resolve in strict ESM.
       'graphql-language-service': false,
+
+      // `debug`'s entry point picks its browser build at runtime in the
+      // renderer, but webpack can't see that and also bundles the unused
+      // Node.js build (with `tty` and `util`). The alias is a bare request so
+      // that every package still resolves its own version of `debug`.
+      ...(target?.includes('electron-renderer')
+        ? { debug$: 'debug/src/browser.js' }
+        : {}),
     },
     modules: [
       // This allows us to find the packages that are not hoisted to the root of
