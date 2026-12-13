@@ -650,6 +650,43 @@ describe('CompassAuthServiceMain', function () {
       });
     });
 
+    it('should track the hashed user id on sign out', async function () {
+      getTrackingUserInfoStub.resolves({ auid: 'hashed-auid' });
+      CompassAuthService['oidcPluginLogger'] = new EventEmitter();
+      CompassAuthService['currentUser'] = { sub: '1234' };
+      await CompassAuthService.init(preferences, {} as any);
+      CompassAuthService['config'] = defaultConfig;
+
+      const trackedEvents: {
+        event: string;
+        properties: Record<string, unknown>;
+      }[] = [];
+      const onTrack = (data: {
+        event: string;
+        properties: Record<string, unknown>;
+      }) => {
+        trackedEvents.push(data);
+      };
+      process.on('compass:track', onTrack);
+
+      try {
+        await CompassAuthService.signOut();
+        // track() sends the event on a microtask
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const signOut = trackedEvents.filter(({ event }) => {
+          return event === 'Atlas Sign Out';
+        });
+        expect(signOut).to.have.lengthOf(1);
+        expect(signOut[0].properties).to.have.property('auid', 'hashed-auid');
+        expect(getTrackingUserInfoStub).to.have.been.calledWith({
+          sub: '1234',
+        });
+      } finally {
+        process.off('compass:track', onTrack);
+      }
+    });
+
     it('should throw when called before sign in', async function () {
       try {
         await CompassAuthService.signOut();

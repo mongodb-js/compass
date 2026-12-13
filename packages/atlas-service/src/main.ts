@@ -407,7 +407,7 @@ export class CompassAuthService {
     this.currentUser = null;
     this.oidcPluginLogger.emit('atlas-service-signed-out');
 
-    track('Atlas Sign Out', getTrackingUserInfo(userInfo));
+    track('Atlas Sign Out', await getTrackingUserInfo(userInfo));
   }
 
   // For every case where we request token, if requesting token fails we still
