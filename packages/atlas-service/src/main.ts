@@ -345,7 +345,7 @@ export class CompassAuthService {
             'AtlasService',
             'Signed in successfully'
           );
-          const { auid } = getTrackingUserInfo(this.currentUser);
+          const { auid } = await getTrackingUserInfo(this.currentUser);
           await this.options.onSignIn(auid);
           track('Atlas Sign In Success', {
             auid,

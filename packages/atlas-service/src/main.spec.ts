@@ -114,7 +114,7 @@ describe('CompassAuthServiceMain', function () {
 
     getTrackingUserInfoStub = sandbox
       .stub(util, 'getTrackingUserInfo')
-      .returns({ auid: atlasUid });
+      .resolves({ auid: atlasUid });
     CompassAuthService['ipcMain'] = {
       handle: sandbox.stub(),
       broadcast: sandbox.stub(),
@@ -164,7 +164,7 @@ describe('CompassAuthServiceMain', function () {
   describe('signIn', function () {
     it('should sign in using oidc plugin', async function () {
       const atlasUid = 'abcdefgh';
-      getTrackingUserInfoStub.returns({ auid: atlasUid });
+      getTrackingUserInfoStub.resolves({ auid: atlasUid });
       const userInfo = await CompassAuthService.signIn();
       expect(oidcCallback).to.have.been.calledOnceWith({
         idpInfo: {
@@ -179,7 +179,7 @@ describe('CompassAuthServiceMain', function () {
     });
 
     it('should track the elapsed sign in time on success', async function () {
-      getTrackingUserInfoStub.returns({ auid: 'abcdefgh' });
+      getTrackingUserInfoStub.resolves({ auid: 'abcdefgh' });
 
       const trackedEvents: {
         event: string;
@@ -363,7 +363,7 @@ describe('CompassAuthServiceMain', function () {
     const telemetryAtlasUserId = () => preferences.state.telemetryAtlasUserId;
 
     it('should be set after signing in', async function () {
-      getTrackingUserInfoStub.returns({ auid: 'hashed-auid' });
+      getTrackingUserInfoStub.resolves({ auid: 'hashed-auid' });
 
       await CompassAuthService.signIn();
 

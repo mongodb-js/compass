@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type * as plugin from '@mongodb-js/oidc-plugin';
 import { defaultsDeep } from 'lodash';
 
@@ -249,11 +248,17 @@ export function getAtlasConfigForPreset(
   ) as AtlasServiceConfig;
 }
 
-export function getTrackingUserInfo(userInfo: AtlasUserInfo) {
+export async function getTrackingUserInfo(userInfo: AtlasUserInfo) {
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(userInfo.sub)
+  );
   return {
     // AUID is shared Cloud user identificator that can be tracked through
     // various MongoDB properties
-    auid: createHash('sha256').update(userInfo.sub, 'utf8').digest('hex'),
+    auid: Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, '0')
+    ).join(''),
   };
 }
 
