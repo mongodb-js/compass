@@ -101,10 +101,13 @@
   "overrides": {
     "autoevals": "^0.4.1",
     "@mongodb-js/mcp-tools-mongodb": {
-      "mongodb": "7.5.0"
+      "mongodb": "^7.10.0"
     },
     "mongodb-connection-string-url@^7.0.3": {
       "whatwg-url": "14.0.0"
+    },
+    "proxy-agent-negotiate": {
+      "kerberos": "^7.0.0"
     },
     "@mongodb-js/eslint-config-devtools": {
       "@typescript-eslint/eslint-plugin": "^8.74.0",

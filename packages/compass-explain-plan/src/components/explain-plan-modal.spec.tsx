@@ -83,8 +83,8 @@ describe('ExplainPlanModal', function () {
         },
       }
     );
-    expect(screen.getByTestId('interpret-for-me-button')).to.exist;
-    expect(screen.getByTestId('interpret-for-me-button')).to.have.attr(
+    expect(screen.getByRole('button', { name: 'Interpret' })).to.exist;
+    expect(screen.getByRole('button', { name: 'Interpret' })).to.have.attr(
       'aria-disabled',
       'false'
     );
@@ -106,7 +106,7 @@ describe('ExplainPlanModal', function () {
         },
       }
     );
-    expect(screen.getByTestId('interpret-for-me-button')).to.have.attr(
+    expect(screen.getByRole('button', { name: 'Interpret' })).to.have.attr(
       'aria-disabled',
       'true'
     );

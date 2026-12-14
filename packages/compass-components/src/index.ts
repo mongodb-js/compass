@@ -185,7 +185,11 @@ export { Placeholder } from './components/placeholder';
 export { useDOMRect } from './hooks/use-dom-rect';
 export { VirtualGrid } from './components/virtual-grid';
 export { mergeProps } from './utils/merge-props';
-export { focusRing, useFocusRing } from './hooks/use-focus-ring';
+export {
+  focusRing,
+  useFocusRing,
+  focusOutlineColor,
+} from './hooks/use-focus-ring';
 export { useDefaultAction } from './hooks/use-default-action';
 export { useSortControls, useSortedItems } from './hooks/use-sort';
 export * from './hooks/use-formatted-date';
@@ -227,6 +231,7 @@ export { ChevronCollapse } from './components/chevron-collapse-icon';
 export { formatDate, formatDuration } from './utils/format-date';
 export { compactBytes, compactNumber } from './utils/format';
 export { nbsp } from './utils/nbsp';
+export { getIdSelector } from './utils/id-selector';
 export {
   VirtualList,
   type VirtualListRef,

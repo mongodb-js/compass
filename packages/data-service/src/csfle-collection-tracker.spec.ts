@@ -3,7 +3,8 @@ import type { AutoEncryptionOptions, MongoClient } from 'mongodb';
 import type { Binary } from 'bson';
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import connect from './connect';
-import type { DataService, DataServiceImpl } from './data-service';
+import type { DataService } from './data-service';
+import type { DataServiceImpl } from './data-service-impl';
 import type { CSFLECollectionTracker } from './csfle-collection-tracker';
 
 // Security-relevant test -- see in-use-encryption e2e tests for description.
@@ -157,7 +158,10 @@ describe('CSFLECollectionTracker', function () {
         await tracker.knownSchemaForCollection(`${dbName}.test`)
       ).to.deep.equal({
         hasSchema: false,
-        encryptedFields: { _encryptedFields: [] },
+        encryptedFields: {
+          encryptedFields: [],
+          equalityQueryableEncryptedFields: [],
+        },
       });
     });
   });
@@ -210,14 +214,18 @@ describe('CSFLECollectionTracker', function () {
         await tracker.knownSchemaForCollection(`${dbName}.test1`)
       ).to.deep.equal({
         hasSchema: false,
-        encryptedFields: { _encryptedFields: [] },
+        encryptedFields: {
+          encryptedFields: [],
+          equalityQueryableEncryptedFields: [],
+        },
       });
       expect(
         await tracker.knownSchemaForCollection(`${dbName}.test2`)
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['a'], equalityQueryable: true }],
+          encryptedFields: [['a']],
+          equalityQueryableEncryptedFields: [['a']],
         },
       });
       expect(
@@ -225,7 +233,8 @@ describe('CSFLECollectionTracker', function () {
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['n', 'a'], equalityQueryable: false }],
+          encryptedFields: [['n', 'a']],
+          equalityQueryableEncryptedFields: [],
         },
       });
     });
@@ -263,14 +272,18 @@ describe('CSFLECollectionTracker', function () {
         await tracker.knownSchemaForCollection(`${dbName}.test1`)
       ).to.deep.equal({
         hasSchema: false,
-        encryptedFields: { _encryptedFields: [] },
+        encryptedFields: {
+          encryptedFields: [],
+          equalityQueryableEncryptedFields: [],
+        },
       });
       expect(
         await tracker.knownSchemaForCollection(`${dbName}.test2`)
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['a'], equalityQueryable: true }],
+          encryptedFields: [['a']],
+          equalityQueryableEncryptedFields: [['a']],
         },
       });
       expect(
@@ -278,7 +291,8 @@ describe('CSFLECollectionTracker', function () {
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['n', 'a'], equalityQueryable: false }],
+          encryptedFields: [['n', 'a']],
+          equalityQueryableEncryptedFields: [],
         },
       });
     });
@@ -349,14 +363,18 @@ describe('CSFLECollectionTracker', function () {
         await tracker.knownSchemaForCollection(`${dbName}.test1`)
       ).to.deep.equal({
         hasSchema: true,
-        encryptedFields: { _encryptedFields: [] },
+        encryptedFields: {
+          encryptedFields: [],
+          equalityQueryableEncryptedFields: [],
+        },
       });
       expect(
         await tracker.knownSchemaForCollection(`${dbName}.test2`)
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['a'], equalityQueryable: true }],
+          encryptedFields: [['a']],
+          equalityQueryableEncryptedFields: [['a']],
         },
       });
       expect(
@@ -364,7 +382,8 @@ describe('CSFLECollectionTracker', function () {
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['n', 'a'], equalityQueryable: false }],
+          encryptedFields: [['n', 'a']],
+          equalityQueryableEncryptedFields: [],
         },
       });
     });
@@ -409,14 +428,18 @@ describe('CSFLECollectionTracker', function () {
         await tracker.knownSchemaForCollection(`${dbName}.test1`)
       ).to.deep.equal({
         hasSchema: false,
-        encryptedFields: { _encryptedFields: [] },
+        encryptedFields: {
+          encryptedFields: [],
+          equalityQueryableEncryptedFields: [],
+        },
       });
       expect(
         await tracker.knownSchemaForCollection(`${dbName}.test2`)
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['a'], equalityQueryable: true }],
+          encryptedFields: [['a']],
+          equalityQueryableEncryptedFields: [['a']],
         },
       });
       expect(
@@ -424,7 +447,8 @@ describe('CSFLECollectionTracker', function () {
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['n', 'a'], equalityQueryable: false }],
+          encryptedFields: [['n', 'a']],
+          equalityQueryableEncryptedFields: [],
         },
       });
     });
@@ -546,7 +570,8 @@ describe('CSFLECollectionTracker', function () {
       ).to.deep.equal({
         hasSchema: true,
         encryptedFields: {
-          _encryptedFields: [{ path: ['n', 'a'], equalityQueryable: false }],
+          encryptedFields: [['n', 'a']],
+          equalityQueryableEncryptedFields: [],
         },
       });
     });

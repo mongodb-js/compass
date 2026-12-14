@@ -8,7 +8,6 @@ import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { getAtlasConfigForPreset } from '@mongodb-js/atlas-service/provider';
 import type { TrackFunction } from '@mongodb-js/compass-telemetry';
 import { createRuntimeClient } from './tools/infrastructure/runtime-client';
-import { encodeConnectParams } from './tools/infrastructure/connect-params';
 import type { ToolDefinitionInfo } from './tools/infrastructure/tools-host';
 import type { ToolsConnectParams } from './tools-connection-manager';
 import {
@@ -147,7 +146,7 @@ export class ToolsController {
               {
                 toolName: definition.name,
                 toolArgs: args,
-                connectParams: encodeConnectParams(connectParams),
+                connectParams,
               },
               options.abortSignal
             );

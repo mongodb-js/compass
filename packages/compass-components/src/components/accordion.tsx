@@ -4,6 +4,7 @@ import { css, cx } from '@leafygreen-ui/emotion';
 import { palette } from '@leafygreen-ui/palette';
 import { useId } from '@react-aria/utils';
 import { useDarkMode } from '../hooks/use-theme';
+import { focusOutlineColor } from '../hooks/use-focus-ring';
 
 import { useCurrentValueRef } from '../hooks/use-current-value-ref';
 import { Description, Icon } from './leafygreen';
@@ -24,7 +25,7 @@ const buttonStyles = css({
   },
   '&:focus-visible': {
     outline: 'none',
-    boxShadow: `0 0 0 3px ${palette.blue.light1}`,
+    boxShadow: `0 0 0 3px ${focusOutlineColor}`,
   },
 });
 

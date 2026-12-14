@@ -14,64 +14,98 @@ describe('DocumentActionsGroup', function () {
 
   it('should render Edit action', function () {
     const spy = Sinon.spy();
-    render(<DocumentActionsGroup onEdit={spy}></DocumentActionsGroup>);
-    expect(screen.getByTestId('edit-document-button')).to.exist;
-    userEvent.click(screen.getByTestId('edit-document-button'), undefined, {
-      // Leafygreen applies pointer-event: none to the element that renders
-      // label inside the button, so even though click does work (the listener
-      // is not attached to the button label), we have to enable this option
-      // when selecting element for the click
-      skipPointerEventsCheck: true,
-    });
+    const { container } = render(
+      <DocumentActionsGroup onEdit={spy}></DocumentActionsGroup>
+    );
+    userEvent.hover(container);
+    expect(screen.getByRole('button', { name: 'Edit document' })).to.exist;
+    userEvent.click(
+      screen.getByRole('button', { name: 'Edit document' }),
+      undefined,
+      {
+        // Leafygreen applies pointer-event: none to the element that renders
+        // label inside the button, so even though click does work (the listener
+        // is not attached to the button label), we have to enable this option
+        // when selecting element for the click
+        skipPointerEventsCheck: true,
+      }
+    );
     expect(spy).to.be.calledOnce;
   });
 
   it('should render Copy action', function () {
     const spy = Sinon.spy();
-    render(<DocumentActionsGroup onCopy={spy}></DocumentActionsGroup>);
-    expect(screen.getByTestId('copy-document-button')).to.exist;
-    userEvent.click(screen.getByTestId('copy-document-button'), undefined, {
-      // See above
-      skipPointerEventsCheck: true,
-    });
+    const { container } = render(
+      <DocumentActionsGroup onCopy={spy}></DocumentActionsGroup>
+    );
+    userEvent.hover(container);
+    expect(screen.getByRole('button', { name: 'Copy document to clipboard' }))
+      .to.exist;
+    userEvent.click(
+      screen.getByRole('button', { name: 'Copy document to clipboard' }),
+      undefined,
+      {
+        // See above
+        skipPointerEventsCheck: true,
+      }
+    );
     expect(spy).to.be.calledOnce;
   });
 
   it('should render Clone action', function () {
     const spy = Sinon.spy();
-    render(<DocumentActionsGroup onClone={spy}></DocumentActionsGroup>);
-    expect(screen.getByTestId('clone-document-button')).to.exist;
-    userEvent.click(screen.getByTestId('clone-document-button'), undefined, {
-      // See above
-      skipPointerEventsCheck: true,
-    });
+    const { container } = render(
+      <DocumentActionsGroup onClone={spy}></DocumentActionsGroup>
+    );
+    userEvent.hover(container);
+    expect(screen.getByRole('button', { name: 'Clone document' })).to.exist;
+    userEvent.click(
+      screen.getByRole('button', { name: 'Clone document' }),
+      undefined,
+      {
+        // See above
+        skipPointerEventsCheck: true,
+      }
+    );
     expect(spy).to.be.calledOnce;
   });
 
   it('should render Remove action', function () {
     const spy = Sinon.spy();
-    render(<DocumentActionsGroup onRemove={spy}></DocumentActionsGroup>);
-    expect(screen.getByTestId('remove-document-button')).to.exist;
-    userEvent.click(screen.getByTestId('remove-document-button'), undefined, {
-      // See above
-      skipPointerEventsCheck: true,
-    });
+    const { container } = render(
+      <DocumentActionsGroup onRemove={spy}></DocumentActionsGroup>
+    );
+    userEvent.hover(container);
+    expect(screen.getByRole('button', { name: 'Remove document' })).to.exist;
+    userEvent.click(
+      screen.getByRole('button', { name: 'Remove document' }),
+      undefined,
+      {
+        // See above
+        skipPointerEventsCheck: true,
+      }
+    );
     expect(spy).to.be.calledOnce;
   });
 
   it('should render Expand action', function () {
     const spy = Sinon.spy();
-    render(
+    const { container } = render(
       <DocumentActionsGroup
         onExpand={spy}
         expanded={false}
       ></DocumentActionsGroup>
     );
-    expect(screen.getByTestId('expand-document-button')).to.exist;
-    userEvent.click(screen.getByTestId('expand-document-button'), undefined, {
-      // See above
-      skipPointerEventsCheck: true,
-    });
+    userEvent.hover(container);
+    expect(screen.getByRole('button', { name: 'Expand all' })).to.exist;
+    userEvent.click(
+      screen.getByRole('button', { name: 'Expand all' }),
+      undefined,
+      {
+        // See above
+        skipPointerEventsCheck: true,
+      }
+    );
     expect(spy).to.be.calledOnce;
   });
 });

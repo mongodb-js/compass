@@ -575,7 +575,7 @@ describe('importCSV', function () {
     });
 
     await expect(promise).to.be.rejectedWith(
-      assert.AssertionError,
+      Error,
       'parent must be an object [Col 1][Row 1]'
     );
   });

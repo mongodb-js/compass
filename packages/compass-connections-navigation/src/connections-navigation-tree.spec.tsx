@@ -134,6 +134,7 @@ const props: React.ComponentProps<typeof ConnectionsNavigationTree> = {
   } as WorkspaceTab,
   onItemExpand: () => {},
   onItemAction: () => {},
+  onMoveConnectionToFolder: () => {},
 };
 
 describe('ConnectionsNavigationTree', function () {
@@ -982,6 +983,8 @@ describe('ConnectionsNavigationTree', function () {
           'Duplicate connection',
           'Remove connection',
           { separator: true },
+          'Move to folder',
+          { separator: true },
           'Open MongoDB shell',
           'View performance metrics',
           'Show connection info',
@@ -1011,6 +1014,8 @@ describe('ConnectionsNavigationTree', function () {
           'Favorite connection',
           'Duplicate connection',
           'Remove connection',
+          { separator: true },
+          'Move to folder',
         ]);
       });
 
@@ -1041,6 +1046,8 @@ describe('ConnectionsNavigationTree', function () {
           'Connect',
           'Edit connection',
           'Connect via …',
+          { separator: true },
+          'Move to folder',
         ]);
       });
     });
