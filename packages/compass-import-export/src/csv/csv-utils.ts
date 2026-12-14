@@ -1,4 +1,3 @@
-import assert from 'node:assert';
 import _ from 'lodash';
 import type { Document } from 'bson';
 import {
@@ -338,10 +337,9 @@ export function placeValue(
     // on export, but it is possible to hand-craft a broken file like that.
     // (Also checking getBsonType because `new Int32()` also results in an object,
     // but that's not what we mean.)
-    assert(
-      _.isObject(parent) && !getBsonType(parent) && !Array.isArray(parent),
-      'parent must be an object'
-    );
+    if (!_.isObject(parent) || getBsonType(parent) || Array.isArray(parent)) {
+      throw new Error('parent must be an object');
+    }
 
     if (overwrite || (parent as Document)[lastPart.name] === undefined) {
       (parent as Document)[lastPart.name] = value;
@@ -352,7 +350,9 @@ export function placeValue(
     const parent = ensure([]);
 
     // Same story as for the isObject() assertion above.
-    assert(Array.isArray(parent), 'parent must be an array');
+    if (!Array.isArray(parent)) {
+      throw new Error('parent must be an array');
+    }
 
     if (overwrite || parent[lastPart.index] === undefined) {
       parent[lastPart.index] = value;

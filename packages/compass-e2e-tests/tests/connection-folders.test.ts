@@ -180,7 +180,7 @@ describe('Connection folders', function () {
 
     // Move a connection into a new folder from its menu
     await browser.selectConnectionMenuItem(first, 'aria/Move to folder');
-    await browser.clickVisible('aria/New folder');
+    await browser.clickVisible('aria/Create new folder');
     await submitFolderModal(browser, 'Work', 'Create');
 
     // Create a folder from the sidebar and file a new connection into it
@@ -357,5 +357,39 @@ describe('Connection folders', function () {
       `  ${second}`,
       first,
     ]);
+  });
+
+  it('assigns a color to a folder and its connections', async function () {
+    const firstColor = await browser.getConnectionColor(first);
+
+    await selectFolderMenuItem(browser, 'Work', 'Assign color');
+    await browser.waitForOpenModal(Selectors.FolderColorModal);
+    await browser.clickVisible(Selectors.folderColorSwatch('color3'));
+    await browser.clickParent(Selectors.FolderColorApplyToConnectionsCheckbox);
+    await browser.clickVisible(Selectors.FolderColorModalSubmitButton);
+    await browser.waitForOpenModal(Selectors.FolderColorModal, {
+      reverse: true,
+    });
+
+    // The modal closes before the connection saves finish
+    await browser.waitUntil(
+      async () => (await browser.getConnectionColor(second)) === 'color3'
+    );
+    expect(await browser.getConnectionColor(first)).to.equal(firstColor);
+
+    // The folder keeps its color
+    await selectFolderMenuItem(browser, 'Work', 'Assign color');
+    await browser.waitForOpenModal(Selectors.FolderColorModal);
+    expect(
+      await browser
+        .$(Selectors.FolderColorSelectedSwatch)
+        .getAttribute('data-testid')
+    ).to.equal('color-swatch-color3');
+    await browser.clickVisible(
+      browser.$(Selectors.FolderColorModal).$('aria/Cancel')
+    );
+    await browser.waitForOpenModal(Selectors.FolderColorModal, {
+      reverse: true,
+    });
   });
 });

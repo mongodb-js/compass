@@ -53,3 +53,18 @@ describe('getDropFolderIds', function () {
     });
   });
 });
+
+describe('getVirtualTreeItems', function () {
+  it('gives a folder item its folder color', function () {
+    const [folderItem] = getVirtualTreeItems({
+      connections: [],
+      folders: [{ id: 'folder', name: 'Folder', color: 'color3' }],
+      folderAssignments: {},
+      expandedItems: {},
+      preferencesReadOnly: false,
+      preferencesReadWrite: false,
+      preferencesShellEnabled: false,
+    });
+    expect(folderItem).to.include({ type: 'folder', colorCode: 'color3' });
+  });
+});

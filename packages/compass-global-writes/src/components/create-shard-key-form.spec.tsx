@@ -52,19 +52,18 @@ describe('CreateShardKeyForm', function () {
     });
 
     it('does not allow user to submit when no second shard key is selected', function () {
-      expect(screen.getByTestId('shard-collection-button')).to.have.attribute(
-        'aria-disabled',
-        'true'
-      );
+      expect(
+        screen.getByRole('button', { name: 'Shard Collection' })
+      ).to.have.attribute('aria-disabled', 'true');
 
-      userEvent.click(screen.getByTestId('shard-collection-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
       expect(onCreateShardKeySpy.called).to.be.false;
     });
 
     it('allows user to input second shard key and submit it', function () {
       setShardingKeyFieldValue('name');
 
-      userEvent.click(screen.getByTestId('shard-collection-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 
       expect(onCreateShardKeySpy.calledOnce).to.be.true;
       expect(onCreateShardKeySpy.firstCall.args[0]).to.deep.equal({
@@ -108,7 +107,7 @@ describe('CreateShardKeyForm', function () {
 
       setShardingKeyFieldValue('name');
 
-      userEvent.click(screen.getByTestId('shard-collection-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 
       expect(onCreateShardKeySpy.calledOnce).to.be.true;
       expect(onCreateShardKeySpy.firstCall.args[0]).to.deep.equal({
@@ -138,7 +137,7 @@ describe('CreateShardKeyForm', function () {
         skipPointerEventsCheck: true,
       });
 
-      userEvent.click(screen.getByTestId('shard-collection-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 
       expect(onCreateShardKeySpy.calledOnce).to.be.true;
       expect(onCreateShardKeySpy.firstCall.args[0]).to.deep.equal({
@@ -171,7 +170,7 @@ describe('CreateShardKeyForm', function () {
       // Enter number of chunks
       userEvent.type(screen.getByTestId('chunks-per-shard-input'), '10');
 
-      userEvent.click(screen.getByTestId('shard-collection-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 
       expect(onCreateShardKeySpy.calledOnce).to.be.true;
       expect(onCreateShardKeySpy.firstCall.args[0]).to.deep.equal({
@@ -205,7 +204,7 @@ describe('CreateShardKeyForm', function () {
     });
     setShardingKeyFieldValue('name');
 
-    userEvent.click(screen.getByTestId('shard-collection-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 
     expect(onCreateShardKeySpy.calledOnce).to.be.false;
   });

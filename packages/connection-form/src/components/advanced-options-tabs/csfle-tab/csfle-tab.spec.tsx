@@ -65,7 +65,7 @@ describe('In-Use Encryption', function () {
       expected: ConnectionOptions | ((opts: ConnectionOptions) => void)
     ): Promise<void> => {
       connectSpy.resetHistory();
-      userEvent.click(screen.getByTestId('connect-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
       // Connecting parses the encryption settings first, which is async
       await waitFor(() => {
         expect(connectSpy).to.have.been.calledOnce;
@@ -79,7 +79,7 @@ describe('In-Use Encryption', function () {
     };
 
     expectConnectionError = async (expectedErrorText: string) => {
-      userEvent.click(screen.getByTestId('connect-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
       await waitFor(() => {
         expect(
           screen.getByTestId('connection-error-summary').textContent
@@ -201,7 +201,7 @@ describe('In-Use Encryption', function () {
       screen.getByTestId('encrypted-fields-map-editor'),
       '{ "db.coll": { fields: [] } }'
     );
-    userEvent.click(screen.getByTestId('connect-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
 
     await waitFor(() => {
       expect(connectSpy).to.have.been.calledOnce;
@@ -218,7 +218,7 @@ describe('In-Use Encryption', function () {
     const editor = screen.getByTestId('encrypted-fields-map-editor');
     await setCodemirrorEditorValue(editor, '{ "db.coll": { fields: [] } }');
     await setCodemirrorEditorValue(editor, '{');
-    userEvent.click(screen.getByTestId('connect-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
 
     await waitFor(() => {
       expect(
@@ -235,7 +235,9 @@ describe('In-Use Encryption', function () {
       screen.getByTestId('csfle-kms-local-key').closest('input')?.value
     ).to.equal('');
 
-    fireEvent.click(screen.getByTestId('generate-local-key-button'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Generate Random Key' })
+    );
 
     const generatedLocalKey = screen
       .getByTestId('csfle-kms-local-key')
@@ -450,7 +452,7 @@ describe('In-Use Encryption', function () {
         ).to.equal('');
 
         fireEvent.click(
-          within(kmsCard).getByTestId('generate-local-key-button')
+          within(kmsCard).getByRole('button', { name: 'Generate Random Key' })
         );
 
         const generatedLocalKey = within(kmsCard)
@@ -506,7 +508,7 @@ describe('In-Use Encryption', function () {
         ).to.equal('');
 
         fireEvent.click(
-          within(kmsCard).getByTestId('generate-local-key-button')
+          within(kmsCard).getByRole('button', { name: 'Generate Random Key' })
         );
 
         const generatedLocalKey = within(kmsCard)

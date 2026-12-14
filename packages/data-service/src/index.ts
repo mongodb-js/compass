@@ -23,7 +23,13 @@ export type {
 export { connect, configuredKMSProviders, createConnectionAttempt };
 
 export type { ReauthenticationHandler } from './connect-mongo-client';
-export type { ExplainExecuteOptions } from './data-service';
+export type {
+  BulkWriteSummary,
+  ExplainExecuteOptions,
+  ServerHeartbeatFailure,
+  TopologySummary,
+  TopologySummaryChangedEvent,
+} from './data-service';
 export type {
   IndexDefinition,
   IndexBuildProgress,

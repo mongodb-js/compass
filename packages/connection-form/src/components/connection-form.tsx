@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useId, useMemo, useState } from 'react';
 import type {
   ConnectionInfo,
   ConnectionFavoriteOptions,
@@ -144,54 +144,56 @@ const connectionStringErrorStyles = css({
   marginBottom: spacing[400],
 });
 
-const colorPreviewStyles = css({
-  height: spacing[400],
-  width: spacing[400],
-});
+type CircleGlyphProps = { size?: number };
 
-type ColorCircleGlyphProps = { hexColor?: string };
+/**
+ * A connection color: a solid circle with no outline. For "no color", use
+ * `NoColorCircleGlyph`.
+ */
 export const ColorCircleGlyph = createGlyphComponent(
   'ColorCircle',
   ({
     hexColor,
     ...props
-  }: ColorCircleGlyphProps & React.SVGProps<SVGSVGElement>) => (
-    <svg
-      {...props}
-      className={colorPreviewStyles}
-      width={spacing[400]}
-      height={spacing[400]}
-      viewBox="0 0 16 16"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <g clipPath="url(#clip0_756_18092)">
-        <line
-          opacity="0.5"
-          x1="16.3536"
-          y1="-0.146447"
-          x2="0.353554"
-          y2="15.8536"
-          stroke="#DB3030"
-        />
-      </g>
-      <rect
-        x="0.5"
-        y="0.5"
-        width="15"
-        height="15"
-        rx="7.5"
-        stroke="#889397"
-        fill={hexColor}
-      />
-      <defs>
-        <clipPath id="clip0_756_18092">
-          <rect width="16" height="16" rx="8" fill="white" />
-        </clipPath>
-      </defs>
+  }: { hexColor?: string } & React.SVGProps<SVGSVGElement>) => (
+    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <circle cx="8" cy="8" r="8" fill={hexColor} />
     </svg>
   )
-) as React.FunctionComponent<ColorCircleGlyphProps>;
+) as React.FunctionComponent<CircleGlyphProps & { hexColor?: string }>;
+
+/** The "no color" option: an outlined empty circle with a red slash. */
+export const NoColorCircleGlyph = createGlyphComponent(
+  'NoColorCircle',
+  (props: React.SVGProps<SVGSVGElement>) => {
+    const clipId = useId();
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        {...props}
+      >
+        <g clipPath={`url(#${clipId})`}>
+          <line
+            opacity="0.5"
+            x1="16.3536"
+            y1="-0.146447"
+            x2="0.353554"
+            y2="15.8536"
+            stroke="#DB3030"
+          />
+        </g>
+        <circle cx="8" cy="8" r="7.5" stroke="#889397" />
+        <defs>
+          <clipPath id={clipId}>
+            <circle cx="8" cy="8" r="8" />
+          </clipPath>
+        </defs>
+      </svg>
+    );
+  }
+) as React.FunctionComponent<CircleGlyphProps>;
 
 const personalizationSectionLayoutStyles = css({
   display: 'grid',
@@ -328,10 +330,7 @@ function ConnectionPersonalizationForm({
         allowDeselect={false}
         onChange={onChangeColor}
       >
-        <Option
-          glyph={<ColorCircleGlyph hexColor="transparent" />}
-          value={'no-color'}
-        >
+        <Option glyph={<NoColorCircleGlyph />} value={'no-color'}>
           No Color
         </Option>
         {connectionColorCodes().map((colorCode) => (

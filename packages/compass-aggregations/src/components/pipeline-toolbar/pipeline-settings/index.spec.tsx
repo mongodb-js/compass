@@ -24,17 +24,17 @@ describe('PipelineSettings', function () {
     });
 
     it('renders the create new button disabled', function () {
-      const button = within(container).getByTestId(
-        'pipeline-toolbar-create-new-button'
-      );
+      const button = within(container).getByRole('button', {
+        name: 'Create new',
+      });
       expect(button).to.exist;
       expect(button.getAttribute('aria-disabled')).to.equal('true');
     });
 
     it('does not invoke onCreateNewPipeline when the create new button is disabled', function () {
-      const button = within(container).getByTestId(
-        'pipeline-toolbar-create-new-button'
-      );
+      const button = within(container).getByRole('button', {
+        name: 'Create new',
+      });
       userEvent.click(button);
       expect(onCreateNewPipelineSpy.called).to.be.false;
     });
@@ -53,16 +53,16 @@ describe('PipelineSettings', function () {
     });
 
     it('renders the create new button enabled', function () {
-      const button = within(container).getByTestId(
-        'pipeline-toolbar-create-new-button'
-      );
+      const button = within(container).getByRole('button', {
+        name: 'Create new',
+      });
       expect(button.getAttribute('aria-disabled')).to.not.equal('true');
     });
 
     it('calls onCreateNewPipeline callback when create new button is clicked', function () {
-      const button = within(container).getByTestId(
-        'pipeline-toolbar-create-new-button'
-      );
+      const button = within(container).getByRole('button', {
+        name: 'Create new',
+      });
       expect(button).to.exist;
       expect(onCreateNewPipelineSpy.calledOnce).to.be.false;
       userEvent.click(button);

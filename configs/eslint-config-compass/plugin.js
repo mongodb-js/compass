@@ -11,7 +11,7 @@ function restrictedProviderImport(servicePkg) {
 }
 
 // node built-ins with meaningful polyfills in web environment
-const allowedNodeJSBuiltinModules = ['assert', 'stream', 'events'];
+const allowedNodeJSBuiltinModules = ['stream', 'events'];
 
 module.exports = {
   ...baseConfig,

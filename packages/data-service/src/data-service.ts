@@ -3,6 +3,7 @@ import type {
   AggregateOptions,
   AnyBulkWriteOperation,
   BulkWriteOptions,
+  BulkWriteOperationError,
   BulkWriteResult,
   CountDocumentsOptions,
   CreateCollectionOptions,
@@ -20,8 +21,7 @@ import type {
   InsertOneOptions,
   InsertOneResult,
   ServerHeartbeatFailedEvent,
-  TopologyDescription,
-  TopologyDescriptionChangedEvent,
+  ServerDescription,
   TopologyType,
   IndexInformationOptions,
   UpdateFilter,
@@ -63,13 +63,42 @@ export type SampleOptions = {
   fields?: Document;
 };
 
+export type TopologySummary = {
+  type: TopologyType;
+  setName: string | null;
+  servers: Pick<ServerDescription, 'address' | 'type' | 'tags'>[];
+};
+
+export type TopologySummaryChangedEvent = {
+  previousDescription: TopologySummary;
+  newDescription: TopologySummary;
+};
+
+export type ServerHeartbeatFailure = Pick<
+  ServerHeartbeatFailedEvent,
+  'connectionId' | 'duration' | 'failure'
+>;
+
 export interface DataServiceEventMap {
-  topologyDescriptionChanged: (evt: TopologyDescriptionChangedEvent) => void;
-  serverHeartbeatFailed: (evt: ServerHeartbeatFailedEvent) => void;
+  topologyDescriptionChanged: (evt: TopologySummaryChangedEvent) => void;
+  serverHeartbeatFailed: (evt: ServerHeartbeatFailure) => void;
   connectionInfoSecretsChanged: () => void;
   close: () => void;
   oidcAuthFailed: (error: string) => void;
 }
+
+export type BulkWriteSummary = Pick<
+  BulkWriteResult,
+  | 'insertedCount'
+  | 'matchedCount'
+  | 'modifiedCount'
+  | 'deletedCount'
+  | 'upsertedCount'
+  | 'insertedIds'
+  | 'upsertedIds'
+> & {
+  writeErrors: BulkWriteOperationError[];
+};
 
 export type UpdatePreviewChange = {
   before: Document;
@@ -265,7 +294,7 @@ export interface DataService {
    * Returns the most recent topology description from the server's SDAM events.
    * https://github.com/mongodb/specifications/blob/master/source/server-discovery-and-monitoring/server-discovery-and-monitoring-monitoring.rst#events
    */
-  getLastSeenTopology(): TopologyDescription | null;
+  getLastSeenTopology(): TopologySummary | null;
 
   /**
    * Is the data service allowed to perform write operations.
@@ -730,12 +759,15 @@ export interface DataService {
    * @param options `bulkWrite()` options
    *
    * @see {@link https://www.mongodb.com/docs/manual/reference/method/db.collection.bulkWrite/}
+   *
+   * On failure it rejects with the driver's `MongoBulkWriteError`, with its
+   * `result` replaced by a `BulkWriteSummary`.
    */
   bulkWrite(
     ns: string,
     operations: AnyBulkWriteOperation[],
     options: BulkWriteOptions
-  ): Promise<BulkWriteResult>;
+  ): Promise<BulkWriteSummary>;
 
   /*** Delete ***/
 

@@ -9,6 +9,8 @@ import {
   waitFor,
 } from '@mongodb-js/testing-library-compass';
 
+import { getActions } from '../../../test/aggrid-helper';
+import type { CrudStore } from '../../stores/crud-store';
 import DocumentTableView from './document-table-view';
 
 describe('<DocumentTableView />', function () {
@@ -22,9 +24,13 @@ describe('<DocumentTableView />', function () {
 
         render(
           <DocumentTableView
+            {...getActions()}
+            copyToClipboard={sinon.spy()}
+            error={null}
+            isEditable={false}
+            version="8.0.0"
             docs={hadronDocs}
             ns={'database.collection'}
-            namespace={'database.collection'}
             pathChanged={sinon.spy()}
             table={{
               doc: null,
@@ -32,11 +38,13 @@ describe('<DocumentTableView />', function () {
               path: [],
               types: [],
             }}
-            store={{
-              gridStore: {
-                listen: sinon.spy(),
-              },
-            }}
+            store={
+              {
+                gridStore: {
+                  listen: sinon.spy(),
+                },
+              } as unknown as CrudStore
+            }
             resetColumns={sinon.spy()}
             columnWidths={{
               name: 1337,
@@ -78,9 +86,13 @@ describe('<DocumentTableView />', function () {
 
         render(
           <DocumentTableView
+            {...getActions()}
+            copyToClipboard={sinon.spy()}
+            error={null}
+            isEditable={false}
+            version="8.0.0"
             docs={hadronDocs}
             ns={'database.collection'}
-            namespace={'database.collection'}
             pathChanged={sinon.spy()}
             table={{
               doc: null,
@@ -88,11 +100,13 @@ describe('<DocumentTableView />', function () {
               path: [],
               types: [],
             }}
-            store={{
-              gridStore: {
-                listen: sinon.spy(),
-              },
-            }}
+            store={
+              {
+                gridStore: {
+                  listen: sinon.spy(),
+                },
+              } as unknown as CrudStore
+            }
             resetColumns={sinon.spy()}
             columnWidths={{}}
             onColumnWidthChange={sinon.spy()}

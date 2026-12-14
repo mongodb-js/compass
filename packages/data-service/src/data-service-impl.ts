@@ -1,7 +1,13 @@
 import { EventEmitter } from 'node:events';
 import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
-import { ExplainVerbosity, ClientEncryption, ReadPreference } from 'mongodb';
+import {
+  ExplainVerbosity,
+  ClientEncryption,
+  MongoBulkWriteError,
+  ReadPreference,
+} from 'mongodb';
 import type {
+  BulkWriteResult,
   AggregateOptions,
   AggregationCursor,
   AnyBulkWriteOperation,
@@ -133,7 +139,9 @@ import type {
   ShardKey,
   UpdateExpression,
   UpdatedSecrets,
+  BulkWriteSummary,
   CollectionStats,
+  TopologySummary,
 } from './data-service';
 
 function uniqueBy<T extends Record<string, unknown>>(
@@ -271,6 +279,31 @@ function op<T extends unknown[], K>(
   };
 }
 
+function summarizeBulkWriteResult(result: BulkWriteResult): BulkWriteSummary {
+  return {
+    insertedCount: result.insertedCount,
+    matchedCount: result.matchedCount,
+    modifiedCount: result.modifiedCount,
+    deletedCount: result.deletedCount,
+    upsertedCount: result.upsertedCount,
+    insertedIds: result.insertedIds,
+    upsertedIds: result.upsertedIds,
+    writeErrors: result.getWriteErrors().map((writeError) => writeError.err),
+  };
+}
+
+function summarizeTopology(description: TopologyDescription): TopologySummary {
+  return {
+    type: description.type,
+    setName: description.setName,
+    servers: Array.from(description.servers.values(), (server) => ({
+      address: server.address,
+      type: server.type,
+      tags: server.tags,
+    })),
+  };
+}
+
 async function* iterateCursorDocuments(
   cursor: FindCursor | AggregationCursor
 ): AsyncGenerator<Document> {
@@ -306,7 +339,7 @@ class DataServiceImpl extends WithLogContext implements DataService {
    * Stores the most recent topology description from the server's SDAM events:
    * https://github.com/mongodb/specifications/blob/master/source/server-discovery-and-monitoring/server-discovery-and-monitoring-monitoring.rst#events
    */
-  private _lastSeenTopology: TopologyDescription | null = null;
+  private _lastSeenTopology: TopologySummary | null = null;
 
   private _isWritable = false;
   private _id: number;
@@ -1750,12 +1783,24 @@ class DataServiceImpl extends WithLogContext implements DataService {
     return result;
   }
 
-  bulkWrite(
+  async bulkWrite(
     ns: string,
     operations: AnyBulkWriteOperation<Document>[],
     options: BulkWriteOptions
-  ) {
-    return this._collection(ns, 'CRUD').bulkWrite(operations, options);
+  ): Promise<BulkWriteSummary> {
+    try {
+      return summarizeBulkWriteResult(
+        await this._collection(ns, 'CRUD').bulkWrite(operations, options)
+      );
+    } catch (err) {
+      if (err instanceof MongoBulkWriteError && err.result) {
+        // The error's own counters are getters over `result`, so they keep
+        // working with the summary in its place.
+        (err as { result: BulkWriteResult | BulkWriteSummary }).result =
+          summarizeBulkWriteResult(err.result);
+      }
+      throw err;
+    }
   }
 
   @op(mongoLogId(1_001_000_053))
@@ -1774,7 +1819,7 @@ class DataServiceImpl extends WithLogContext implements DataService {
     return { inprog: currentOp };
   }
 
-  getLastSeenTopology(): TopologyDescription | null {
+  getLastSeenTopology(): TopologySummary | null {
     return this._lastSeenTopology;
   }
 
@@ -2033,8 +2078,11 @@ class DataServiceImpl extends WithLogContext implements DataService {
             attr
           );
 
-          this._lastSeenTopology = evt.newDescription;
-          this._emitter.emit('topologyDescriptionChanged', evt);
+          this._lastSeenTopology = summarizeTopology(evt.newDescription);
+          this._emitter.emit('topologyDescriptionChanged', {
+            previousDescription: summarizeTopology(evt.previousDescription),
+            newDescription: this._lastSeenTopology,
+          });
         }
       );
 
@@ -2102,7 +2150,11 @@ class DataServiceImpl extends WithLogContext implements DataService {
             }
           );
         }
-        this._emitter.emit('serverHeartbeatFailed', evt);
+        this._emitter.emit('serverHeartbeatFailed', {
+          connectionId: evt.connectionId,
+          duration: evt.duration,
+          failure: evt.failure,
+        });
       });
 
       client.on('commandStarted', (evt: CommandStartedEvent) => {
