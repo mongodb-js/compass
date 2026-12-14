@@ -163,6 +163,11 @@ describe('MongoDB Assistant (with mocked backend)', function () {
     await telemetry.stop();
   });
 
+  beforeEach(async function () {
+    // All assistant tests are expecting the new UI that only renders when this FF is on
+    await browser.setFeature('enableSkillsInAssistant', true);
+  });
+
   afterEach(async function () {
     await screenshotIfFailed(compass, this.currentTest);
     try {
