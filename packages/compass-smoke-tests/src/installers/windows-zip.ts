@@ -15,7 +15,15 @@ export function installWindowsZIP({
   const appName = buildInfo.installerOptions.name;
   const appPath = path.resolve(sandboxPath, `${appName}.exe`);
 
-  execute('unzip', [filepath, '-d', sandboxPath]);
+  // `unzip` is not guaranteed to be on PATH on Windows runners, PowerShell is.
+  execute('powershell.exe', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    'Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1] -Force',
+    filepath,
+    sandboxPath,
+  ]);
 
   // Check if the app executable exists after unzipping
   assert(fs.existsSync(appPath), `Expected ${appPath} to exist`);

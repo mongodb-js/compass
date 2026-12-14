@@ -30,10 +30,17 @@ export function execute(
   args: string[],
   options?: SpawnOptions
 ) {
-  const { status, signal } = spawnSync(command, args, {
+  const { status, signal, error } = spawnSync(command, args, {
     stdio: 'inherit',
     ...options,
   });
+  if (error) {
+    // status and signal are both null when the process failed to spawn
+    // (e.g. ENOENT), so surface the actual cause.
+    throw new Error(`Failed to run ${command}: ${error.message}`, {
+      cause: error,
+    });
+  }
   if (status !== 0 || signal !== null) {
     throw new ExecuteFailure(command, args, status, signal);
   }
