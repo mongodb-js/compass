@@ -651,12 +651,10 @@ describe('CompassAuthServiceMain', function () {
     });
 
     it('should track the hashed user id on sign out without waiting for it', async function () {
-      let resolveTrackingUserInfo!: (value: { auid: string }) => void;
-      getTrackingUserInfoStub.returns(
-        new Promise((resolve) => {
-          resolveTrackingUserInfo = resolve;
-        })
-      );
+      // Not `.resolves()`, which settles immediately: the hash has to stay
+      // pending until signOut has finished
+      const trackingUserInfo = Promise.withResolvers<{ auid: string }>();
+      getTrackingUserInfoStub.returns(trackingUserInfo.promise);
       CompassAuthService['oidcPluginLogger'] = new EventEmitter();
       CompassAuthService['currentUser'] = { sub: '1234' };
       await CompassAuthService.init(preferences, {} as any);
@@ -683,9 +681,10 @@ describe('CompassAuthServiceMain', function () {
         ]);
         expect(signedOut).to.equal(true);
 
-        resolveTrackingUserInfo({ auid: 'hashed-auid' });
-        // track() sends the event on a microtask
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        trackingUserInfo.resolve({ auid: 'hashed-auid' });
+        // track() is already awaiting the hash and sends the event on the
+        // next microtask
+        await Promise.resolve();
 
         const signOut = trackedEvents.filter(({ event }) => {
           return event === 'Atlas Sign Out';
