@@ -36,6 +36,15 @@ const defaults: MongoClusterOptions = {
 };
 
 // Like MongoCluster.start(), but with Compass-specific defaults
+// Populates the binary cache that startTestServer() reads from. CI runs this
+// as a separate, retried step because mongodb-downloader has no fetch timeout:
+// a stalled download hangs the first test hook until its 500s limit expires,
+// and retrying in the same process would deadlock on the downloader's lock.
+export async function prefetchTestServer(): Promise<void> {
+  const cluster = await MongoCluster.start(defaults);
+  await cluster.close();
+}
+
 export async function startTestServer(
   config: Partial<MongoClusterOptions> & { alwaysStartNewServer?: boolean } = {}
 ): Promise<MongoCluster> {

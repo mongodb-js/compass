@@ -331,6 +331,15 @@ functions:
           # separately in the test-packaged-app task
           export IGNORE_TESTS="compass-e2e-tests"
 
+          # Each attempt is a fresh process so that a stalled download can be
+          # killed and retried (see prefetchTestServer in compass-test-server)
+          for attempt in 1 2 3; do
+            if timeout 300 node -e "require('@mongodb-js/compass-test-server').prefetchTestServer()"; then
+              break
+            fi
+            echo "Prefetching MongoDB server failed (attempt $attempt)"
+          done
+
           npm run --unsafe-perm test-ci -- --stream --ignore="$IGNORE_TESTS"
 
   test-electron:
