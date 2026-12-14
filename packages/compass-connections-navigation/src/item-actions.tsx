@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   FolderIcon,
+  FolderPlusIcon,
   type ItemAction,
   type ItemSeparator,
 } from '@mongodb-js/compass-components';
@@ -102,9 +103,9 @@ export const commonConnectionItemActions = ({
             })),
             ...(otherFolders.length > 0 ? [{ separator: true } as const] : []),
             {
+              icon: <FolderPlusIcon />,
               action: 'add-to-new-folder',
-              label: 'New folder',
-              // TODO(COMPASS-11306): Folder plus icon
+              label: 'Create new folder',
             },
           ],
         }

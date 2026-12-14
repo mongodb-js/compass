@@ -99,7 +99,9 @@ describe('QueryAI Component', function () {
 
     it('calls to close robot button is clicked', function () {
       expect(onCloseSpy.called).to.be.false;
-      const closeButton = screen.getByTestId('close-ai-button');
+      const closeButton = screen.getByRole('button', {
+        name: 'Close AI Helper',
+      });
       expect(closeButton).to.be.visible;
       closeButton.click();
       expect(onCloseSpy.calledOnce).to.be.true;

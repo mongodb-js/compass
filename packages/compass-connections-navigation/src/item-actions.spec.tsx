@@ -61,7 +61,7 @@ describe('commonConnectionItemActions', function () {
       isFoldersEnabled: true,
     });
     expect(nestedActions(actions)).to.deep.equal([
-      { action: 'add-to-new-folder', label: 'New folder' },
+      { action: 'add-to-new-folder', label: 'Create new folder' },
     ]);
     expect(findAction(actions, 'remove-from-folder')).to.be.undefined;
     expect(actions[actions.length - 1]).not.to.have.property('separator');
@@ -85,7 +85,7 @@ describe('commonConnectionItemActions', function () {
         actionPayload: { folderId: 'folder_b' },
       },
       { separator: true },
-      { action: 'add-to-new-folder', label: 'New folder' },
+      { action: 'add-to-new-folder', label: 'Create new folder' },
     ]);
     expect(findAction(actions, 'remove-from-folder')).to.be.undefined;
   });
@@ -104,7 +104,7 @@ describe('commonConnectionItemActions', function () {
         actionPayload: { folderId: 'folder_b' },
       },
       { separator: true },
-      { action: 'add-to-new-folder', label: 'New folder' },
+      { action: 'add-to-new-folder', label: 'Create new folder' },
     ]);
     expect(findAction(actions, 'remove-from-folder')).to.exist;
   });

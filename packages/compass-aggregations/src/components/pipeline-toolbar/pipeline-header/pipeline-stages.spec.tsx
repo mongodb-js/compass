@@ -47,7 +47,7 @@ describe('PipelineStages', function () {
     it('does not render add stage button', function () {
       const container = renderPipelineStages({ showAddNewStage: false });
       expect(() => {
-        within(container).getByTestId('pipeline-toolbar-add-stage-button');
+        within(container).getByRole('button', { name: 'first stage.' });
       }).to.throw();
     });
     it('renders add stage button', function () {
@@ -56,12 +56,12 @@ describe('PipelineStages', function () {
         showAddNewStage: true,
         onAddStageClick: onStageAddedSpy,
       });
-      expect(within(container).getByTestId('pipeline-toolbar-add-stage-button'))
-        .to.exist;
+      expect(within(container).getByRole('button', { name: 'first stage.' })).to
+        .exist;
 
       expect(onStageAddedSpy.calledOnce).to.be.false;
       userEvent.click(
-        within(container).getByTestId('pipeline-toolbar-add-stage-button')
+        within(container).getByRole('button', { name: 'first stage.' })
       );
       expect(onStageAddedSpy.calledOnce).to.be.true;
       expect(onStageAddedSpy.firstCall.args).to.be.empty;
@@ -108,12 +108,9 @@ describe('PipelineStages', function () {
       expect(await within(container).findByText('$project')).to.exist;
     });
     it('renders edit button', function () {
-      expect(within(container).getByTestId('pipeline-toolbar-edit-button')).to
-        .exist;
+      expect(within(container).getByRole('button', { name: 'Edit' })).to.exist;
       expect(onChangeWorkspaceSpy.calledOnce).to.be.false;
-      userEvent.click(
-        within(container).getByTestId('pipeline-toolbar-edit-button')
-      );
+      userEvent.click(within(container).getByRole('button', { name: 'Edit' }));
       expect(onChangeWorkspaceSpy.calledOnce).to.be.true;
       expect(onChangeWorkspaceSpy.firstCall.args).to.deep.equal(['builder']);
     });

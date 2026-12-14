@@ -83,7 +83,7 @@ describe('Accordion Component', function () {
     expect(screen.getByText('Hello World')).to.be.visible;
 
     // Programmatically close
-    userEvent.click(screen.getByTestId('close-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Hello World')).to.not.exist;
 
     // Click once to re-open — should work on the first click

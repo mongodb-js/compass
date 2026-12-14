@@ -87,7 +87,6 @@ const reducer: Reducer<State, Action> = (
 
 export function createAndStoreRuntime(
   dataService: ShellPluginExtraArgs['dataService'],
-  { log }: ShellPluginExtraArgs['logger'],
   track: ShellPluginExtraArgs['track'],
   connectionInfo: ShellPluginExtraArgs['connectionInfo'],
   deviceId: string
@@ -95,7 +94,6 @@ export function createAndStoreRuntime(
   const id = new ObjectId().toString();
   const runtime = createWorkerRuntime(
     dataService,
-    log.unbound,
     track,
     connectionInfo,
     deviceId
@@ -111,7 +109,7 @@ export function createRuntime(): ShellPluginThunkAction<
   return (
     dispatch,
     getState,
-    { dataService, logger, track, connectionInfo, deviceId }
+    { dataService, track, connectionInfo, deviceId }
   ) => {
     // Do not allow to re-create runtime multiple times if it already exists
     if (RuntimeMap.get(getState().runtimeId ?? '')) {
@@ -119,7 +117,6 @@ export function createRuntime(): ShellPluginThunkAction<
     }
     const { id } = createAndStoreRuntime(
       dataService,
-      logger,
       track,
       connectionInfo,
       deviceId
@@ -135,7 +132,6 @@ export function destroyCurrentRuntime(): ShellPluginThunkAction<
   return (dispatch, getState) => {
     const id = getState().runtimeId ?? '';
     const runtime = RuntimeMap.get(id);
-    runtime?.['eventEmitter'].removeAllListeners();
     void runtime?.terminate();
     RuntimeMap.delete(id);
     dispatch({ type: ActionTypes.RuntimeDestroyed });

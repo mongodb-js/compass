@@ -277,7 +277,7 @@ describe('BulkUpdateModal Component', function () {
       }),
     });
 
-    userEvent.click(screen.getByTestId('bulk-update-error-details-button'));
+    userEvent.click(screen.getByRole('button', { name: 'View details' }));
 
     expect(
       JSON.parse(
@@ -290,7 +290,6 @@ describe('BulkUpdateModal Component', function () {
     renderBulkUpdateModal({ serverError: new Error('Something went wrong') });
 
     expect(screen.getByText('Something went wrong')).to.exist;
-    expect(screen.queryByTestId('bulk-update-error-details-button')).to.not
-      .exist;
+    expect(screen.queryByRole('button', { name: 'View details' })).to.not.exist;
   });
 });

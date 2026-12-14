@@ -193,7 +193,8 @@ describe('StagePreview', function () {
       }
     );
     expect(screen.getByTestId('stage-preview-empty')).to.exist;
-    expect(screen.getByTestId('stage-preview-diagnose-search-button')).to.exist;
+    expect(screen.getByRole('button', { name: 'Investigate no results' })).to
+      .exist;
   });
   it('calls diagnoseSearchStage with the stage context when the diagnose button is clicked', async function () {
     const diagnoseSearchStageSpy = Sinon.spy();
@@ -217,7 +218,7 @@ describe('StagePreview', function () {
     await waitFor(() => {
       diagnoseSearchStageSpy.resetHistory();
       userEvent.click(
-        screen.getByTestId('stage-preview-diagnose-search-button')
+        screen.getByRole('button', { name: 'Investigate no results' })
       );
       expect(diagnoseSearchStageSpy).to.have.been.calledOnceWith({
         stageOperator: '$search',
@@ -237,8 +238,8 @@ describe('StagePreview', function () {
       {},
       { enableAIAssistant: true }
     );
-    expect(screen.queryByTestId('stage-preview-diagnose-search-button')).to.not
-      .exist;
+    expect(screen.queryByRole('button', { name: 'Investigate no results' })).to
+      .not.exist;
   });
   it('does not render diagnose button when the assistant is disabled', async function () {
     await renderStagePreview(
@@ -251,8 +252,8 @@ describe('StagePreview', function () {
       {},
       { enableSearchActivationP2Experiment: true }
     );
-    expect(screen.queryByTestId('stage-preview-diagnose-search-button')).to.not
-      .exist;
+    expect(screen.queryByRole('button', { name: 'Investigate no results' })).to
+      .not.exist;
     // Falls back to the search-specific no-results messaging rather than the
     // generic "No preview documents".
     expect(
@@ -275,8 +276,8 @@ describe('StagePreview', function () {
         enableAIAssistant: true,
       }
     );
-    expect(screen.queryByTestId('stage-preview-diagnose-search-button')).to.not
-      .exist;
+    expect(screen.queryByRole('button', { name: 'Investigate no results' })).to
+      .not.exist;
     // Non-$search search stages keep the SearchNoResults messaging under P2.
     expect(
       screen.getByText(
@@ -532,7 +533,8 @@ describe('StagePreview', function () {
           interpretAnalyzeOutput: Sinon.spy(),
         }
       );
-      expect(screen.getByTestId('analyze-search-output-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.exist;
     });
 
     it('does not render the button when score metadata is absent', async function () {
@@ -547,7 +549,8 @@ describe('StagePreview', function () {
         {},
         { enableSearchActivationP2Experiment: true, enableAIAssistant: true }
       );
-      expect(screen.queryByTestId('analyze-search-output-button')).to.not.exist;
+      expect(screen.queryByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.not.exist;
     });
 
     it('does not render the button for non-$search stages', async function () {
@@ -561,7 +564,8 @@ describe('StagePreview', function () {
         {},
         { enableSearchActivationP2Experiment: true, enableAIAssistant: true }
       );
-      expect(screen.queryByTestId('analyze-search-output-button')).to.not.exist;
+      expect(screen.queryByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.not.exist;
     });
 
     it('does not render the button when there are no documents', async function () {
@@ -575,7 +579,8 @@ describe('StagePreview', function () {
         {},
         { enableSearchActivationP2Experiment: true, enableAIAssistant: true }
       );
-      expect(screen.queryByTestId('analyze-search-output-button')).to.not.exist;
+      expect(screen.queryByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.not.exist;
     });
 
     it('does not render the button when P2 experiment is not enabled', async function () {
@@ -589,7 +594,8 @@ describe('StagePreview', function () {
         {},
         { enableSearchActivationP2Experiment: false, enableAIAssistant: true }
       );
-      expect(screen.queryByTestId('analyze-search-output-button')).to.not.exist;
+      expect(screen.queryByRole('button', { name: 'Analyze & Refine Results' }))
+        .to.not.exist;
     });
 
     it('calls interpretAnalyzeOutput with the correct args when clicked', async function () {
@@ -615,7 +621,9 @@ describe('StagePreview', function () {
         }
       );
 
-      userEvent.click(screen.getByTestId('analyze-search-output-button'));
+      userEvent.click(
+        screen.getByRole('button', { name: 'Analyze & Refine Results' })
+      );
 
       expect(interpretAnalyzeOutputSpy).to.have.been.calledOnce;
       const args = interpretAnalyzeOutputSpy.firstCall.args[0];
@@ -650,7 +658,9 @@ describe('StagePreview', function () {
         }
       );
 
-      userEvent.click(screen.getByTestId('analyze-search-output-button'));
+      userEvent.click(
+        screen.getByRole('button', { name: 'Analyze & Refine Results' })
+      );
 
       const args = interpretAnalyzeOutputSpy.firstCall.args[0];
       expect(args.output).to.include("ObjectId('000000000000000000000001')");

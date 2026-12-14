@@ -330,10 +330,9 @@ describe('CompassAssistantProvider', function () {
       },
     });
 
-    expect(screen.getByTestId('lg-drawer-toolbar-icon_button-0')).to.have.attr(
-      'aria-label',
-      'MongoDB Assistant'
-    );
+    expect(
+      within(screen.getByRole('toolbar')).getAllByRole('button')[0]
+    ).to.have.attr('aria-label', 'MongoDB Assistant');
   });
 
   describe('with existing chat instance', function () {

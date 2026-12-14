@@ -71,10 +71,8 @@ describe('EditSearchIndexDrawerView', function () {
         .exist;
       expect(screen.getByTestId('edit-search-index-drawer-view-editor')).to
         .exist;
-      expect(screen.getByTestId('edit-search-index-drawer-view-cancel-button'))
-        .to.exist;
-      expect(screen.getByTestId('edit-search-index-drawer-view-submit-button'))
-        .to.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
+      expect(screen.getByRole('button', { name: 'Save and Rebuild' })).to.exist;
     });
 
     it('shows the index status badge', function () {
@@ -154,9 +152,9 @@ describe('EditSearchIndexDrawerView', function () {
     it('disables submit button when definition has not changed', function () {
       renderEditSearchIndexDrawerView();
 
-      const submitButton = screen.getByTestId(
-        'edit-search-index-drawer-view-submit-button'
-      );
+      const submitButton = screen.getByRole('button', {
+        name: 'Save and Rebuild',
+      });
       // Button is disabled because definition hasn't changed
       expect(submitButton).to.have.attribute('aria-disabled', 'true');
     });
@@ -199,9 +197,9 @@ describe('EditSearchIndexDrawerView', function () {
         expect(lintMarkers.length).to.be.greaterThan(0);
       });
 
-      const submitButton = screen.getByTestId(
-        'edit-search-index-drawer-view-submit-button'
-      );
+      const submitButton = screen.getByRole('button', {
+        name: 'Save and Rebuild',
+      });
       await waitFor(() => {
         expect(submitButton).to.have.attribute('aria-disabled', 'false');
       });
@@ -218,9 +216,9 @@ describe('EditSearchIndexDrawerView', function () {
 
       // Wait for validation to run and button to be disabled
       await waitFor(() => {
-        const submitButton = screen.getByTestId(
-          'edit-search-index-drawer-view-submit-button'
-        );
+        const submitButton = screen.getByRole('button', {
+          name: 'Save and Rebuild',
+        });
         expect(submitButton).to.have.attribute('aria-disabled', 'true');
       });
     });
@@ -239,9 +237,9 @@ describe('EditSearchIndexDrawerView', function () {
 
       // Wait for validation to complete and button to be enabled
       await waitFor(() => {
-        const submitButton = screen.getByTestId(
-          'edit-search-index-drawer-view-submit-button'
-        );
+        const submitButton = screen.getByRole('button', {
+          name: 'Save and Rebuild',
+        });
         expect(submitButton).to.have.attribute('aria-disabled', 'false');
       });
     });
@@ -339,9 +337,9 @@ describe('EditSearchIndexDrawerView', function () {
     it('disables the submit button and sets the editor to read-only', function () {
       renderEditSearchIndexDrawerView({}, { preferences: { readOnly: true } });
 
-      const submitButton = screen.getByTestId(
-        'edit-search-index-drawer-view-submit-button'
-      );
+      const submitButton = screen.getByRole('button', {
+        name: 'Save and Rebuild',
+      });
       expect(submitButton).to.have.attribute('aria-disabled', 'true');
 
       const editor = screen.getByTestId('edit-search-index-drawer-view-editor');

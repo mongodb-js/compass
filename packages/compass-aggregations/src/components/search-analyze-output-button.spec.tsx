@@ -38,14 +38,17 @@ function renderButton(
 describe('AnalyzeAndRefineResultsButton', function () {
   it('renders the button', async function () {
     await renderButton();
-    expect(screen.getByTestId('analyze-button')).to.exist;
+    expect(screen.getByRole('button', { name: 'Analyze & Refine Results' })).to
+      .exist;
     expect(screen.getByText('Analyze & Refine Results')).to.exist;
   });
 
   it('calls onClick when clicked', async function () {
     const onClick = sinon.stub();
     await renderButton({ onClick });
-    userEvent.click(screen.getByTestId('analyze-button'));
+    userEvent.click(
+      screen.getByRole('button', { name: 'Analyze & Refine Results' })
+    );
     expect(onClick).to.have.been.calledOnce;
   });
 });

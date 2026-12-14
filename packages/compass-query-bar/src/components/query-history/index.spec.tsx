@@ -219,9 +219,9 @@ describe('query-history', function () {
       const queryCard = screen.getByTestId('recent-query-list-item');
       userEvent.hover(queryCard);
 
-      const deleteButton = within(queryCard).getByTestId(
-        'query-history-button-delete-recent'
-      );
+      const deleteButton = within(queryCard).getByRole('button', {
+        name: 'Delete Query from List',
+      });
       userEvent.click(deleteButton);
 
       expect(spy.calledOnce).to.be.true;
@@ -242,9 +242,9 @@ describe('query-history', function () {
       const queryCard = screen.getByTestId('favorite-query-list-item');
       userEvent.hover(queryCard);
 
-      const deleteButton = within(queryCard).getByTestId(
-        'query-history-button-delete-recent'
-      );
+      const deleteButton = within(queryCard).getByRole('button', {
+        name: 'Delete Query from List',
+      });
       userEvent.click(deleteButton);
 
       expect(spy.calledOnce).to.be.true;
@@ -268,9 +268,9 @@ describe('query-history', function () {
     const queryCard = screen.getByTestId('recent-query-list-item');
     userEvent.hover(queryCard);
 
-    const favoriteButton = within(queryCard).getByTestId(
-      'query-history-button-fav'
-    );
+    const favoriteButton = within(queryCard).getByRole('button', {
+      name: 'Favorite Query',
+    });
     userEvent.click(favoriteButton);
 
     const favoriteForm = screen.getByTestId('query-history-favorite-form');
