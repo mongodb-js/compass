@@ -38,7 +38,9 @@ describe('ProxySettingsCustom', function () {
     usernameTextbox = within(container).getByRole('textbox', {
       name: 'Username',
     });
-    passwordTextbox = within(container).getByTestId('proxy-password');
+    passwordTextbox = within(container).getByLabelText('Password', {
+      selector: 'input',
+    });
   });
 
   afterEach(function () {

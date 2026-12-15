@@ -66,7 +66,8 @@ describe('ToolToggle', function () {
         enableGenAIToolCallingAtlasProject: true,
         enableGenAIToolCalling: false,
       });
-      expect(screen.queryByTestId('tool-toggle-switch')).to.not.exist;
+      expect(screen.queryByRole('switch', { name: 'Read-only tools' })).to.not
+        .exist;
 
       const button = screen.getByRole('button', {
         name: 'Configure tool calling',
@@ -74,7 +75,7 @@ describe('ToolToggle', function () {
       userEvent.click(button);
 
       await waitFor(() => {
-        const toggle = screen.getByTestId('tool-toggle-switch');
+        const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
         expect(toggle).to.exist;
       });
     });
@@ -229,7 +230,7 @@ describe('ToolToggle', function () {
       userEvent.click(button);
 
       await waitFor(() => {
-        const toggle = screen.getByTestId('tool-toggle-switch');
+        const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
         expect(toggle).to.exist;
         expect(toggle.getAttribute('aria-disabled')).to.equal('true');
 
@@ -252,7 +253,7 @@ describe('ToolToggle', function () {
       userEvent.click(button);
 
       await waitFor(() => {
-        const toggle = screen.getByTestId('tool-toggle-switch');
+        const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
         expect(toggle).to.exist;
         expect(toggle.getAttribute('aria-checked')).to.equal('false');
       });
@@ -272,7 +273,7 @@ describe('ToolToggle', function () {
       userEvent.click(button);
 
       await waitFor(() => {
-        const toggle = screen.getByTestId('tool-toggle-switch');
+        const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
         expect(toggle).to.exist;
         expect(toggle.getAttribute('aria-checked')).to.equal('true');
       });
@@ -294,11 +295,11 @@ describe('ToolToggle', function () {
       userEvent.click(button);
 
       await waitFor(() => {
-        const toggle = screen.getByTestId('tool-toggle-switch');
+        const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
         expect(toggle).to.exist;
       });
 
-      const toggle = screen.getByTestId('tool-toggle-switch');
+      const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
       userEvent.click(toggle);
 
       await waitFor(() => {
@@ -325,11 +326,11 @@ describe('ToolToggle', function () {
       userEvent.click(button);
 
       await waitFor(() => {
-        const toggle = screen.getByTestId('tool-toggle-switch');
+        const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
         expect(toggle).to.exist;
       });
 
-      const toggle = screen.getByTestId('tool-toggle-switch');
+      const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
       userEvent.click(toggle);
 
       await waitFor(() => {
@@ -361,11 +362,11 @@ describe('ToolToggle', function () {
       userEvent.click(button);
 
       await waitFor(() => {
-        const toggle = screen.getByTestId('tool-toggle-switch');
+        const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
         expect(toggle).to.exist;
       });
 
-      const toggle = screen.getByTestId('tool-toggle-switch');
+      const toggle = screen.getByRole('switch', { name: 'Read-only tools' });
       userEvent.click(toggle);
 
       await waitFor(() => {

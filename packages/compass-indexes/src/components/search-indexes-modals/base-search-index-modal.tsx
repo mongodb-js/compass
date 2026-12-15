@@ -422,13 +422,16 @@ export const BaseSearchIndexModal: React.FunctionComponent<
           {mode === 'create' && (
             <>
               <section className={formFieldContainerStyles}>
-                <Label htmlFor="name-of-search-index">
+                <Label
+                  id="name-of-search-index-label"
+                  htmlFor="name-of-search-index"
+                >
                   Name of Search Index
                 </Label>
                 <TextInput
                   id="name-of-search-index"
                   data-testid="name-of-search-index"
-                  aria-labelledby="Name of Search Index"
+                  aria-labelledby="name-of-search-index-label"
                   type="text"
                   state={indexName === '' ? 'error' : 'none'}
                   errorMessage={

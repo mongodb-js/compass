@@ -180,7 +180,10 @@ describe('CreateShardKeyForm', function () {
       );
 
       // Enter number of chunks
-      userEvent.type(screen.getByTestId('chunks-per-shard-input'), '10');
+      userEvent.type(
+        screen.getByRole('spinbutton', { name: 'chunks per shard.' }),
+        '10'
+      );
 
       userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 
