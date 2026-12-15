@@ -386,11 +386,8 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
       return queryCard;
     };
 
-    const selectDropdownOption = async (
-      selectDataTestId: string,
-      value: string
-    ) => {
-      const selectBtn = screen.getByTestId(selectDataTestId);
+    const selectDropdownOption = async (selectLabel: string, value: string) => {
+      const selectBtn = screen.getByRole('button', { name: selectLabel });
       userEvent.click(selectBtn);
       await waitFor(() => {
         expect(screen.getByLabelText(new RegExp(value, 'i'))).to.exist;
@@ -507,12 +504,9 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
               expect(screen.getByTestId('collection-select-field')).to.exist;
 
               // Selecting items to run the query
+              await selectDropdownOption('Database', 'connection-one-dummy-db');
               await selectDropdownOption(
-                'database-select',
-                'connection-one-dummy-db'
-              );
-              await selectDropdownOption(
-                'collection-select',
+                'Collection',
                 'connection-one-dummy-coll'
               );
               screen
@@ -577,12 +571,9 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
             expect(screen.getByTestId('collection-select-field')).to.exist;
 
             // Now selecting items to run the query
+            await selectDropdownOption('Database', 'connection-one-dummy-db');
             await selectDropdownOption(
-              'database-select',
-              'connection-one-dummy-db'
-            );
-            await selectDropdownOption(
-              'collection-select',
+              'Collection',
               'connection-one-dummy-coll'
             );
             screen
@@ -740,15 +731,12 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
 
               // Now selecting the items to run the query
               await selectDropdownOption(
-                'connection-select',
+                'Connection',
                 getConnectionTitle(connectionTwo.connectionInfo)
               );
+              await selectDropdownOption('Database', 'connection-two-dummy-db');
               await selectDropdownOption(
-                'database-select',
-                'connection-two-dummy-db'
-              );
-              await selectDropdownOption(
-                'collection-select',
+                'Collection',
                 'connection-two-dummy-coll'
               );
               screen
