@@ -41,7 +41,6 @@ describe('Connection Import / Export', function () {
   let tmpdir: string;
   let i = 0;
   let telemetry: Telemetry;
-  let isFirstRun = false;
 
   const getTrackedEvents = (): any[] =>
     telemetry.events().filter((e: any) => e.type === 'track');
@@ -103,15 +102,9 @@ describe('Connection Import / Export', function () {
   async function verifyAndRemoveImportedFavorite(
     browser: CompassBrowser,
     favoriteName: string,
-    variant: (typeof variants)[number],
-    folderName?: string
+    variant: (typeof variants)[number]
   ) {
     await browser.selectConnection(favoriteName);
-    if (folderName) {
-      expect(
-        await browser.$(Selectors.ConnectionFormConnectionFolder).getText()
-      ).to.equal(folderName);
-    }
     await browser.clickVisible(Selectors.EditConnectionStringToggle);
     await browser.clickVisible(Selectors.confirmationModalConfirmButton());
     const cs = await browser.getConnectFormConnectionString(true);
@@ -135,8 +128,7 @@ describe('Connection Import / Export', function () {
   for (const variant of variants) {
     it(`can export and import connections through the CLI, ${variant}`, async function () {
       const file = path.join(tmpdir, 'file');
-      // Folders outlive their connections, so each variant needs its own.
-      const folderName = `CLI folder ${variant}`;
+      const folderName = 'CLI folder';
       const passphraseArgs =
         variant === 'encrypted'
           ? [`--passphrase=${passphrase}`]
@@ -149,23 +141,24 @@ describe('Connection Import / Export', function () {
         // Open compass, create and save favorite
         const compass = await init(
           subtestTitle(this.test, 'Favoriting connection'),
-          { firstRun: isFirstRun }
+          // A clean profile, so a failed variant's leftovers don't break this one
+          { firstRun: true }
         );
-
-        isFirstRun = false;
 
         try {
           const { browser } = compass;
 
           await browser.clickVisible(Selectors.SidebarCreateFolderButton);
-          await browser.setValueVisible('aria/Folder name', folderName);
-          await browser.clickVisible('aria/Create');
-          await browser
-            .$('aria/Folder name')
-            .waitForDisplayed({ reverse: true });
+          await browser.submitFolderModal(
+            folderName,
+            'Create and add connections'
+          );
+          await browser.clickVisible('aria/Skip');
+          await browser.$('aria/Skip').waitForDisplayed({ reverse: true });
 
           // open the connection modal so we can fill in the connection string
           await browser.clickVisible(Selectors.SidebarNewConnectionButton);
+          await browser.waitForOpenModal(Selectors.ConnectionModal);
 
           await browser.setValueVisible(
             Selectors.ConnectionFormStringInput,
@@ -219,6 +212,8 @@ describe('Connection Import / Export', function () {
         );
         try {
           const { browser } = compass;
+          // The import has to recreate the folder, not find a leftover one.
+          await browser.deleteFolder(folderName);
           await browser.selectConnectionMenuItem(
             favoriteName,
             Selectors.RemoveConnectionItem
@@ -256,12 +251,19 @@ describe('Connection Import / Export', function () {
         );
         try {
           const { browser } = compass;
-          await verifyAndRemoveImportedFavorite(
-            browser,
-            favoriteName,
-            variant,
-            folderName
+          await browser.expandFolder(folderName);
+          const connectionTreeItem = browser.$(
+            Selectors.sidebarConnectionTreeItem(favoriteName)
           );
+          await connectionTreeItem.waitForDisplayed();
+          // Level 2 means the connection is nested in the folder.
+          expect(await connectionTreeItem.getAttribute('aria-level')).to.equal(
+            '2'
+          );
+          // Uncategorized again, so the connection menu can be opened the
+          // same way as in the other variants' steps.
+          await browser.deleteFolder(folderName);
+          await verifyAndRemoveImportedFavorite(browser, favoriteName, variant);
         } finally {
           await cleanup(compass);
         }

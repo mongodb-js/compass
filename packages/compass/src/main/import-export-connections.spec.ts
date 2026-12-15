@@ -87,6 +87,23 @@ describe('CLI connection import/export', function () {
       });
     });
 
+    it('reports invalid folders after importing connections', async function () {
+      await fs.writeFile(filename, JSON.stringify({ folders: 'nope' }));
+      const folderStorage = new InMemoryFolderStorage();
+      const saveSpy = sinon.spy(folderStorage, 'save');
+      const err = await doImportConnections(
+        filename,
+        {},
+        { connectionStorage, folderStorage }
+      ).catch((e: Error) => e);
+      expect(err).to.have.property(
+        'message',
+        'Connections were imported, but their folders could not be saved: Input file contains invalid folders'
+      );
+      expect(connectionStorage.importConnections.calledOnce).to.equal(true);
+      expect(saveSpy.called).to.equal(false);
+    });
+
     it('reports a folder save failure after importing connections', async function () {
       const folderStorage = new InMemoryFolderStorage();
       sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
