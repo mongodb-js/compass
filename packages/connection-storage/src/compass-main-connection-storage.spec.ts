@@ -11,8 +11,7 @@ import Sinon from 'sinon';
 import connection1310 from '../test/fixtures/favorite_connection_1.31.0.json';
 import connection1380 from '../test/fixtures/favorite_connection_1.38.0.json';
 import {
-  initCompassMainConnectionStorage,
-  type CompassMainConnectionStorage,
+  CompassMainConnectionStorage,
   type ConnectionWithLegacyProps,
   type ConnectionStorageIPCMain,
 } from './compass-main-connection-storage';
@@ -76,7 +75,7 @@ describe('ConnectionStorage', function () {
       path.join(os.tmpdir(), 'connection-storage-tests')
     );
 
-    connectionStorage = initCompassMainConnectionStorage(tmpDir, ipcMain, true);
+    connectionStorage = new CompassMainConnectionStorage(ipcMain, tmpDir);
   });
 
   afterEach(async function () {
@@ -665,6 +664,26 @@ describe('ConnectionStorage', function () {
 
       const expectedConnections = await connectionStorage.loadAll();
       expect(expectedConnections).to.deep.equal([CONNECTIONS[1]]);
+    });
+
+    it('exports folders passed in options', async function () {
+      const folderId = new UUID().toString();
+      const exportedConnections = await connectionStorage.exportConnections({
+        options: {
+          folderOrganization: {
+            folders: [{ id: folderId, name: 'Work' }],
+            assignments: { [CONNECTIONS[0].id]: folderId },
+          },
+        },
+      });
+      const parsedConnections = JSON.parse(exportedConnections);
+
+      expect(parsedConnections.folders).to.deep.equal([
+        { id: folderId, name: 'Work' },
+      ]);
+      expect(parsedConnections.folderAssignments).to.deep.equal({
+        [CONNECTIONS[0].id]: folderId,
+      });
     });
   });
 

@@ -1,11 +1,9 @@
-import { Transform } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
-import type { Writable } from 'node:stream';
+import stream, { Readable, type Writable, Transform } from 'node:stream';
 import { EJSON } from 'bson';
 import toNS from '@mongodb-js/mongodb-ns';
 import type { DataService } from '@mongodb-js/mongodb-data-service';
 import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model/provider';
-import type { AggregationCursor, FindCursor } from 'mongodb';
+import type { Document } from 'mongodb';
 import { objectToIdiomaticEJSON } from '@mongodb-js/hadron-document';
 
 import { createDebug } from '../utils/logger';
@@ -23,7 +21,7 @@ export type ExportJSONFormat = 'default' | 'relaxed' | 'canonical';
 type ExportJSONOptions = {
   output: Writable;
   abortSignal?: AbortSignal;
-  input: FindCursor | AggregationCursor;
+  cursor: AsyncIterable<Document>;
   progressCallback?: (index: number) => void;
   variant: ExportJSONFormat;
 };
@@ -44,7 +42,7 @@ function getEJSONOptionsForVariant(variant: ExportJSONFormat) {
 export async function exportJSON({
   output,
   abortSignal,
-  input,
+  cursor,
   progressCallback,
   variant,
 }: ExportJSONOptions): Promise<ExportResult> {
@@ -88,8 +86,8 @@ export async function exportJSON({
   });
 
   try {
-    const inputStream = input.stream();
-    await pipeline(
+    const inputStream = Readable.from(cursor);
+    await stream.promises.pipeline(
       [inputStream, docStream, output],
       ...(abortSignal ? [{ signal: abortSignal }] : [])
     );
@@ -101,10 +99,6 @@ export async function exportJSON({
       };
     }
     throw err;
-  } finally {
-    // Finish the array output
-    output.write(']\n');
-    void input.close();
   }
 
   return {
@@ -119,7 +113,7 @@ export async function exportJSONFromAggregation({
   dataService,
   preferences,
   ...exportOptions
-}: Omit<ExportJSONOptions, 'input'> & {
+}: Omit<ExportJSONOptions, 'cursor'> & {
   ns: string;
   dataService: Pick<DataService, 'aggregateCursor'>;
   preferences: PreferencesAccess;
@@ -136,7 +130,7 @@ export async function exportJSONFromAggregation({
 
   return await exportJSON({
     ...exportOptions,
-    input: aggregationCursor,
+    cursor: aggregationCursor,
   });
 }
 
@@ -145,7 +139,7 @@ export async function exportJSONFromQuery({
   query = { filter: {} },
   dataService,
   ...exportOptions
-}: Omit<ExportJSONOptions, 'input'> & {
+}: Omit<ExportJSONOptions, 'cursor'> & {
   ns: string;
   dataService: Pick<DataService, 'findCursor'>;
   query?: ExportQuery;
@@ -160,6 +154,6 @@ export async function exportJSONFromQuery({
 
   return await exportJSON({
     ...exportOptions,
-    input: findCursor,
+    cursor: findCursor,
   });
 }

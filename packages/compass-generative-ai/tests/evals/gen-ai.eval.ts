@@ -6,6 +6,7 @@ import type {
 } from './types';
 import { makeChatbotCall } from './chatbot-api';
 import { Factuality } from './scorers';
+import { DateAccuracy } from './date-scorers';
 import { generateGenAiEvalCases } from './use-cases';
 
 const GEN_AI_PROJECT_NAME = 'Compass Gen AI';
@@ -19,5 +20,5 @@ void Eval<
     return await generateGenAiEvalCases();
   },
   task: makeChatbotCall,
-  scores: [Factuality],
+  scores: [Factuality, DateAccuracy],
 });

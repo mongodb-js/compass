@@ -71,8 +71,7 @@ describe('ServerErrorBanner', function () {
         stageValue: '{ "index": "default" }',
         withP2Experiment: false,
       });
-      expect(screen.queryByTestId('server-error-banner-debug-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Debug' })).to.not.exist;
     });
 
     it('does not show the Debug button for non-$search stages', async function () {
@@ -85,7 +84,7 @@ describe('ServerErrorBanner', function () {
           withP2Experiment: true,
         });
         expect(
-          screen.queryByTestId('server-error-banner-debug-button'),
+          screen.queryByRole('button', { name: 'Debug' }),
           `expected no debug button for ${stageOperator}`
         ).to.not.exist;
       }
@@ -100,8 +99,7 @@ describe('ServerErrorBanner', function () {
         },
         { enableGenAIFeatures: false }
       );
-      expect(screen.queryByTestId('server-error-banner-debug-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Debug' })).to.not.exist;
     });
 
     it('shows the Debug button and calls debugSearchError with stage context when clicked', async function () {
@@ -116,9 +114,7 @@ describe('ServerErrorBanner', function () {
         withP2Experiment: true,
       });
 
-      const debugButton = screen.getByTestId(
-        'server-error-banner-debug-button'
-      );
+      const debugButton = screen.getByRole('button', { name: 'Debug' });
       expect(debugButton).to.exist;
 
       userEvent.click(debugButton);
@@ -152,8 +148,7 @@ describe('ServerErrorBanner', function () {
       });
 
       expect(screen.getByText('Edit Search Index')).to.exist;
-      expect(screen.queryByTestId('server-error-banner-debug-button')).to.not
-        .exist;
+      expect(screen.queryByRole('button', { name: 'Debug' })).to.not.exist;
     });
 
     it('shows the Debug button instead of the Edit Search Index link when P2 is enabled, even if the P1 whitelist also matches', async function () {
@@ -182,7 +177,7 @@ describe('ServerErrorBanner', function () {
       );
 
       expect(screen.queryByText('Edit Search Index')).to.not.exist;
-      expect(screen.getByTestId('server-error-banner-debug-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Debug' })).to.exist;
     });
   });
 });

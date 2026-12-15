@@ -12,6 +12,7 @@ import { useId } from '@react-aria/utils';
 import ConfirmationModal from '../components/modals/confirmation-modal';
 import FormFieldContainer from '../components/form-field-container';
 import { Banner, TextInput } from '../components/leafygreen';
+import { getIdSelector } from '../utils/id-selector';
 
 export { ConfirmationModalVariant };
 
@@ -222,7 +223,7 @@ const ConfirmationModalStateHandler: React.FunctionComponent<{
           (confirmationProps.requiredInputText
             ? 'auto'
             : // TODO: Update this once https://jira.mongodb.org/browse/LG-5735 gets resolved
-              `#${initialFocusId}`)
+              getIdSelector(initialFocusId))
         }
       >
         {confirmationProps.description}

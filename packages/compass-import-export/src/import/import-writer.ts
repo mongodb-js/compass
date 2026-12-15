@@ -1,13 +1,14 @@
 /* eslint-disable no-console */
 import type {
   Document,
-  MongoBulkWriteError,
   AnyBulkWriteOperation,
-  WriteError,
-  BulkWriteResult,
+  BulkWriteOperationError,
   MongoServerError,
 } from 'mongodb';
-import type { DataService } from '@mongodb-js/mongodb-data-service';
+import type {
+  BulkWriteSummary,
+  DataService,
+} from '@mongodb-js/mongodb-data-service';
 import type { ErrorJSON } from '../import/import-types';
 
 import { createDebug } from '../utils/logger';
@@ -15,7 +16,7 @@ import { createDebug } from '../utils/logger';
 const debug = createDebug('import-writer');
 
 type PartialBulkWriteResult = Partial<
-  Pick<BulkWriteResult, 'insertedCount' | 'getWriteErrors'>
+  Pick<BulkWriteSummary, 'insertedCount' | 'writeErrors'>
 >;
 
 type BulkOpResult = {
@@ -43,12 +44,10 @@ type ImportWriterProgressError = Error & {
 function writeErrorToJSError({
   errInfo,
   errmsg,
-  err,
+  op,
   code,
   index,
-}: WriteError): ImportWriterProgressError {
-  const op = err?.op;
-
+}: BulkWriteOperationError): ImportWriterProgressError {
   const e: ImportWriterProgressError = new Error(errmsg) as any;
   e.index = index;
   e.code = code;
@@ -145,12 +144,12 @@ export class ImportWriter {
         // when the operation ends in error, instead of relying on
         // `_mergeBulkOpResult` default argument substitution, we need to keep
         // this OR expression here
-        bulkWriteResult = (bulkWriteError as MongoBulkWriteError).result || {};
+        bulkWriteResult =
+          (bulkWriteError as { result?: BulkWriteSummary }).result || {};
 
         if (this.stopOnErrors) {
           this.docsWritten += bulkWriteResult.insertedCount || 0;
-          this.docsErrored +=
-            (bulkWriteResult.getWriteErrors?.() || []).length || 0;
+          this.docsErrored += bulkWriteResult.writeErrors?.length || 0;
           throw bulkWriteError;
         }
       }
@@ -158,7 +157,7 @@ export class ImportWriter {
 
     const bulkOpResult = this._getBulkOpResult(bulkWriteResult);
 
-    const writeErrors = (bulkWriteResult?.getWriteErrors?.() || []).map(
+    const writeErrors = (bulkWriteResult?.writeErrors || []).map(
       writeErrorToJSError
     );
 
@@ -175,7 +174,7 @@ export class ImportWriter {
     documents: Document[]
   ): Promise<PartialBulkWriteResult> {
     let insertedCount = 0;
-    const errors: WriteError[] = [];
+    const errors: BulkWriteOperationError[] = [];
 
     for (const doc of documents) {
       try {
@@ -188,24 +187,17 @@ export class ImportWriter {
           throw insertOneByOneError;
         }
 
-        errors.push(insertOneByOneError as WriteError);
+        errors.push(insertOneByOneError as BulkWriteOperationError);
       }
     }
 
-    return {
-      insertedCount,
-      getWriteErrors: () => {
-        return errors;
-      },
-    };
+    return { insertedCount, writeErrors: errors };
   }
 
   _getBulkOpResult(result: PartialBulkWriteResult): BulkOpResult {
-    const writeErrors = result.getWriteErrors?.() || [];
-
     return {
       insertedCount: result.insertedCount || 0,
-      numWriteErrors: writeErrors.length,
+      numWriteErrors: result.writeErrors?.length || 0,
     };
   }
 }

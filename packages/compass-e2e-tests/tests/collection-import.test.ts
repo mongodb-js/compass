@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { promises as fs } from 'node:fs';
 import chai from 'chai';
 
 import type { CompassBrowser } from '../helpers/compass-browser.ts';
@@ -7,9 +6,8 @@ import {
   init,
   cleanup,
   screenshotIfFailed,
-  skipForWeb,
-  TEST_COMPASS_WEB,
   getDefaultConnectionNames,
+  skipIfImportExportUnsupported,
 } from '../helpers/compass.ts';
 import type { Compass } from '../helpers/compass.ts';
 import * as Selectors from '../helpers/selectors.ts';
@@ -25,6 +23,22 @@ import {
 import { FIXTURES_PATH } from '../helpers/test-runner-paths.ts';
 
 const { expect } = chai;
+
+// The error log lives in the origin private file system until the user saves
+// it with "view log". Read it from there instead of driving the save picker.
+async function readLatestImportErrorLog(browser: CompassBrowser) {
+  return await browser.execute(async () => {
+    const directory = await navigator.storage.getDirectory();
+    const logs: File[] = [];
+    for await (const handle of directory.values()) {
+      if (handle.kind === 'file' && handle.name.startsWith('import-errors-')) {
+        logs.push(await handle.getFile());
+      }
+    }
+    logs.sort((a, b) => b.lastModified - a.lastModified);
+    return logs.length > 0 ? await logs[0].text() : '';
+  });
+}
 
 async function importJSONFile(browser: CompassBrowser, jsonPath: string) {
   // open the import modal
@@ -77,7 +91,17 @@ async function selectFieldType(
   );
   await fieldTypeSelectSpan.waitForDisplayed();
   await fieldTypeSelectSpan.scrollIntoView();
-  await browser.pause(1000);
+
+  // The column header's mixed-types warning tooltip opens while the pointer
+  // rests on the select and can cover the menu options, so move it away.
+  await browser.action('pointer').move({ x: 0, y: 0 }).perform();
+  await browser.waitUntil(async () => {
+    return !(await browser
+      .$$('[role="tooltip"]')
+      .some((tooltip) => tooltip.isDisplayed()));
+  });
+
+  await browser.waitForAnimations(fieldTypeSelectSpan);
   await fieldTypeSelectSpan.click();
 
   // Wait so that the menu animation can complete.
@@ -105,11 +129,10 @@ describe('Collection import', function () {
   let telemetry: Telemetry;
 
   before(async function () {
-    skipForWeb(this, 'import not yet available in compass-web');
-
     telemetry = await startTelemetryServer();
     compass = await init(this.test?.fullTitle());
     browser = compass.browser;
+    await skipIfImportExportUnsupported(this, browser);
     await browser.setupDefaultConnections();
   });
 
@@ -121,10 +144,6 @@ describe('Collection import', function () {
   });
 
   after(async function () {
-    if (TEST_COMPASS_WEB) {
-      return;
-    }
-
     await cleanup(compass);
     await telemetry.stop();
   });
@@ -431,8 +450,10 @@ describe('Collection import', function () {
     await importJSONFile(browser, jsonPath);
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 25 of 16116');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 25 of 16116';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -474,8 +495,10 @@ describe('Collection import', function () {
     await importJSONFile(browser, jsonPath);
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 1 of 1');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 1 of 1';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -657,17 +680,8 @@ describe('Collection import', function () {
         );
       });
 
-      // Find the log file
-      const logFilePath = path.resolve(
-        compass.userDataPath || '',
-        'ImportErrorLogs',
-        `import-${filename}.log`
-      );
-      await expect(fs.stat(logFilePath)).to.not.be.rejected;
-
-      // Check the log file contents for 3 errors.
-      const logFileContent = await fs.readFile(logFilePath, 'utf-8');
-      expect(logFileContent.includes('schemaRulesNotSatisfied:'));
+      const logFileContent = await readLatestImportErrorLog(browser);
+      expect(logFileContent).to.include('schemaRulesNotSatisfied');
 
       // Close the toast
       await browser
@@ -756,8 +770,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 25 of 16116');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 25 of 16116';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -949,8 +965,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 3 of 3');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 3 of 3';
+    });
 
     // show the array and object fields
     await browser.clickVisible(Selectors.ShowMoreFieldsButton);
@@ -1029,8 +1047,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 1 of 1');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 1 of 1';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -1172,8 +1192,10 @@ describe('Collection import', function () {
     await toastElement.waitForDisplayed({ reverse: true });
 
     const messageElement = browser.$(Selectors.DocumentListActionBarMessage);
-    const text = await messageElement.getText();
-    expect(text).to.equal('1 – 1 of 1');
+    await browser.waitUntil(async () => {
+      const text = await messageElement.getText();
+      return text === '1 – 1 of 1';
+    });
 
     const result = await browser.getFirstListDocument();
 
@@ -1292,21 +1314,15 @@ describe('Collection import', function () {
     expect(
       (toastText.match(/E11000 duplicate key error collection/g) || []).length
     ).to.equal(2);
+    expect(toastText).to.include(
+      'More errors occurred, open the error log to view.'
+    );
     expect(toastText).to.include('VIEW LOG');
 
-    const logFilePath = path.resolve(
-      compass.userDataPath || '',
-      'ImportErrorLogs',
-      `import-${fileName}.log`
-    );
-    await expect(fs.stat(logFilePath)).to.not.be.rejected;
-
-    // Check the log file contents for 3 errors.
-    const logFileContent = await fs.readFile(logFilePath, 'utf-8');
-    const errorCount = (
-      logFileContent.match(/E11000 duplicate key error collection/g) || []
-    ).length;
-    expect(errorCount).to.equal(3);
+    const logFileContent = await readLatestImportErrorLog(browser);
+    expect(
+      logFileContent.match(/E11000 duplicate key error collection/g)
+    ).to.have.lengthOf(3);
 
     // Close toast.
     await browser.clickVisible(

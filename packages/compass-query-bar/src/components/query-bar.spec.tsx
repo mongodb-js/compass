@@ -205,7 +205,7 @@ describe('QueryBar Component', function () {
     it('query controls are enabled', function () {
       expect(
         screen
-          .getByTestId('query-bar-apply-filter-button')
+          .getByRole('button', { name: 'Apply' })
           .getAttribute('aria-disabled')
       ).to.equal('false');
     });
@@ -236,7 +236,7 @@ describe('QueryBar Component', function () {
 
       expect(
         screen
-          .getByTestId('query-bar-apply-filter-button')
+          .getByRole('button', { name: 'Apply' })
           .getAttribute('aria-disabled')
       ).to.equal('true');
     });
@@ -322,7 +322,7 @@ describe('QueryBar Component', function () {
       await waitFor(() => {
         expect(
           screen
-            .getByTestId('query-bar-apply-filter-button')
+            .getByRole('button', { name: 'Apply' })
             .getAttribute('aria-disabled')
         ).to.equal('true');
       });
@@ -356,7 +356,7 @@ describe('QueryBar Component', function () {
 
       it('renders the ai entry button', function () {
         expect(screen.getByText('Generate query')).to.exist;
-        expect(screen.getByTestId('ai-experience-query-entry-button')).to.exist;
+        expect(screen.getByRole('button', { name: 'Generate query' })).to.exist;
       });
     });
 
@@ -369,7 +369,7 @@ describe('QueryBar Component', function () {
 
       it('does not render the ai entry button, but renders the placeholder', function () {
         expect(screen.getByText('Generate query')).to.exist;
-        expect(screen.queryByTestId('ai-experience-query-entry-button')).to.not
+        expect(screen.queryByRole('button', { name: 'Generate query' })).to.not
           .exist;
       });
     });
@@ -445,7 +445,7 @@ describe('QueryBar Component', function () {
 
     it('should not allow tabbing through the input to the apply button', function () {
       const queryHistoryButton = screen.getByTestId(queryHistoryButtonId);
-      const applyButton = screen.getByTestId('query-bar-apply-filter-button');
+      const applyButton = screen.getByRole('button', { name: 'Apply' });
 
       queryHistoryButton.focus();
       userEvent.tab();
@@ -468,9 +468,9 @@ describe('QueryBar Component', function () {
     });
 
     it('shows a disabled loading Explain button instead of either variant', function () {
-      const loadingButton = screen.getByTestId(
-        'query-bar-explain-button-loading'
-      );
+      const loadingButton = screen.getByRole('button', {
+        name: 'Explain query',
+      });
       expect(loadingButton).to.exist;
       expect(loadingButton.getAttribute('aria-disabled')).to.equal('true');
       expect(screen.queryByTestId('query-bar-explain-dropdown-button')).to.not

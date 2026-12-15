@@ -3,8 +3,13 @@ import EventEmitter from 'node:events';
 import { bsonType, Int32, ObjectId, UUID } from 'bson';
 import chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
-import type { Sort } from 'mongodb';
-import { MongoClient, MongoServerError } from 'mongodb';
+import type { Sort, TopologyDescriptionChangedEvent } from 'mongodb';
+import {
+  Collection,
+  MongoBulkWriteError,
+  MongoClient,
+  MongoServerError,
+} from 'mongodb';
 import type { Document } from 'bson';
 import sinon from 'sinon';
 import ConnectionString from 'mongodb-connection-string-url';
@@ -12,8 +17,12 @@ import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import { range } from 'lodash';
 import type { ClientMockOptions } from '../test/helpers';
 import { createMongoClientMock } from '../test/helpers';
-import type { DataService } from './data-service';
-import { DataServiceImpl } from './data-service';
+import type {
+  DataService,
+  ServerHeartbeatFailure,
+  TopologySummaryChangedEvent,
+} from './data-service';
+import { DataServiceImpl } from './data-service-impl';
 import type {
   ConnectionFleOptions,
   ConnectionOptions,
@@ -290,6 +299,91 @@ describe('DataService', function () {
           { connectionId, duration: 800, failure: 'fail' },
         ]);
       });
+
+      it('emits topology changes as plain data', function () {
+        const dataService = new DataServiceImpl({
+          connectionString: 'mongodb://localhost:27017',
+        });
+        const client = new EventEmitter() as unknown as MongoClient;
+        dataService['_setupListeners'](client);
+        const events: unknown[] = [];
+        dataService.on(
+          'topologyDescriptionChanged',
+          (evt: TopologySummaryChangedEvent) => {
+            events.push(evt);
+          }
+        );
+        const server = {
+          address: 'localhost:27017',
+          type: 'RSPrimary',
+          tags: { region: 'east' },
+          isWritable: true,
+          hosts: ['localhost:27017'],
+        };
+        client.emit('topologyDescriptionChanged', {
+          previousDescription: {
+            type: 'Unknown',
+            setName: null,
+            servers: new Map(),
+          },
+          newDescription: {
+            type: 'ReplicaSetWithPrimary',
+            setName: 'rs0',
+            servers: new Map([[server.address, server]]),
+            heartbeatFrequencyMS: 10000,
+          },
+        } as unknown as TopologyDescriptionChangedEvent);
+
+        const newDescription = {
+          type: 'ReplicaSetWithPrimary',
+          setName: 'rs0',
+          servers: [
+            {
+              address: 'localhost:27017',
+              type: 'RSPrimary',
+              tags: { region: 'east' },
+            },
+          ],
+        };
+        expect(events).to.deep.equal([
+          {
+            previousDescription: {
+              type: 'Unknown',
+              setName: null,
+              servers: [],
+            },
+            newDescription,
+          },
+        ]);
+        expect(dataService.getLastSeenTopology()).to.deep.equal(newDescription);
+        expect(dataService.isWritable()).to.equal(true);
+      });
+
+      it('emits heartbeat failures as plain data', function () {
+        const dataService = new DataServiceImpl({
+          connectionString: 'mongodb://localhost:27017',
+        });
+        const client = new EventEmitter() as unknown as MongoClient;
+        dataService['_setupListeners'](client);
+        const events: unknown[] = [];
+        dataService.on(
+          'serverHeartbeatFailed',
+          (evt: ServerHeartbeatFailure) => {
+            events.push(evt);
+          }
+        );
+        const failure = new Error('fail');
+        client.emit('serverHeartbeatFailed', {
+          connectionId: 'localhost:27017',
+          duration: 400,
+          failure,
+          awaited: false,
+        });
+
+        expect(events).to.deep.equal([
+          { connectionId: 'localhost:27017', duration: 400, failure },
+        ]);
+      });
     });
 
     describe('#deleteOne', function () {
@@ -425,18 +519,35 @@ describe('DataService', function () {
     });
 
     describe('#aggregateCursor', function () {
-      it('returns a cursor for the documents', async function () {
-        let count = 0;
-        await dataService
-          .aggregateCursor(
-            testNamespace,
-            [{ $match: {} }, { $group: { _id: '$a', total: { $sum: '$a' } } }],
-            { cursor: { batchSize: 10000 } }
-          )
-          .forEach(function () {
-            count++;
-          });
-        expect(count).to.equal(2);
+      const pipeline = [
+        { $match: {} },
+        { $group: { _id: '$a', total: { $sum: '$a' } } },
+      ];
+
+      it('returns an iterator of the documents', async function () {
+        const docs: Document[] = [];
+        for await (const doc of dataService.aggregateCursor(
+          testNamespace,
+          pipeline,
+          { cursor: { batchSize: 10000 } }
+        )) {
+          docs.push(doc);
+        }
+        expect(docs.length).to.equal(2);
+      });
+
+      it('closes the underlying cursor when iteration stops early', async function () {
+        const aggregateSpy = sandbox.spy(Collection.prototype, 'aggregate');
+        const iterator = dataService.aggregateCursor(testNamespace, pipeline, {
+          batchSize: 1,
+        });
+        await iterator.next();
+        const closeSpy = sandbox.spy(
+          aggregateSpy.firstCall.returnValue,
+          'close'
+        );
+        await iterator.return(undefined);
+        expect(closeSpy).to.have.been.called;
       });
     });
 
@@ -551,28 +662,46 @@ describe('DataService', function () {
     });
 
     describe('#findCursor', function () {
-      it('returns a cursor for the documents', async function () {
-        const cursor = dataService.findCursor(testNamespace, {}, { skip: 1 });
-        const docs = await cursor.toArray();
+      async function collect(iterable: AsyncIterable<Document>) {
+        const docs: Document[] = [];
+        for await (const doc of iterable) {
+          docs.push(doc);
+        }
+        return docs;
+      }
+
+      it('returns an iterator of the documents', async function () {
+        const docs = await collect(
+          dataService.findCursor(testNamespace, {}, { skip: 1 })
+        );
         expect(docs.length).to.equal(1);
       });
 
-      it('returns a cursor for the matching documents when a filter is provided', async function () {
-        const cursor = dataService.findCursor(testNamespace, { a: 1 }, {});
-        const docs = await cursor.toArray();
+      it('returns an iterator of the matching documents when a filter is provided', async function () {
+        const docs = await collect(
+          dataService.findCursor(testNamespace, { a: 1 }, {})
+        );
         expect(docs.length).to.equal(1);
       });
 
-      it('returns a cursor for all documents when no filter is provided', async function () {
-        const cursor = dataService.findCursor(testNamespace, {}, {});
-        const docs = await cursor.toArray();
+      it('returns an iterator of all documents when no filter is provided', async function () {
+        const docs = await collect(
+          dataService.findCursor(testNamespace, {}, {})
+        );
         expect(docs.length).to.equal(2);
       });
 
-      it('returns a cursor for the documents when options are provided', async function () {
-        const cursor = dataService.findCursor(testNamespace, {}, { skip: 1 });
-        const docs = await cursor.toArray();
-        expect(docs.length).to.equal(1);
+      it('closes the underlying cursor when iteration stops early', async function () {
+        const findSpy = sandbox.spy(Collection.prototype, 'find');
+        const iterator = dataService.findCursor(
+          testNamespace,
+          {},
+          { batchSize: 1 }
+        );
+        await iterator.next();
+        const closeSpy = sandbox.spy(findSpy.firstCall.returnValue, 'close');
+        await iterator.return(undefined);
+        expect(closeSpy).to.have.been.called;
       });
     });
 
@@ -1141,48 +1270,114 @@ describe('DataService', function () {
       });
     });
 
+    describe('#bulkWrite', function () {
+      it('resolves with a plain summary', async function () {
+        const _id = new ObjectId();
+        const result = await dataService.bulkWrite(
+          testNamespace,
+          [{ insertOne: { document: { _id } } }],
+          {}
+        );
+        expect(result).to.deep.equal({
+          insertedCount: 1,
+          matchedCount: 0,
+          modifiedCount: 0,
+          deletedCount: 0,
+          upsertedCount: 0,
+          insertedIds: { 0: _id },
+          upsertedIds: {},
+          writeErrors: [],
+        });
+        expect(Object.getPrototypeOf(result)).to.equal(Object.prototype);
+      });
+
+      it('rejects with a plain summary as the error result', async function () {
+        const _id = new ObjectId();
+        const error = await dataService
+          .bulkWrite(
+            testNamespace,
+            [
+              { insertOne: { document: { _id } } },
+              { insertOne: { document: { _id } } },
+            ],
+            { ordered: false }
+          )
+          .catch((err: unknown) => err);
+        expect(error).to.be.instanceOf(MongoBulkWriteError);
+        const { result, insertedCount } = error as MongoBulkWriteError;
+        expect(insertedCount).to.equal(1);
+        expect(result).to.deep.include({ insertedCount: 1 });
+        expect(result).to.have.property('writeErrors').with.lengthOf(1);
+        expect(result).to.have.nested.property('writeErrors[0].code', 11000);
+        expect(Object.getPrototypeOf(result)).to.equal(Object.prototype);
+      });
+    });
+
     describe('#sampleCursor', function () {
-      it('returns a list of sampled documents', async function () {
-        const docs = await dataService.sampleCursor(testNamespace).toArray();
+      it('returns sampled documents', async function () {
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace)) {
+          docs.push(doc);
+        }
         expect(docs.length).to.equal(2);
       });
 
       it('allows to pass a query', async function () {
-        const docs = await dataService
-          .sampleCursor(testNamespace, {
-            query: { a: 1 },
-          })
-          .toArray();
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace, {
+          query: { a: 1 },
+        })) {
+          docs.push(doc);
+        }
         expect(docs.length).to.equal(1);
         expect(docs[0]).to.haveOwnProperty('_id');
         expect(docs[0].a).to.equal(1);
       });
 
       it('allows to pass a projection', async function () {
-        const docs = await dataService
-          .sampleCursor(testNamespace, {
-            fields: {
-              a: 1,
-              _id: 0,
-            },
-          })
-          .toArray();
+        const docs: Document[] = [];
+        for await (const doc of dataService.sampleCursor(testNamespace, {
+          fields: {
+            a: 1,
+            _id: 0,
+          },
+        })) {
+          docs.push(doc);
+        }
 
         expect(docs).to.deep.include.members([{ a: 1 }, { a: 2 }]);
       });
 
       it('allows to set a sample size', async function () {
-        const docsCursor = dataService.sampleCursor(testNamespace, {
+        const iterator = dataService.sampleCursor(testNamespace, {
           size: 2,
         });
         const docs: Document[] = [];
-        expect(await docsCursor.hasNext()).to.equal(true);
-        docs.push((await docsCursor.next()) as Document);
-        expect(await docsCursor.hasNext()).to.equal(true);
-        docs.push((await docsCursor.next()) as Document);
-        expect(await docsCursor.hasNext()).to.equal(false);
+        for (
+          let result = await iterator.next();
+          !result.done;
+          result = await iterator.next()
+        ) {
+          docs.push(result.value);
+        }
 
         expect(docs.length).to.equal(2);
+      });
+
+      it('closes the underlying cursor when iteration stops early', async function () {
+        const aggregateSpy = sandbox.spy(Collection.prototype, 'aggregate');
+        const iterator = dataService.sampleCursor(
+          testNamespace,
+          { size: 2 },
+          { batchSize: 1 }
+        );
+        await iterator.next();
+        const closeSpy = sandbox.spy(
+          aggregateSpy.firstCall.returnValue,
+          'close'
+        );
+        await iterator.return?.(undefined);
+        expect(closeSpy).to.have.been.called;
       });
 
       it('always sets default sample size and allowDiskUse: true', async function () {
@@ -1195,7 +1390,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true }
         );
-        await cursor.close();
+        await cursor.return(undefined);
       });
 
       it('allows to pass down aggregation options to the driver', async function () {
@@ -1209,7 +1404,7 @@ describe('DataService', function () {
             bsonRegExp: true,
           }
         );
-        await cursor.close();
+        await cursor.return(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(dataService.aggregateCursor).to.have.been.calledWith(
@@ -1240,7 +1435,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: false }
         );
-        await cursor.close();
+        await cursor.return(undefined);
       });
 
       it('allows to pass fallbackReadPreference and sets the read preference when unset', async function () {
@@ -1260,7 +1455,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true, readPreference: 'secondaryPreferred' }
         );
-        await cursor1.close();
+        await cursor1.return?.(undefined);
 
         const cursor2 = dataService.sampleCursor(
           'db.coll',
@@ -1277,7 +1472,7 @@ describe('DataService', function () {
           [{ $sample: { size: 1000 } }],
           { allowDiskUse: true, readPreference: 'secondaryPreferred' }
         );
-        await cursor2.close();
+        await cursor2.return?.(undefined);
       });
 
       it('allows to pass fallbackReadPreference and does not set the read preference when it is already set', async function () {
@@ -1300,7 +1495,7 @@ describe('DataService', function () {
             fallbackReadPreference: 'secondaryPreferred',
           }
         );
-        await cursor.close();
+        await cursor.return(undefined);
 
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(dataService.aggregateCursor).to.have.been.calledWith(
@@ -1454,17 +1649,9 @@ describe('DataService', function () {
         const topology = dataService.getLastSeenTopology();
 
         expect(topology).to.not.be.null;
-        expect(topology!.servers.values().next().value!.address).to.be.a(
-          'string'
-        );
+        expect(topology!.servers[0].address).to.be.a('string');
 
-        expect(topology).to.deep.include({
-          compatible: true,
-          heartbeatFrequencyMS: 10000,
-          localThresholdMS: 15,
-          logicalSessionTimeoutMinutes: 30,
-          stale: false,
-        });
+        expect(topology).to.have.keys(['type', 'setName', 'servers']);
       });
 
       it("it returns null when a topology description event hasn't yet occured", function () {
@@ -1652,9 +1839,11 @@ describe('DataService', function () {
 
       it('can create data keys', async function () {
         const uuid = await csfleDataService.createDataKey('local');
-        const keyDoc = await csfleDataService
-          .findCursor(`${testDatabaseName}.keyvault`, {}, {})
-          .next();
+        const keyDoc = (
+          await csfleDataService
+            .findCursor(`${testDatabaseName}.keyvault`, {}, {})
+            .next()
+        ).value;
         expect(uuid).to.deep.equal(keyDoc._id);
       });
     });

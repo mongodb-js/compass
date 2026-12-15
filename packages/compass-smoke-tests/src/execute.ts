@@ -12,12 +12,16 @@ export class ExecuteFailure extends Error {
     command: string,
     args: string[],
     status: number | null,
-    signal: NodeJS.Signals | null
+    signal: NodeJS.Signals | null,
+    options?: { cause?: unknown }
   ) {
     const commandDetails = `${command} ${args.join(' ')}`;
     const statusDetails = `status = ${status || 'null'}`;
     const signalDetails = `signal = ${signal || 'null'})`;
-    super(`${commandDetails} exited with ${statusDetails} ${signalDetails}`);
+    super(
+      `${commandDetails} exited with ${statusDetails} ${signalDetails}`,
+      options
+    );
     this.command = command;
     this.args = args;
     this.status = status;
@@ -30,12 +34,13 @@ export function execute(
   args: string[],
   options?: SpawnOptions
 ) {
-  const { status, signal } = spawnSync(command, args, {
+  const { status, signal, error } = spawnSync(command, args, {
     stdio: 'inherit',
     ...options,
   });
-  if (status !== 0 || signal !== null) {
-    throw new ExecuteFailure(command, args, status, signal);
+  // status and signal are both null when the process failed to spawn
+  if (error || status !== 0 || signal !== null) {
+    throw new ExecuteFailure(command, args, status, signal, { cause: error });
   }
 }
 
@@ -54,7 +59,9 @@ export function executeAsync(
     const interruptChild = () => child.kill('SIGINT');
     process.once('exit', killChild);
     process.once('SIGINT', interruptChild);
-    child.once('error', reject);
+    child.once('error', (error) => {
+      reject(new ExecuteFailure(command, args, null, null, { cause: error }));
+    });
     child.once('exit', (code, signal) => {
       process.off('exit', killChild);
       process.off('SIGINT', interruptChild);

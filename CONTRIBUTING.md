@@ -2,7 +2,7 @@
 
 ## Getting Started
 
-You'll need node `^22` and npm `^10` installed on your machine to work with the repository locally.
+You'll need the Node.js version from [`.tool-versions`](./.tool-versions) and the npm version from the `engines` field in the root [`package.json`](./package.json). With asdf, `asdf install` picks up the Node.js version.
 After your environment is ready, navigate to the repository and run `npm run bootstrap`, this will install dependencies and will compile all packages.
 
 After bootstrap is finished, you should be able to run `npm run start` and see Compass application running locally. Alternatively you can start a web version of the app by running `npm run start-web`.

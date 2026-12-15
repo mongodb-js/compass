@@ -14,11 +14,25 @@ chai.use(chaiAsPromised);
 describe('cancellable-queries', function () {
   this.timeout(5000);
 
-  const cluster = mochaTestServer();
   let dataService: DataService;
   let preferences: PreferencesAccess;
   let abortController: AbortController;
   let signal: AbortSignal;
+
+  // Registered ahead of mochaTestServer's own `after`, which stops the server:
+  // mocha runs `after` hooks in order, and disconnecting from a stopped server
+  // can outlast the hook timeout
+  after(async function () {
+    if (dataService) {
+      try {
+        await dataService.disconnect();
+      } catch {
+        // ignore
+      }
+    }
+  });
+
+  const cluster = mochaTestServer();
 
   before(async function () {
     preferences = await createSandboxFromDefaultPreferences();
@@ -53,16 +67,6 @@ describe('cancellable-queries', function () {
       { _id: 'cancel.sharded', key: { a: 1 } },
       {}
     );
-  });
-
-  after(async function () {
-    if (dataService) {
-      try {
-        await dataService.disconnect();
-      } catch {
-        // ignore
-      }
-    }
   });
 
   beforeEach(function () {

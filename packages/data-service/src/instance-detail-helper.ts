@@ -3,7 +3,6 @@ import type {
   MongoClient,
   Document,
   MongoClientOptions,
-  AutoEncryptionOptions,
 } from 'mongodb';
 import {
   isEnterprise,
@@ -25,6 +24,7 @@ import type {
 } from './run-command';
 import { runCommand } from './run-command';
 import { debug } from './logger';
+import { configuredKMSProviders } from './kms-providers';
 
 type BuildInfoDetails = {
   isEnterprise: boolean;
@@ -190,18 +190,6 @@ export function checkIsCSFLEConnection(client: {
   options: MongoClientOptions;
 }): boolean {
   return configuredKMSProviders(client.options?.autoEncryption).length > 0;
-}
-
-export function configuredKMSProviders(
-  autoEncryption?: AutoEncryptionOptions
-): (keyof NonNullable<AutoEncryptionOptions['kmsProviders']>)[] {
-  const kmsProviders = autoEncryption?.kmsProviders ?? {};
-  return Object.entries(kmsProviders)
-    .filter(
-      ([, kmsOptions]) =>
-        Object.values(kmsOptions ?? {}).filter(Boolean).length > 0
-    )
-    .map(([kmsProviderName]) => kmsProviderName as any);
 }
 
 async function buildGenuineMongoDBInfo(

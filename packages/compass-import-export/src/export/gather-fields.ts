@@ -1,6 +1,4 @@
-import type { Readable } from 'node:stream';
-import { Transform } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
+import stream, { Readable, Transform } from 'node:stream';
 import type { DataService } from '@mongodb-js/mongodb-data-service';
 import { SchemaAnalyzer } from '@mongodb-js/mongodb-schema';
 import type { Document, FindOptions } from 'mongodb';
@@ -99,7 +97,7 @@ async function _gatherFields({
   });
 
   try {
-    await pipeline(
+    await stream.promises.pipeline(
       [input, analyzeStream],
       ...(abortSignal ? [{ signal: abortSignal }] : [])
     );
@@ -163,14 +161,8 @@ export async function gatherFieldsFromQuery({
     skip: query.skip,
   });
 
-  const input = findCursor.stream();
-
-  try {
-    return await _gatherFields({
-      input,
-      ...exportOptions,
-    });
-  } finally {
-    void findCursor.close();
-  }
+  return await _gatherFields({
+    input: Readable.from(findCursor),
+    ...exportOptions,
+  });
 }

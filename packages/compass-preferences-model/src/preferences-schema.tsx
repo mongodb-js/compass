@@ -113,6 +113,7 @@ export type InternalUserPreferences = {
   // TODO: Remove this as part of COMPASS-8970.
   enableConnectInNewWindow: boolean;
   showEndOfLifeConnectionModal: boolean;
+  enableConnectionFolders: boolean;
   // Derived from the user's Atlas roles (Index Manager + data-access role) in Compass-Web / Data Explorer.
   // Controls whether the user can create/drop regular indexes.
   // This preference does not include Search Index management.
@@ -488,6 +489,15 @@ export const storedUserPreferencesProps: Required<{
     validator: z.boolean().default(true),
     type: 'boolean',
   },
+  enableConnectionFolders: {
+    ui: false,
+    exposedInSettingsUI: [],
+    cli: false,
+    global: false,
+    description: null,
+    validator: z.boolean().default(true),
+    type: 'boolean',
+  },
   /**
    * Enables Index Management for users with the Atlas "Index Manager" role combined with any data-access role (read-only or read-write).
    * This is derived from the user's Atlas roles in Compass-Web / Data Explorer and controls whether the index management UI (create / drop / hide indexes) is shown
@@ -839,7 +849,7 @@ export const storedUserPreferencesProps: Required<{
     global: true,
     description: {
       short: 'Stay logged in with OIDC',
-      long: 'Remain logged in when using the MONGODB-OIDC authentication mechanism for MongoDB server connection. Access tokens are encrypted using the system keychain before being stored. Disabling this option will remove currently stored tokens.',
+      long: 'Remain logged in when using the MONGODB-OIDC authentication mechanism for MongoDB server connection. Refresh tokens are encrypted using the system keychain before being stored; access tokens are only kept in memory. Disabling this option will remove currently stored tokens.',
     },
     validator: z.boolean().default(true),
     type: 'boolean',

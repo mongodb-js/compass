@@ -47,7 +47,7 @@ describe('CreateIndexActions Component', function () {
   it('renders a cancel button', function () {
     renderComponent();
 
-    const button = screen.getByTestId('create-index-actions-cancel-button');
+    const button = screen.getByRole('button', { name: 'Cancel' });
     expect(button.textContent).to.be.equal('Cancel');
   });
 
@@ -55,7 +55,7 @@ describe('CreateIndexActions Component', function () {
     it('calls the closeCreateIndexModal function', function () {
       renderComponent();
 
-      const button = screen.getByTestId('create-index-actions-cancel-button');
+      const button = screen.getByRole('button', { name: 'Cancel' });
       userEvent.click(button);
       expect(closeCreateIndexModalSpy).to.have.been.calledOnce;
     });
@@ -64,9 +64,7 @@ describe('CreateIndexActions Component', function () {
   context('onConfirm', function () {
     it('will not call onCreateIndexClick function if fields are not valid and the button will be disabled', function () {
       renderComponent();
-      const button = screen.getByTestId(
-        'create-index-actions-create-index-button'
-      );
+      const button = screen.getByRole('button', { name: 'Create Index' });
       userEvent.click(button);
       expect(button.ariaDisabled).to.equal('true');
       expect(onCreateIndexClickSpy).not.to.have.been.calledOnce;
@@ -80,9 +78,7 @@ describe('CreateIndexActions Component', function () {
         type: ActionTypes.FieldsChanged,
         fields: [{ name: 'a', type: '1' }],
       });
-      const button = screen.getByTestId(
-        'create-index-actions-create-index-button'
-      );
+      const button = screen.getByRole('button', { name: 'Create Index' });
       userEvent.click(button);
       expect(onCreateIndexClickSpy).to.have.been.calledOnce;
     });
@@ -90,9 +86,7 @@ describe('CreateIndexActions Component', function () {
 
   it('renders a create index button', function () {
     renderComponent();
-    const button = screen.getByTestId(
-      'create-index-actions-create-index-button'
-    );
+    const button = screen.getByRole('button', { name: 'Create Index' });
     expect(button.textContent).to.be.equal('Create Index');
   });
 

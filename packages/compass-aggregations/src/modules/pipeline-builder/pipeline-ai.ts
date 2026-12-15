@@ -239,7 +239,6 @@ export const runAIPipelineGeneration = (
       track,
       connectionInfoRef,
       collection,
-      queryBar,
     }
   ) => {
     const {
@@ -282,7 +281,6 @@ export const runAIPipelineGeneration = (
       type: AIPipelineActionTypes.AIPipelineStarted,
       requestId,
     });
-    const threadId = queryBar.submitAIThreadPrompt();
 
     let jsonResponse;
     try {
@@ -311,9 +309,14 @@ export const runAIPipelineGeneration = (
       jsonResponse = await atlasAiService.getAggregationFromUserInput({
         signal: abortController.signal,
         userInput,
+        connectionId: connectionInfo.id,
         collectionName,
         databaseName,
         schema,
+        // pipelineBuilder.source holds the pipeline text as the user typed it
+        // (comments included) in both editor modes, which is what we pass
+        // along so the AI can iterate on the existing aggregation.
+        currentAggregation: pipelineBuilder.source.trim() || undefined,
         // Provide sample documents when the user has opted in in their settings.
         ...(provideSampleDocuments
           ? {
@@ -321,7 +324,6 @@ export const runAIPipelineGeneration = (
             }
           : undefined),
         requestId,
-        threadId,
         enableStorage: !isFLE,
       });
     } catch (err: any) {

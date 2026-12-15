@@ -13,3 +13,5 @@ export {
   isUtilityPortChannel,
   openUtilityPort,
 } from './utility-port';
+export { RpcClient, RpcServer } from './rpc';
+export type { RpcEvents, RpcMethods, RpcPort } from './rpc';

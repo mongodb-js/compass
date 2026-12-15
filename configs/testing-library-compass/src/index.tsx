@@ -181,25 +181,7 @@ export class MockDataService
     return 'Unknown';
   }
   getLastSeenTopology(): ReturnType<DataService['getLastSeenTopology']> {
-    return {
-      type: 'Unknown',
-      servers: new Map(),
-      setName: null,
-      maxSetVersion: null,
-      maxElectionId: null,
-      stale: false,
-      compatible: false,
-      logicalSessionTimeoutMinutes: null,
-      heartbeatFrequencyMS: 0,
-      localThresholdMS: 0,
-      commonWireVersion: 0,
-      error: null,
-      hasKnownServers: false,
-      hasDataBearingServers: false,
-      toJSON() {
-        return JSON.parse(JSON.stringify(this));
-      },
-    };
+    return { type: 'Unknown', servers: [], setName: null };
   }
   getUpdatedSecrets(): Promise<Partial<ConnectionOptions>> {
     return Promise.resolve({});

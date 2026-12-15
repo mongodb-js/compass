@@ -8,7 +8,6 @@ import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { getAtlasConfigForPreset } from '@mongodb-js/atlas-service/provider';
 import type { TrackFunction } from '@mongodb-js/compass-telemetry';
 import { createRuntimeClient } from './tools/infrastructure/runtime-client';
-import { encodeConnectParams } from './tools/infrastructure/connect-params';
 import type { ToolDefinitionInfo } from './tools/infrastructure/tools-host';
 import type { ToolsConnectParams } from './tools-connection-manager';
 import {
@@ -99,6 +98,7 @@ export class ToolsController {
       tools['get-current-query'] = {
         description: 'Get the query from the focused tab.',
         inputSchema: z.object({}),
+        needsApproval: true,
         strict: false,
         execute: (): Promise<{ query?: string }> => {
           this.logger.log.info(
@@ -117,6 +117,7 @@ export class ToolsController {
       tools['get-current-pipeline'] = {
         description: 'Get the pipeline from the focused tab.',
         inputSchema: z.object({}),
+        needsApproval: true,
         strict: false,
         execute: (): Promise<{ pipeline?: string }> => {
           this.logger.log.info(
@@ -136,6 +137,7 @@ export class ToolsController {
         tools[definition.name] = tool({
           description: getCustomToolDescription(definition),
           inputSchema: jsonSchema(definition.inputSchema),
+          needsApproval: true,
           strict: false,
           execute: async (args: unknown, options) => {
             const connectParams = this.resolveConnectParams(options.toolCallId);
@@ -144,7 +146,7 @@ export class ToolsController {
               {
                 toolName: definition.name,
                 toolArgs: args,
-                connectParams: encodeConnectParams(connectParams),
+                connectParams,
               },
               options.abortSignal
             );

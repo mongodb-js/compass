@@ -1,4 +1,16 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import type {
+  DragEndEvent,
+  DragOverEvent,
+  DragStartEvent,
+} from '@dnd-kit/core';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import type { ContextMenuItemGroup } from '@mongodb-js/compass-context-menu';
 import {
@@ -12,7 +24,11 @@ import { useConnectable } from '@mongodb-js/compass-connections/provider';
 import type { WorkspaceTab } from '@mongodb-js/workspace-info';
 import type { Folder } from '@mongodb-js/connection-storage/provider';
 import { usePreferences } from '@mongodb-js/compass-preferences-model/provider';
-import { getConnectionId, getVirtualTreeItems } from './tree-data';
+import {
+  getConnectionId,
+  getDropFolderIds,
+  getVirtualTreeItems,
+} from './tree-data';
 import { ROW_HEIGHT } from './constants';
 import type { OnItemAction } from './constants';
 import { VirtualTree } from './virtual-list/virtual-list';
@@ -35,6 +51,15 @@ import {
   connectionContextMenuActions,
 } from './item-actions';
 import { itemActionsToContextMenuGroups } from './context-menus';
+import {
+  DragPreview,
+  FolderDndContext,
+  FolderDndRow,
+  UNCATEGORIZED_DROP_AREA_ID,
+  UncategorizedDropArea,
+  collisionDetection,
+} from './folder-dnd';
+import type { DropTarget } from './folder-dnd';
 
 const ConnectionsNavigationContainerStyles = css({
   display: 'flex',
@@ -43,6 +68,11 @@ const ConnectionsNavigationContainerStyles = css({
   // a fixed height assumption that breaks whenever a sibling row's height changes.
   minHeight: 0,
 });
+
+const dragOverlayStyles = css({
+  cursor: 'grabbing',
+});
+
 export interface ConnectionsNavigationTreeProps {
   connections: Connection[];
   folders?: Folder[];
@@ -53,6 +83,10 @@ export interface ConnectionsNavigationTreeProps {
   expanded: Record<string, false | Record<string, boolean>>;
   onItemExpand(item: SidebarActionableItem, isExpanded: boolean): void;
   onItemAction: OnItemAction;
+  onMoveConnectionToFolder: (
+    connectionId: string,
+    folderId: string | null
+  ) => void;
 }
 
 const ConnectionsNavigationTree: React.FunctionComponent<
@@ -66,6 +100,7 @@ const ConnectionsNavigationTree: React.FunctionComponent<
   expanded,
   onItemExpand,
   onItemAction,
+  onMoveConnectionToFolder,
 }) => {
   const {
     enableShell: preferencesShellEnabled,
@@ -102,6 +137,65 @@ const ConnectionsNavigationTree: React.FunctionComponent<
     preferencesReadWrite,
     preferencesShellEnabled,
   ]);
+
+  const dropFolderIds = useMemo(() => getDropFolderIds(treeData), [treeData]);
+  const isDragEnabled = !!isFoldersEnabled;
+  const sensors = useSensors(
+    useSensor(MouseSensor, {
+      // Leaves clicks, expanding and the context menu to the tree.
+      activationConstraint: { distance: 8 },
+    })
+  );
+  const [draggedName, setDraggedName] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+
+  const getDropTarget = useCallback(
+    ({ active, over }: DragOverEvent): DropTarget | null => {
+      if (!over) {
+        return null;
+      }
+      const folderId =
+        over.id === UNCATEGORIZED_DROP_AREA_ID ? null : dropFolderIds[over.id];
+      return folderId === undefined || folderId === dropFolderIds[active.id]
+        ? null
+        : { folderId };
+    },
+    [dropFolderIds]
+  );
+
+  const onDragStart = useCallback(
+    ({ active }: DragStartEvent) => {
+      const item = treeData.find(({ id }) => id === active.id);
+      setDraggedName(item?.type === 'connection' ? item.name : null);
+    },
+    [treeData]
+  );
+
+  const onDragOver = useCallback(
+    (event: DragOverEvent) => setDropTarget(getDropTarget(event)),
+    [getDropTarget]
+  );
+
+  const onDragCancel = useCallback(() => {
+    setDraggedName(null);
+    setDropTarget(null);
+  }, []);
+
+  const onDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      onDragCancel();
+      const target = getDropTarget(event);
+      if (target) {
+        onMoveConnectionToFolder(String(event.active.id), target.folderId);
+      }
+    },
+    [onDragCancel, getDropTarget, onMoveConnectionToFolder]
+  );
+
+  const folderDndContextValue = useMemo(
+    () => ({ isDragEnabled, dropTarget, dropFolderIds }),
+    [isDragEnabled, dropTarget, dropFolderIds]
+  );
 
   const onDefaultAction: OnDefaultAction<SidebarActionableItem> = useCallback(
     (item, evt) => {
@@ -375,50 +469,72 @@ const ConnectionsNavigationTree: React.FunctionComponent<
   return (
     <div className={ConnectionsNavigationContainerStyles}>
       <VisuallyHidden id={id}>Databases and Collections</VisuallyHidden>
-      {/* AutoSizer types does not allow both width and height to be disabled
-        considering that to be a pointless usecase and hence the type
-        definitions are pretty strict. We require these disabled to avoid
-        tests flaking out hence ignoring the usage here.
-        @ts-expect-error ^^^ */}
-      <AutoSizer disableWidth={isTestEnv} disableHeight={isTestEnv}>
-        {({ width = isTestEnv ? 1024 : '', height = isTestEnv ? 768 : '' }) => (
-          <VirtualTree<SidebarTreeItem>
-            dataTestId="sidebar-navigation-tree"
-            activeItemId={activeItemId}
-            items={treeData}
-            width={width}
-            height={height}
-            itemHeight={ROW_HEIGHT}
-            onDefaultAction={onDefaultAction}
-            onItemAction={onItemAction}
-            onItemExpand={onItemExpand}
-            getItemActions={getItemActionsAndConfig}
-            getItemKey={(item) => item.id}
-            getContextMenuGroups={getContextMenuGroups}
-            renderItem={({
-              item,
-              isActive,
-              isFocused,
-              onItemAction,
-              onItemExpand,
-              getItemActions,
-              getContextMenuGroups,
-            }) => {
-              return (
-                <NavigationItem
-                  item={item}
-                  isActive={isActive}
-                  isFocused={isFocused}
-                  getItemActions={getItemActions}
-                  onItemExpand={onItemExpand}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={onDragStart}
+        onDragOver={onDragOver}
+        onDragEnd={onDragEnd}
+        onDragCancel={onDragCancel}
+      >
+        <FolderDndContext.Provider value={folderDndContextValue}>
+          <UncategorizedDropArea>
+            {/* AutoSizer types does not allow both width and height to be disabled
+            considering that to be a pointless usecase and hence the type
+            definitions are pretty strict. We require these disabled to avoid
+            tests flaking out hence ignoring the usage here.
+            @ts-expect-error ^^^ */}
+            <AutoSizer disableWidth={isTestEnv} disableHeight={isTestEnv}>
+              {({
+                width = isTestEnv ? 1024 : '',
+                height = isTestEnv ? 768 : '',
+              }) => (
+                <VirtualTree<SidebarTreeItem>
+                  dataTestId="sidebar-navigation-tree"
+                  activeItemId={activeItemId}
+                  items={treeData}
+                  width={width}
+                  height={height}
+                  itemHeight={ROW_HEIGHT}
+                  onDefaultAction={onDefaultAction}
                   onItemAction={onItemAction}
+                  onItemExpand={onItemExpand}
+                  getItemActions={getItemActionsAndConfig}
+                  getItemKey={(item) => item.id}
                   getContextMenuGroups={getContextMenuGroups}
+                  renderItem={({
+                    item,
+                    isActive,
+                    isFocused,
+                    onItemAction,
+                    onItemExpand,
+                    getItemActions,
+                    getContextMenuGroups,
+                  }) => {
+                    return (
+                      <FolderDndRow item={item}>
+                        <NavigationItem
+                          item={item}
+                          isActive={isActive}
+                          isFocused={isFocused}
+                          getItemActions={getItemActions}
+                          onItemExpand={onItemExpand}
+                          onItemAction={onItemAction}
+                          getContextMenuGroups={getContextMenuGroups}
+                        />
+                      </FolderDndRow>
+                    );
+                  }}
                 />
-              );
-            }}
-          />
-        )}
-      </AutoSizer>
+              )}
+            </AutoSizer>
+          </UncategorizedDropArea>
+        </FolderDndContext.Provider>
+        {/* No drop animation: the source row may be gone after the move. */}
+        <DragOverlay dropAnimation={null} className={dragOverlayStyles}>
+          {draggedName && <DragPreview name={draggedName} />}
+        </DragOverlay>
+      </DndContext>
     </div>
   );
 };

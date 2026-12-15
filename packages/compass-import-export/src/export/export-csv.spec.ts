@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Readable, Writable } from 'node:stream';
+import { Writable } from 'node:stream';
 import _ from 'lodash';
 import chai from 'chai';
 import sinon from 'sinon';
@@ -10,13 +10,15 @@ import sinonChai from 'sinon-chai';
 import chaiAsPromised from 'chai-as-promised';
 import temp from 'temp';
 import type { Document } from 'bson';
-import type { FindCursor } from 'mongodb';
 
 import type { DataService } from '@mongodb-js/mongodb-data-service';
 import { connect } from '@mongodb-js/mongodb-data-service';
 
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import { createSandboxFromDefaultPreferences } from '@mongodb-js/compass-preferences-model';
+import { fixtures } from '../../test/fixtures';
+import { createFakeDirectory } from '../../test/files';
+
 import type { CSVParsableFieldType } from '../csv/csv-types';
 import type { CSVExportPhase } from '../export/export-csv';
 import { guessFileType } from '../import/guess-filetype';
@@ -25,7 +27,6 @@ import { importCSV } from '../import/import-csv';
 import { importJSON } from '../import/import-json';
 
 import allTypesDoc from '../../test/docs/all-bson-types';
-import { fixtures } from '../../test/fixtures';
 import { exportCSVFromAggregation, exportCSVFromQuery } from './export-csv';
 
 temp.track();
@@ -37,8 +38,15 @@ chai.use(chaiAsPromised);
 describe('exportCSV', function () {
   const cluster = mochaTestServer();
   let dataService: DataService;
+  let tempDirectory: ReturnType<typeof createFakeDirectory>;
 
   beforeEach(async function () {
+    tempDirectory = createFakeDirectory();
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { getDirectory: () => Promise.resolve(tempDirectory.directory) },
+    });
+
     dataService = await connect({
       connectionOptions: {
         connectionString: cluster().connectionString,
@@ -54,11 +62,70 @@ describe('exportCSV', function () {
   });
 
   afterEach(async function () {
+    delete (navigator as any).storage;
     try {
       await dataService.disconnect();
     } catch {
       // ignore
     }
+  });
+
+  it('remove its temporary file when done', async function () {
+    await dataService.insertOne('db.col', { a: 1 });
+
+    await exportCSVFromQuery({
+      ns: 'db.col',
+      dataService,
+      output: temp.createWriteStream(),
+    });
+
+    expect(tempDirectory.created).to.have.length(1);
+    expect(tempDirectory.created[0]).to.match(/^export-csv-.*\.jsonl$/);
+    expect(tempDirectory.names()).to.deep.equal([]);
+  });
+
+  it('remove temporary files that earlier exports left behind', async function () {
+    const twoDaysAgo = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    tempDirectory.addFile('export-csv-stale.jsonl', twoDaysAgo);
+    tempDirectory.addFile('export-csv-in-use.jsonl', Date.now());
+    tempDirectory.addFile('unrelated.jsonl', twoDaysAgo);
+
+    await exportCSVFromQuery({
+      ns: 'db.col',
+      dataService,
+      output: temp.createWriteStream(),
+    });
+
+    expect(tempDirectory.names().sort()).to.deep.equal([
+      'export-csv-in-use.jsonl',
+      'unrelated.jsonl',
+    ]);
+  });
+
+  it('export even when removing old temporary files fails', async function () {
+    await dataService.insertOne('db.col', { _id: 1, a: 1 });
+    tempDirectory.addFile('export-csv-removed-by-another-tab.jsonl', 0);
+    const getFileHandle = tempDirectory.directory.getFileHandle.bind(
+      tempDirectory.directory
+    );
+    sinon
+      .stub(tempDirectory.directory, 'getFileHandle')
+      .callsFake((name, options) =>
+        name === 'export-csv-removed-by-another-tab.jsonl'
+          ? Promise.reject(new DOMException('gone', 'NotFoundError'))
+          : getFileHandle(name, options)
+      );
+
+    const output = temp.createWriteStream();
+    const result = await exportCSVFromQuery({
+      ns: 'db.col',
+      dataService,
+      output,
+    });
+
+    expect(result).to.deep.equal({ docsWritten: 1, aborted: false });
+    const text = await fs.promises.readFile(output.path, 'utf8');
+    expect(text).to.equal('_id,a\n1,1\n');
   });
 
   it('exports an empty collection', async function () {
@@ -402,17 +469,13 @@ describe('exportCSV', function () {
   it('throws when the database stream errors', async function () {
     const abortController = new AbortController();
 
-    const mockReadStream = new Readable({
-      objectMode: true,
-      read: function () {
-        this.emit('error', new Error('example error cannot fetch docs'));
-      },
-    });
-
     sinon.stub(dataService, 'findCursor').returns({
-      stream: () => mockReadStream,
-      close: () => {},
-    } as unknown as FindCursor);
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
+        yield { example: 1 };
+        throw new Error('example error cannot fetch docs');
+      },
+    } as unknown as AsyncGenerator<Document>);
 
     await expect(
       exportCSVFromQuery({

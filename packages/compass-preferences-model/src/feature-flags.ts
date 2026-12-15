@@ -69,7 +69,7 @@ export const FEATURE_FLAG_DEFINITIONS = [
 
   {
     name: 'enableSkillsInAssistant',
-    stage: 'development',
+    stage: 'released',
     atlasCloudFeatureScope: 'group',
     description: {
       short: 'Enable Skills in AI Assistant',
@@ -203,18 +203,6 @@ export const FEATURE_FLAG_DEFINITIONS = [
     atlasCloudFeatureScope: 'group',
     description: {
       short: 'Enable settings in compass web',
-    },
-  },
-
-  /*
-   * Feature flag for connection folders in the sidebar.
-   */
-  {
-    name: 'enableConnectionFolders',
-    stage: 'development',
-    atlasCloudFeatureScope: 'group',
-    description: {
-      short: 'Enable connection folders in the sidebar',
     },
   },
 ] as const satisfies ReadonlyArray<FeatureFlagDefinition>;

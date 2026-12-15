@@ -767,7 +767,7 @@ describe('Base Search Index Modal', function () {
 
     it('disables the Save button until the index definition is modified', async function () {
       renderUpdateModal(sinon.spy());
-      const submitButton = screen.getByTestId('search-index-submit-button');
+      const submitButton = screen.getByRole('button', { name: 'Save' });
 
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
@@ -809,7 +809,7 @@ describe('Base Search Index Modal', function () {
         JSON.stringify(newDefinition)
       );
 
-      const submitButton = screen.getByTestId('search-index-submit-button');
+      const submitButton = screen.getByRole('button', { name: 'Save' });
       await waitFor(() => {
         expect(submitButton.getAttribute('aria-disabled')).to.equal('false');
       });
@@ -825,7 +825,7 @@ describe('Base Search Index Modal', function () {
 
     it('re-disables the Save button when the definition is reverted to its original value', async function () {
       renderUpdateModal(sinon.spy());
-      const submitButton = screen.getByTestId('search-index-submit-button');
+      const submitButton = screen.getByRole('button', { name: 'Save' });
 
       await setCodemirrorEditorValue(
         'definition-of-search-index',
@@ -846,7 +846,7 @@ describe('Base Search Index Modal', function () {
 
     it('keeps the Save button disabled for a formatting-only edit', async function () {
       renderUpdateModal(sinon.spy());
-      const submitButton = screen.getByTestId('search-index-submit-button');
+      const submitButton = screen.getByRole('button', { name: 'Save' });
 
       // Same definition, different formatting (pretty-printed instead of compact).
       const reformatted = JSON.stringify(
@@ -867,7 +867,7 @@ describe('Base Search Index Modal', function () {
     it('does not submit when the disabled Save button is clicked', function () {
       const onSubmitSpy = sinon.spy();
       renderUpdateModal(onSubmitSpy);
-      const submitButton = screen.getByTestId('search-index-submit-button');
+      const submitButton = screen.getByRole('button', { name: 'Save' });
 
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
       userEvent.click(submitButton);

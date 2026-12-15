@@ -4,11 +4,15 @@ import type { Reducer, AnyAction, Action } from 'redux';
 import { createStore, applyMiddleware } from 'redux';
 import type { ThunkAction } from 'redux-thunk';
 import thunk from 'redux-thunk';
-import type { ServerHeartbeatFailedEvent } from 'mongodb';
 import {
   getConnectionTitle,
   type ConnectionInfo,
 } from '@mongodb-js/connection-info';
+import {
+  isFolderNameEqual,
+  deserializeFolders,
+  mergeImportedFolders,
+} from '@mongodb-js/connection-storage/provider';
 import type {
   ConnectionStorage,
   Folder,
@@ -23,6 +27,7 @@ import type {
   ConnectionOptions,
   DataService,
   InstanceDetails,
+  ServerHeartbeatFailure,
 } from '@mongodb-js/mongodb-data-service';
 import { createConnectionAttempt } from '@mongodb-js/mongodb-data-service';
 import { UUID } from 'bson';
@@ -288,6 +293,7 @@ export const ActionTypes = {
   FoldersLoadSuccess: 'FoldersLoadSuccess',
   CreateFolder: 'CreateFolder',
   RenameFolder: 'RenameFolder',
+  SetFolderColor: 'SetFolderColor',
   DeleteFolder: 'DeleteFolder',
   MoveConnectionsToFolder: 'MoveConnectionsToFolder',
 } as const;
@@ -441,6 +447,13 @@ type RenameFolderAction = {
   type: typeof ActionTypes.RenameFolder;
   folderId: string;
   name: string;
+};
+
+type SetFolderColorAction = {
+  type: typeof ActionTypes.SetFolderColor;
+  folderId: string;
+  color: string | undefined;
+  connectionIds: ConnectionId[];
 };
 
 type DeleteFolderAction = {
@@ -1300,6 +1313,40 @@ const reducer: Reducer<State, Action> = (state = INITIAL_STATE, action) => {
       },
     };
   }
+  if (isAction<SetFolderColorAction>(action, ActionTypes.SetFolderColor)) {
+    const folder = state.folders.byId[action.folderId];
+    return {
+      ...state,
+      // The folder may have been deleted while connections were saving; the
+      // saved connections still need their new color.
+      folders: folder
+        ? {
+            ...state.folders,
+            byId: {
+              ...state.folders.byId,
+              [action.folderId]: { ...folder, color: action.color },
+            },
+          }
+        : state.folders,
+      connections: action.connectionIds
+        .filter((id) => hasConnectionForId(state, id))
+        .reduce(
+          (connections, id) =>
+            mergeConnectionStateById(
+              connections,
+              id,
+              {
+                info: withFavoriteColor(
+                  connections.byId[id].info,
+                  action.color
+                ),
+              },
+              { shallowMerge: true }
+            ),
+          state.connections
+        ),
+    };
+  }
   if (isAction<DeleteFolderAction>(action, ActionTypes.DeleteFolder)) {
     const { [action.folderId]: _removed, ...byId } = state.folders.byId;
     const folderAssignments = Object.fromEntries(
@@ -1577,7 +1624,7 @@ const NonRetryableErrorDescriptionFallbacks: {
   1008: 'Violated policy',
 };
 
-function isNonRetryableHeartbeatFailure(evt: ServerHeartbeatFailedEvent) {
+function isNonRetryableHeartbeatFailure(evt: ServerHeartbeatFailure) {
   return NonRetryableErrorCodes.some((code) =>
     evt.failure.message.includes(`code: ${code},`)
   );
@@ -1867,25 +1914,22 @@ const performConnection = (
       // - The cluster / group they are trying to connect to has since been deleted.
       // When we encounter one we disconnect. This is to avoid polluting logs/metrics
       // and to avoid constantly retrying to connect when we know it'll fail.
-      dataService.on(
-        'serverHeartbeatFailed',
-        (evt: ServerHeartbeatFailedEvent) => {
-          if (!isNonRetryableHeartbeatFailure(evt)) {
-            return;
-          }
-
-          if (!dataService.isConnected() || showedNonRetryableErrorToast) {
-            return;
-          }
-
-          openConnectionClosedWithNonRetryableErrorToast(
-            connectionInfo,
-            evt.failure
-          );
-          showedNonRetryableErrorToast = true;
-          void dataService.disconnect();
+      dataService.on('serverHeartbeatFailed', (evt: ServerHeartbeatFailure) => {
+        if (!isNonRetryableHeartbeatFailure(evt)) {
+          return;
         }
-      );
+
+        if (!dataService.isConnected() || showedNonRetryableErrorToast) {
+          return;
+        }
+
+        openConnectionClosedWithNonRetryableErrorToast(
+          connectionInfo,
+          evt.failure
+        );
+        showedNonRetryableErrorToast = true;
+        void dataService.disconnect();
+      });
 
       dataService.on('oidcAuthFailed', (error) => {
         openToast('oidc-auth-failed', {
@@ -2106,6 +2150,14 @@ function ensureWellFormedConnectionString(connectionString: string) {
   new ConnectionString(connectionString);
 }
 
+function openSaveConnectionErrorToast(connectionId: ConnectionId, err: Error) {
+  openToast(`save-connection-error-${connectionId}`, {
+    title: 'An error occurred while saving the connection',
+    description: err.message,
+    variant: 'warning',
+  });
+}
+
 const saveConnectionInfo = (
   connectionInfo: ConnectionInfo
 ): ConnectionsThunkAction<
@@ -2145,11 +2197,7 @@ const saveConnectionInfo = (
       return savedConnectionInfo;
     } catch (err) {
       debug(`error saving connection with id ${connectionInfo.id}`, err);
-      openToast(`save-connection-error-${connectionInfo.id}`, {
-        title: 'An error occurred while saving the connection',
-        description: (err as Error).message,
-        variant: 'warning',
-      });
+      openSaveConnectionErrorToast(connectionInfo.id, err as Error);
       return null;
     }
   };
@@ -2378,6 +2426,13 @@ export const toggleConnectionFavoritedStatus = (
   };
 };
 
+function withFavoriteColor(
+  info: ConnectionInfo,
+  color: string | undefined
+): ConnectionInfo {
+  return { ...info, favorite: { name: '', ...info.favorite, color } };
+}
+
 function isRecentConnection(connection: ConnectionState) {
   return (
     !connection.info.savedConnectionType ||
@@ -2468,6 +2523,32 @@ export const showEndOfLifeMongoDBWarningModal = (
   };
 };
 
+// Connections are already saved when this runs, so a failure here has to say
+// which part failed rather than reading as a failed import.
+async function importFolders(
+  folderStorage: FolderStorage,
+  { content, options }: { content: string; options?: ImportConnectionOptions }
+): Promise<void> {
+  try {
+    const imported = deserializeFolders(content);
+    const connectionIds =
+      options?.filterConnectionIds ?? Object.keys(imported.folderAssignments);
+    await folderStorage.save({
+      folderOrganization: mergeImportedFolders(
+        await folderStorage.load(),
+        imported,
+        connectionIds
+      ),
+    });
+  } catch (err) {
+    throw new Error(
+      `Connections were imported, but their folders could not be saved: ${
+        (err as Error).message
+      }`
+    );
+  }
+}
+
 export const importConnections = (options: {
   content: string;
   options?: ImportConnectionOptions;
@@ -2476,17 +2557,31 @@ export const importConnections = (options: {
   Promise<void>,
   ConnectionsImportStartAction | ConnectionsImportFinishAction
 > => {
-  return async (dispatch, _getState, { connectionStorage }) => {
+  return async (
+    dispatch,
+    _getState,
+    { connectionStorage, folderStorage, preferences }
+  ) => {
     dispatch({ type: ActionTypes.ConnectionsImportStart });
     let connections: ConnectionInfo[] = [];
     let error;
-    try {
-      if (connectionStorage.importConnections) {
+    if (connectionStorage.importConnections) {
+      try {
         await connectionStorage.importConnections(options);
-        connections = await connectionStorage.loadAll();
+        if (preferences.getPreferences().enableConnectionFolders) {
+          await importFolders(folderStorage, options);
+        }
+      } catch (err) {
+        error = err;
       }
-    } catch (err) {
-      error = err;
+      // Reload even on failure: connections may have been saved before the
+      // folder step threw, and the sidebar should show them.
+      try {
+        connections = await connectionStorage.loadAll();
+        await dispatch(loadFolders());
+      } catch (err) {
+        error ??= err;
+      }
     }
     dispatch({
       type: ActionTypes.ConnectionsImportFinish,
@@ -2534,9 +2629,8 @@ export function validateFolderName(
   }
 
   if (
-    existingNames.some(
-      (existingName) =>
-        existingName.toLocaleLowerCase() === trimmedName.toLocaleLowerCase()
+    existingNames.some((existingName) =>
+      isFolderNameEqual(existingName, trimmedName)
     )
   ) {
     return 'A folder with this name already exists';
@@ -2708,6 +2802,88 @@ export const renameFolder = (
   };
 };
 
+export const setFolderColor = (
+  folderId: string,
+  color: string | undefined,
+  applyToConnections: boolean
+): ConnectionsThunkAction<Promise<void>, SetFolderColorAction> => {
+  return async (
+    dispatch,
+    getState,
+    {
+      folderStorage,
+      connectionStorage,
+      track,
+      logger: { log, mongoLogId, debug },
+    }
+  ) => {
+    const state = getState();
+    if (!state.folders.byId[folderId]) {
+      return;
+    }
+
+    const folders = state.folders.ids.map((id) =>
+      id === folderId
+        ? { ...state.folders.byId[id], color }
+        : state.folders.byId[id]
+    );
+    try {
+      await folderStorage.save({
+        folderOrganization: { folders, assignments: state.folderAssignments },
+      });
+    } catch (err) {
+      log.error(
+        mongoLogId(1_001_000_465),
+        'Connection UI',
+        'Failed to set folder color',
+        { error: (err as Error).message }
+      );
+      openToast(FOLDER_TOAST_ID, {
+        title: 'Failed to assign folder color',
+        description: (err as Error).message,
+        variant: 'warning',
+      });
+      return;
+    }
+
+    const connectionIds: ConnectionId[] = [];
+    if (applyToConnections) {
+      const { connections, folderAssignments } = getState();
+      await Promise.all(
+        connections.ids
+          .filter(
+            (id) =>
+              folderAssignments[id] === folderId &&
+              connections.byId[id].info.favorite?.color !== color
+          )
+          .map(async (id) => {
+            const connectionInfo = withFavoriteColor(
+              connections.byId[id].info,
+              color
+            );
+            try {
+              await connectionStorage.save?.({ connectionInfo });
+              connectionIds.push(id);
+            } catch (err) {
+              debug(`error saving connection with id ${id}`, err);
+              openSaveConnectionErrorToast(id, err as Error);
+            }
+          })
+      );
+    }
+
+    dispatch({
+      type: ActionTypes.SetFolderColor,
+      folderId,
+      color,
+      connectionIds,
+    });
+    track('Folder Color Assigned', {
+      applied_to_connections: applyToConnections,
+    });
+  };
+};
+
 /** As with `createFolder`, a failed save is reported here rather than thrown. */
 export const deleteFolder = (
   folderId: string
@@ -2780,7 +2956,8 @@ export const moveConnectionsToFolder = (
     | 'connection_actions'
     | 'drag_and_drop'
     | 'connection_form'
-    | 'folder_form'
+    | 'create_folder_form'
+    | 'manage_connections_form'
 ): ConnectionsThunkAction<
   Promise<{ movedIds: ConnectionId[]; failedIds: ConnectionId[] }>,
   MoveConnectionsToFolderAction

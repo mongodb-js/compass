@@ -83,7 +83,7 @@ const decrypdedIconStyles = css({
 
 export type CellRendererProps = Omit<ICellRendererParams, 'context'> & {
   context: GridContext;
-  parentType: TableHeaderType;
+  parentType?: TableHeaderType;
   elementAdded: GridActions['elementAdded'];
   elementRemoved: GridActions['elementRemoved'];
   elementTypeChanged: GridActions['elementTypeChanged'];

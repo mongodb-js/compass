@@ -14,6 +14,29 @@ export async function openAssistantDrawer(browser: CompassBrowser) {
   await browser.$(Selectors.AssistantDrawerCloseButton).waitForDisplayed();
 }
 
+export async function typeInAssistantChat(
+  browser: CompassBrowser,
+  text: string
+): Promise<void> {
+  const chatInput = browser.$(Selectors.AssistantChatInputEditor);
+  await chatInput.waitForDisplayed();
+  await chatInput.click();
+  const editor = await chatInput.getElement();
+  // In the Firefox web runs, the Lexical editor only kept the first
+  // character of what WebDriver typed key by key, so the message was sent as
+  // "W". Inserting the whole text at once goes through the same beforeinput
+  // event a paste does.
+  // TODO(EAI-2610): To be replaced once SDK replaces the chat input implementation
+  await browser.execute(
+    (element, value) => {
+      element.focus();
+      document.execCommand('insertText', false, value);
+    },
+    editor,
+    text
+  );
+}
+
 export async function clearChat(browser: CompassBrowser): Promise<void> {
   if (!(await browser.$(Selectors.AssistantClearChatButton).isDisplayed())) {
     return;

@@ -1,4 +1,3 @@
-import path from 'node:path';
 import React from 'react';
 import {
   Body,
@@ -39,7 +38,7 @@ export function showInProgressToast({
   }
 
   openToast(importToastId, {
-    title: `Importing ${path.basename(fileName)}…`,
+    title: `Importing ${fileName}\u2026`,
     description: (
       <ToastBody
         statusMessage={statusMessage}
@@ -61,7 +60,7 @@ export function showStartingToast({
   cancelImport: () => void;
 }) {
   openToast(importToastId, {
-    title: `Importing ${path.basename(fileName)}…`,
+    title: `Importing ${fileName}\u2026`,
     description: (
       <ToastBody
         statusMessage="Starting…"

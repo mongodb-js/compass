@@ -11,6 +11,8 @@ export interface Folder {
    * orders folders by it, newest first. Folders without it order as oldest.
    */
   lastModifiedAt?: Date;
+  /** A connection color code, e.g. `color1`. */
+  color?: string;
 }
 
 /**
@@ -22,6 +24,9 @@ export interface Folder {
  */
 export interface FolderOrganization {
   folders: Folder[];
-  /** connectionId -> folderId. A connection absent here is uncategorized. */
   assignments: Record<string, string>;
+}
+
+export function isFolderNameEqual(a: string, b: string): boolean {
+  return a.toLocaleLowerCase() === b.toLocaleLowerCase();
 }

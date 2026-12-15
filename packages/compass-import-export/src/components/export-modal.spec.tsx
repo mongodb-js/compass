@@ -11,8 +11,11 @@ import { Provider } from 'react-redux';
 
 import { createNoopLogger } from '@mongodb-js/compass-logging/provider';
 import { createNoopTrack } from '@mongodb-js/compass-telemetry/provider';
+import sinon from 'sinon';
 import { closeExport, openExport } from '../modules/export';
 import { configureStore } from '../stores/export-store';
+import { createFakeFileHandle } from '../../test/files';
+import { overrideProperty } from '../../test/override-property';
 import { ExportModal } from './export-modal';
 
 function renderModal(exportState: any = {}) {
@@ -54,9 +57,9 @@ describe('ExportModal Component', function () {
         isOpen: true,
         query: { filter: {} },
       });
-      expect(screen.getByTestId('export-next-step-button')).to.be.visible;
+      expect(screen.getByRole('button', { name: 'Next' })).to.be.visible;
       expect(screen.queryByTestId('export-projection-banner')).to.not.exist;
-      expect(screen.queryByTestId('export-button')).to.not.exist;
+      expect(screen.queryByRole('button', { name: 'Export…' })).to.not.exist;
     });
   });
 
@@ -67,9 +70,9 @@ describe('ExportModal Component', function () {
         isOpen: true,
         query: { filter: {}, projection: { _id: 0 } },
       });
-      expect(screen.getByTestId('export-button')).to.be.visible;
-      expect(screen.queryByTestId('export-next-step-button')).to.not.exist;
-      expect(screen.getByTestId('export-close-export-button')).be.visible;
+      expect(screen.getByRole('button', { name: 'Export…' })).to.be.visible;
+      expect(screen.queryByRole('button', { name: 'Next' })).to.not.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).be.visible;
       expect(screen.getByTestId('export-projection-banner')).to.be.visible;
     });
   });
@@ -83,10 +86,10 @@ describe('ExportModal Component', function () {
         isOpen: true,
         query: { filter: {}, projection: { _id: 0 } },
       });
-      expect(screen.getByTestId('export-button')).to.be.visible;
-      expect(screen.queryByTestId('export-next-step-button')).to.not.exist;
+      expect(screen.getByRole('button', { name: 'Export…' })).to.be.visible;
+      expect(screen.queryByRole('button', { name: 'Next' })).to.not.exist;
       expect(screen.getByText('Collection orange.pineapple')).to.be.visible;
-      expect(screen.getByTestId('export-close-export-button')).be.visible;
+      expect(screen.getByRole('button', { name: 'Cancel' })).be.visible;
       expect(screen.queryByTestId('export-projection-banner')).to.not.exist;
     });
   });
@@ -106,11 +109,87 @@ describe('ExportModal Component', function () {
         },
         status: 'ready-to-export',
       });
-      expect(screen.queryByTestId('export-next-step-button')).to.not.exist;
-      expect(screen.getByTestId('export-close-export-button')).be.visible;
+      expect(screen.queryByRole('button', { name: 'Next' })).to.not.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).be.visible;
       expect(screen.getByText('Aggregation on orange.pineapple')).to.be.visible;
-      expect(screen.getByTestId('export-button')).be.visible;
+      expect(screen.getByRole('button', { name: 'Export…' })).be.visible;
       expect(screen.queryByTestId('export-projection-banner')).to.not.exist;
+    });
+  });
+
+  describe('when the user clicks Export', function () {
+    let showSaveFilePicker: sinon.SinonStub;
+    let restorePicker: () => void;
+
+    beforeEach(function () {
+      showSaveFilePicker = sinon.stub();
+      restorePicker = overrideProperty(
+        window,
+        'showSaveFilePicker',
+        showSaveFilePicker
+      );
+      renderModal({
+        status: 'ready-to-export',
+        isOpen: true,
+        namespace: 'test.coll',
+        exportFullCollection: true,
+      });
+    });
+
+    afterEach(function () {
+      restorePicker();
+    });
+
+    it('open the picked file for writing', async function () {
+      const file = createFakeFileHandle('test.coll.json');
+      const createWritable = sinon.spy(file.handle, 'createWritable');
+      showSaveFilePicker.resolves(file.handle);
+
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
+
+      await waitFor(() => {
+        expect(createWritable).to.have.been.calledOnce;
+      });
+      expect(showSaveFilePicker).to.have.been.calledOnceWith(
+        sinon.match({ suggestedName: 'test.coll.json' })
+      );
+    });
+
+    it('show an error when the file picker fails', async function () {
+      showSaveFilePicker.rejects(
+        new DOMException('Not allowed in this context', 'SecurityError')
+      );
+
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
+
+      expect(
+        await screen.findByText(
+          'Error creating output file: Not allowed in this context'
+        )
+      ).to.be.visible;
+    });
+
+    it('show a fallback error when the file picker fails without a message', async function () {
+      showSaveFilePicker.rejects(new DOMException('', 'SecurityError'));
+
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
+
+      expect(
+        await screen.findByText('Error creating output file: Unknown error')
+      ).to.be.visible;
+    });
+
+    it('not show an error when the user closes the file picker', async function () {
+      showSaveFilePicker.rejects(
+        new DOMException('The user aborted a request.', 'AbortError')
+      );
+
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
+      await waitFor(() => {
+        expect(showSaveFilePicker).to.have.been.calledOnce;
+      });
+
+      expect(screen.queryByText(/Error creating output file/)).to.not.exist;
     });
   });
 

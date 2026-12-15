@@ -172,7 +172,9 @@ describe('SearchIndexesTable Component', function () {
       screen.getByTestId('search-indexes-list');
     }).to.throw();
 
-    const button = screen.getByTestId('create-atlas-search-index-button');
+    const button = screen.getByRole('button', {
+      name: 'Create Atlas Search Index',
+    });
     expect(button).to.exist;
 
     expect(openCreateSpy.callCount).to.equal(0);
@@ -196,8 +198,8 @@ describe('SearchIndexesTable Component', function () {
     );
 
     expect(screen.queryByTestId('search-indexes-list')).to.not.exist;
-    expect(screen.queryByTestId('create-atlas-search-index-button')).to.not
-      .exist;
+    expect(screen.queryByRole('button', { name: 'Create Atlas Search Index' }))
+      .to.not.exist;
     expect(screen.getByText('No standard indexes')).to.exist;
   });
 
@@ -278,7 +280,7 @@ describe('SearchIndexesTable Component', function () {
       const workspaceOpts = openCollectionWorkspace.firstCall.args[2] as {
         initialPipelineText?: string;
       };
-      expect(workspaceOpts?.initialPipelineText).to.include('exact: false');
+      expect(workspaceOpts?.initialPipelineText).to.include('model:');
       expect(workspaceOpts?.initialPipelineText).to.include(
         'index: "autoEmbedding123"'
       );

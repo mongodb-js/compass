@@ -6,21 +6,16 @@ import { flattenSchemaToObject } from './util';
 const MAX_TOTAL_PROMPT_LENGTH = 250_000;
 const MIN_SAMPLE_DOCUMENTS = 1;
 
-function getCurrentTimeString() {
-  const dateTime = new Date();
-  const options: Intl.DateTimeFormatOptions = {
-    weekday: 'short',
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    timeZoneName: 'short',
-    hour12: false,
-  };
-  // e.g. Tue, Nov 25, 2025, 12:00:00 GMT+1
-  return dateTime.toLocaleString('en-US', options);
+// Shell syntax (not a localized string) so the model can reuse the value
+// verbatim and reason about relative dates in any prompt language.
+function getCurrentDateInstructions() {
+  return [
+    `- The current date and time is ISODate("${new Date().toISOString()}").`,
+    '- Always represent dates as ISODate("...") values, never as strings. ' +
+      'Resolve relative dates such as "since last week" against the current date. ' +
+      'For example, "orders created since last week" becomes ' +
+      '{ createdAt: { $gte: ISODate("<current date minus 7 days>") } }.',
+  ];
 }
 
 function buildInstructionsForFindQuery() {
@@ -38,7 +33,10 @@ function buildInstructionsForFindQuery() {
     '- Only use the aggregation field when the request cannot be represented with the other fields.',
     '- Do not use the aggregation field if a find query fulfills the objective.',
     '- If specifying latitude and longitude coordinates, list the longitude first, and then latitude.',
-    `- The current date is ${getCurrentTimeString()}`,
+    '- If a <user_query_context> block is provided, it contains the query currently set in the query bar. ' +
+      'It may or may not be relevant to the request: if the request is an iteration on it, build on it ' +
+      'and preserve its structure and comments; otherwise ignore it.',
+    ...getCurrentDateInstructions(),
   ].join('\n');
 }
 
@@ -49,12 +47,15 @@ function buildInstructionsForAggregateQuery() {
       'pipeline contents in an array in shell syntax, wrapped with XML delimiters as follows:',
     '<aggregation>[]</aggregation>',
     'Additional instructions:',
+    '- If a <user_aggregation_context> block is provided, it contains the aggregation currently set in the pipeline editor. ' +
+      'It may or may not be relevant to the request: if the request is an iteration on it, build on it ' +
+      'and preserve its structure and comments; otherwise ignore it.',
     '- If specifying latitude and longitude coordinates, list the longitude first, and then latitude.',
     '- Only pass the contents of the aggregation, no surrounding syntax.',
     '- Do not use database-level aggregation stages ' +
       'such as $documents, $changeStream, $changeStreamSplitLargeEvent, $currentOp, $listLocalSessions, or $queryStats. ' +
       'This aggregation runs against a collection, not a database.',
-    `- The current date is ${getCurrentTimeString()}`,
+    ...getCurrentDateInstructions(),
   ].join('\n');
 }
 
@@ -64,6 +65,10 @@ type BuildPromptOptions = {
   collectionName: string;
   schema?: unknown;
   sampleDocuments?: unknown[];
+  // The query/aggregation the user currently has set, in shell syntax.
+  // Passed as context for iterative requests, e.g. "now change the year".
+  currentQuery?: string;
+  currentAggregation?: string;
   type: 'find' | 'aggregate';
 };
 
@@ -88,11 +93,26 @@ function withCodeFence(code: string): string {
   ].join('\n');
 }
 
+// Reserved XML tags mark prompt section boundaries, so they must be escaped
+// in user-provided content to prevent prompt injection.
+const RESERVED_XML_TAGS = [
+  'user_prompt',
+  'user_query_context',
+  'user_aggregation_context',
+] as const;
+
+function escapeXmlTags(input: string, tags: readonly string[]): string {
+  return tags.reduce(
+    (escaped, tag) =>
+      escaped
+        .replaceAll(`<${tag}>`, `&lt;${tag}&gt;`)
+        .replaceAll(`</${tag}>`, `&lt;/${tag}&gt;`),
+    input
+  );
+}
+
 export function escapeUserInput(input: string): string {
-  // Explicitly escape the <user_prompt> and </user_prompt> tags
-  return input
-    .replace('<user_prompt>', '&lt;user_prompt&gt;')
-    .replace('</user_prompt>', '&lt;/user_prompt&gt;');
+  return escapeXmlTags(input, RESERVED_XML_TAGS);
 }
 
 function buildUserPromptForQuery({
@@ -102,6 +122,8 @@ function buildUserPromptForQuery({
   collectionName,
   schema,
   sampleDocuments,
+  currentQuery,
+  currentAggregation,
 }: BuildPromptOptions): string {
   const messages = [];
 
@@ -122,6 +144,23 @@ function buildUserPromptForQuery({
     messages.push(
       `Schema from a sample of documents from the collection:${withCodeFence(
         `<user_schema>${schemaStr}</user_schema>`
+      )}`
+    );
+  }
+  const currentContext = type === 'find' ? currentQuery : currentAggregation;
+  if (currentContext) {
+    // Pushed before the sample documents so that when the prompt is too
+    // large, the sample documents are dropped before the current
+    // query/aggregation context.
+    const contextTag =
+      type === 'find' ? 'user_query_context' : 'user_aggregation_context';
+    messages.push(
+      `The user's current ${
+        type === 'find' ? 'query' : 'aggregation'
+      }:${withCodeFence(
+        `<${contextTag}>${escapeXmlTags(currentContext, [
+          contextTag,
+        ])}</${contextTag}>`
       )}`
     );
   }

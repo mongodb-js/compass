@@ -33,9 +33,9 @@ describe('PipelineHeader', function () {
   });
 
   it('open saved pipelines button', async function () {
-    const button = within(container).getByTestId(
-      'pipeline-toolbar-open-pipelines-button'
-    );
+    const button = within(container).getByRole('button', {
+      name: 'Open saved pipelines',
+    });
     expect(button).to.exist;
 
     userEvent.click(button);

@@ -37,21 +37,9 @@ const connection: ConnectionInfo = {
   connectionOptions: { connectionString: 'mongodb://localhost:27017' },
 };
 
-function cursorOf(documents: unknown[]) {
-  return {
-    [Symbol.asyncIterator]() {
-      let index = 0;
-      return {
-        next(): Promise<IteratorResult<unknown>> {
-          return Promise.resolve(
-            index < documents.length
-              ? { done: false, value: documents[index++] }
-              : { done: true, value: undefined }
-          );
-        },
-      };
-    },
-  };
+// eslint-disable-next-line @typescript-eslint/require-await
+async function* cursorOf(documents: unknown[]) {
+  yield* documents;
 }
 
 // Exercise the collection plugin's public eligibility prop without loading the CRUD plugin.
@@ -403,9 +391,9 @@ describe('Collection tab mock data generator integration', function () {
     expect(
       await screen.findByTestId('schema-analysis-error-banner')
     ).to.include.text('No documents found');
-    userEvent.click(await screen.findByTestId('retry-analysis-button'));
+    userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() => {
-      expect(screen.queryByTestId('retry-analysis-button')).not.to.exist;
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.to.exist;
     });
     expect(sampleCursor).to.have.been.calledTwice;
   });

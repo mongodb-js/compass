@@ -1075,6 +1075,18 @@ type FolderRenamedEvent = CommonEvent<{
 }>;
 
 /**
+ * This event is fired when a color is assigned to a folder (or cleared).
+ *
+ * @category ConnectionFolder
+ */
+type FolderColorAssignedEvent = CommonEvent<{
+  name: 'Folder Color Assigned';
+  payload: {
+    applied_to_connections: boolean;
+  };
+}>;
+
+/**
  * This event is fired when a connection is moved to a folder.
  *
  * @category ConnectionFolder
@@ -1087,7 +1099,8 @@ type ConnectionsFolderChangeEvent = CommonEvent<{
       | 'connection_actions'
       | 'drag_and_drop'
       | 'connection_form'
-      | 'folder_form';
+      | 'create_folder_form'
+      | 'manage_connections_form';
     from: 'folder' | 'uncategorized' | 'mixed';
     to: 'folder' | 'uncategorized';
     num_moved: number;
@@ -4632,6 +4645,7 @@ export type TelemetryEvent =
   | FolderCreatedEvent
   | FolderDeletedEvent
   | FolderRenamedEvent
+  | FolderColorAssignedEvent
   | ConnectionsFolderChangeEvent
   | ManageSearchIndexesLinkClickedEvent
   | RenderProcessGoneEvent

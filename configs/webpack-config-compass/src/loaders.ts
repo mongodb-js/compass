@@ -144,6 +144,23 @@ export const nodeLoader = (_args: ConfigArgs) => ({
   use: [{ loader: require.resolve('node-loader') }],
 });
 
+// Via's stylesheet declares "Euclid Circular A" again, pointing at a CDN. It
+// overrides the fonts Compass already bundles, so every window would fetch
+// them over the network, even with network traffic disabled.
+const dropViaFontFaces = {
+  postcssPlugin: 'drop-via-font-faces',
+  AtRule: {
+    'font-face'(rule: {
+      source?: { input: { file?: string } };
+      remove(): void;
+    }) {
+      if (rule.source?.input.file?.includes('@via-ds')) {
+        rule.remove();
+      }
+    },
+  },
+};
+
 export const cssLoader = (args: ConfigArgs, web = false) => ({
   test: /\.css$/,
   use: [
@@ -165,6 +182,7 @@ export const cssLoader = (args: ConfigArgs, web = false) => ({
       options: {
         postcssOptions: {
           plugins: [
+            dropViaFontFaces,
             [
               require.resolve('postcss-preset-env'),
               {

@@ -150,7 +150,7 @@ describe('UrlOptionsListEditor', function () {
     urlOptions.forEach(({ key }, index) => {
       it(`should delete an option - ${key}`, function () {
         fireEvent.click(
-          screen.getAllByTestId('connection-url-options-remove-button')[index]
+          screen.getAllByRole('button', { name: 'Remove' })[index]
         );
         expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
         expect(updateConnectionFormFieldSpy.args[0][0]).to.deep.equal({
