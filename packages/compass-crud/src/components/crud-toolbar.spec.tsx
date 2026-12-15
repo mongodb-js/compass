@@ -18,7 +18,6 @@ const noop = () => {
 
 const testOutdatedMessageId = 'crud-outdated-message-id';
 const testErrorMessageId = 'document-list-error-summary';
-const testDocumentsPerPageId = 'crud-document-per-page-selector';
 
 const addDataText = 'Add Data';
 const bulkActionsText = 'Bulk';
@@ -459,7 +458,12 @@ describe('CrudToolbar Component', function () {
       renderCrudToolbar();
 
       await waitFor(
-        () => expect(screen.getByTestId(testDocumentsPerPageId)).to.be.visible
+        () =>
+          expect(
+            screen.getByRole('button', {
+              name: 'Update number of documents per page, 25',
+            })
+          ).to.be.visible
       );
     });
 
@@ -469,7 +473,9 @@ describe('CrudToolbar Component', function () {
         updateMaxDocumentsPerPage: stub,
       });
 
-      const selector = screen.getByTestId(testDocumentsPerPageId);
+      const selector = screen.getByRole('button', {
+        name: 'Update number of documents per page, 25',
+      });
 
       await waitFor(() => expect(selector).to.be.visible);
       userEvent.click(selector);
