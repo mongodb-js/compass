@@ -42,7 +42,9 @@ describe('StageToolbar', function () {
   });
   it('render stage operator select', async function () {
     await renderStageToolbar();
-    expect(screen.getByTestId('stage-operator-combobox')).to.exist;
+    expect(
+      screen.getByLabelText('Select a stage operator', { selector: 'input' })
+    ).to.exist;
   });
   it('renders stage enable/disable toggle', async function () {
     await renderStageToolbar();

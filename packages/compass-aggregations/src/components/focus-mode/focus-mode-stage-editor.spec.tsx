@@ -20,7 +20,9 @@ const renderFocusModeStageEditor = (
 describe('FocusMode', function () {
   it('does not render editor when stage index is -1', async function () {
     await renderFocusModeStageEditor({ index: -1 });
-    expect(screen.queryByTestId('stage-operator-combobox')).to.not.exist;
+    expect(
+      screen.queryByLabelText('Select a stage operator', { selector: 'input' })
+    ).to.not.exist;
     expect(screen.queryByText(/open docs/i)).to.not.exist;
   });
 
@@ -33,7 +35,9 @@ describe('FocusMode', function () {
     });
 
     it('renders stage dropdown', function () {
-      const dropdown = screen.getByTestId('stage-operator-combobox');
+      const dropdown = screen.getByLabelText('Select a stage operator', {
+        selector: 'input',
+      });
       expect(dropdown).to.exist;
     });
 
@@ -56,7 +60,9 @@ describe('FocusMode', function () {
     });
 
     it('renders stage dropdown', function () {
-      const dropdown = screen.getByTestId('stage-operator-combobox');
+      const dropdown = screen.getByLabelText('Select a stage operator', {
+        selector: 'input',
+      });
       expect(dropdown).to.exist;
     });
 

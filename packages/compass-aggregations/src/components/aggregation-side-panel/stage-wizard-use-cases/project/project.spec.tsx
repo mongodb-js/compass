@@ -43,8 +43,11 @@ describe('project', function () {
 
   it('renders a project form', function () {
     renderForm();
-    expect(screen.getByTestId('project-form-projection')).to.exist;
-    expect(screen.getByTestId('project-form-field')).to.exist;
+    expect(
+      screen.getByRole('button', { name: 'Select projection type, Include' })
+    ).to.exist;
+    expect(screen.getByLabelText('Select fields', { selector: 'input' })).to
+      .exist;
   });
 
   it('correctly changes the projection type', async function () {
@@ -52,16 +55,16 @@ describe('project', function () {
 
     await setSelectValue(/select projection type/i, 'exclude');
     expect(
-      within(screen.getByTestId('project-form-projection')).getByText(
-        /exclude/i
-      )
+      within(
+        screen.getByRole('button', { name: 'Select projection type, Exclude' })
+      ).getByText(/exclude/i)
     ).to.exist;
 
     await setSelectValue(/select projection type/i, 'include');
     expect(
-      within(screen.getByTestId('project-form-projection')).getByText(
-        /include/i
-      )
+      within(
+        screen.getByRole('button', { name: 'Select projection type, Include' })
+      ).getByText(/include/i)
     ).to.exist;
   });
 

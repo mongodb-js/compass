@@ -128,8 +128,7 @@ describe('StageOperatorSelect', function () {
       renderCombobox({ stages: [...mockStages, rerankStage] });
       fireEvent.click(screen.getByRole('combobox'));
       const listbox = screen.getByRole('listbox');
-      expect(within(listbox).getByTestId('combobox-option-stage-$rerank')).to
-        .exist;
+      expect(within(listbox).getByRole('option', { name: '$rerank' })).to.exist;
     });
 
     it('sorts $rerank to the top', function () {
