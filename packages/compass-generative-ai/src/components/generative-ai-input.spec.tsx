@@ -35,7 +35,9 @@ const renderGenerativeAIInput = ({
   return render(<GenerativeAIInput {...defaultProps} {...props} />);
 };
 
-const feedbackPopoverTextAreaId = 'feedback-popover-textarea';
+const promptInputName =
+  'Enter a plain text query that the AI will translate into MongoDB query language.';
+const feedbackPopoverTextAreaName = 'Provide Feedback';
 const thumbsUpId = 'ai-feedback-thumbs-up';
 const aiGuideCueDescriptionSpanId = 'ai-guide-cue-description-span';
 
@@ -46,13 +48,11 @@ describe('GenerativeAIInput Component', function () {
   });
 
   describe('focusing the prompt input', function () {
-    const promptInputId = 'ai-user-text-input';
-
     it('does not focus the prompt when the input is already shown on mount', function () {
       renderGenerativeAIInput({ show: true });
 
       expect(document.activeElement).to.not.equal(
-        screen.getByTestId(promptInputId)
+        screen.getByRole('textbox', { name: promptInputName })
       );
     });
 
@@ -62,7 +62,7 @@ describe('GenerativeAIInput Component', function () {
       rerender(<GenerativeAIInput {...defaultProps} show />);
 
       expect(document.activeElement).to.equal(
-        screen.getByTestId(promptInputId)
+        screen.getByRole('textbox', { name: promptInputName })
       );
     });
 
@@ -73,7 +73,7 @@ describe('GenerativeAIInput Component', function () {
       });
 
       expect(document.activeElement).to.equal(
-        screen.getByTestId(promptInputId)
+        screen.getByRole('textbox', { name: promptInputName })
       );
     });
   });
@@ -124,7 +124,7 @@ describe('GenerativeAIInput Component', function () {
     });
 
     it('calls onSubmitText when submitted with a keypress', function () {
-      userEvent.click(screen.getByTestId('ai-user-text-input'));
+      userEvent.click(screen.getByRole('textbox', { name: promptInputName }));
       userEvent.keyboard('{Enter}');
       expect(onSubmitTextSpy).to.be.calledOnceWith(promptText);
     });
@@ -220,19 +220,25 @@ describe('GenerativeAIInput Component', function () {
 
       it('should have feedback options and call the feedback handler on submit', async function () {
         // No feedback popover is shown yet.
-        expect(screen.queryByTestId(feedbackPopoverTextAreaId)).to.not.exist;
+        expect(
+          screen.queryByRole('textbox', { name: feedbackPopoverTextAreaName })
+        ).to.not.exist;
 
         userEvent.click(
           screen.getByRole('button', { name: 'Submit positive feedback' })
         );
 
-        const textArea = screen.getByTestId(feedbackPopoverTextAreaId);
+        const textArea = screen.getByRole('textbox', {
+          name: feedbackPopoverTextAreaName,
+        });
         expect(textArea).to.be.visible;
         userEvent.type(textArea, 'this is the query I was looking for');
         userEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
         // No feedback popover is shown.
-        expect(screen.queryByTestId(feedbackPopoverTextAreaId)).to.not.exist;
+        expect(
+          screen.queryByRole('textbox', { name: feedbackPopoverTextAreaName })
+        ).to.not.exist;
 
         await waitFor(function () {
           expect(feedbackChoice).to.equal('positive');
@@ -250,7 +256,9 @@ describe('GenerativeAIInput Component', function () {
       });
 
       it('should not have feedback options', function () {
-        expect(screen.queryByTestId(feedbackPopoverTextAreaId)).to.not.exist;
+        expect(
+          screen.queryByRole('textbox', { name: feedbackPopoverTextAreaName })
+        ).to.not.exist;
 
         const thumbsUpButton = screen.queryByTestId(thumbsUpId);
         expect(thumbsUpButton).to.not.exist;
