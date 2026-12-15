@@ -55,49 +55,31 @@ const sharedIgnoreWarnings: NonNullable<Configuration['ignoreWarnings']> = [
   /Failed to parse source map: 'umd:/,
 ];
 
-const nodeMainFields = ['compass:module', 'compass:main', 'module', 'main'];
-
-// The renderer is resolved like the web targets so that packages that pick
-// their browser build at runtime (e.g. `debug`) don't also bundle their
-// Node.js build
-const browserTargets = ['web', 'webworker', 'electron-renderer'];
-
 const sharedResolveOptions = (
   target: ConfigArgs['target']
 ): Pick<
   ResolveOptions,
-  | 'mainFields'
-  | 'conditionNames'
-  | 'exportsFields'
-  | 'extensions'
-  | 'alias'
-  | 'modules'
+  'mainFields' | 'exportsFields' | 'extensions' | 'alias' | 'modules'
 > => {
   if (typeof target === 'string') {
     target = [target];
   }
-  const isBrowserTarget =
-    target?.some((t) => browserTargets.includes(t)) ?? false;
   return {
     // This replicates webpack behavior with additional special `compass:` keys
     // taking priority over the default ones that webpack uses
     //
     // See https://webpack.js.org/configuration/resolve/#resolvemainfields
-    mainFields: isBrowserTarget
-      ? [
-          'compass:browser',
-          'compass:module',
-          'compass:main',
-          'browser',
-          'module',
-          'main',
-        ]
-      : nodeMainFields,
-    // `...` keeps webpack's defaults for the target (e.g. `node` and
-    // `electron` for the renderer, which has Node.js integration)
-    //
-    // See https://webpack.js.org/configuration/resolve/#resolveconditionnames
-    conditionNames: isBrowserTarget ? ['browser', '...'] : ['node', '...'],
+    mainFields:
+      target?.includes('web') || target?.includes('webworker')
+        ? [
+            'compass:browser',
+            'compass:module',
+            'compass:main',
+            'browser',
+            'module',
+            'main',
+          ]
+        : ['compass:module', 'compass:main', 'module', 'main'],
     exportsFields: ['compass:exports', 'exports'],
     extensions: ['.jsx', '.tsx', '.ts', '...'],
     alias: {
@@ -278,8 +260,8 @@ export function createElectronRendererConfig(
         imageLoader(opts),
         sharedObjectLoader(opts),
         sourceLoader(opts),
-        // The renderer has full Node.js access, but it is resolved with the
-        // `browser` export condition and main field, which makes the AWS
+        // The renderer has full Node.js access, but the `electron-renderer`
+        // target enables the `browser` export condition, which makes the AWS
         // SDK pick browser builds that stub out or break node-only code paths
         // (`parseKnownFiles`, `emitWarningIfUnsupportedVersion`, response
         // streams) and fail MONGODB-AWS auth. Resolve requests made from the
@@ -288,7 +270,6 @@ export function createElectronRendererConfig(
         {
           test: /[\\/]node_modules[\\/](mongodb|@aws-sdk|@smithy)[\\/]/,
           resolve: {
-            mainFields: nodeMainFields,
             conditionNames: ['webpack', 'node', 'import', 'require', 'module'],
           },
         },
