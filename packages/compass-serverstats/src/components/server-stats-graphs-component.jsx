@@ -29,7 +29,11 @@ class ServerStatsComponent extends React.Component {
    */
   componentDidMount() {
     if (!DBErrorStore.ops.serverStatus) {
-      this.unsubscribeError = DBErrorStore.listen(this.stop.bind(this));
+      this.unsubscribeError = DBErrorStore.listen((errors) => {
+        if (DBErrorStore.shouldStopPolling(errors)) {
+          this.stop();
+        }
+      });
       this.timer = timer.interval(() => {
         Actions.serverStats();
       }, this.props.interval);

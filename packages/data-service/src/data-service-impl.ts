@@ -626,11 +626,11 @@ class DataServiceImpl extends WithLogContext implements DataService {
   }
 
   @op(mongoLogId(1_001_000_031))
-  async killOp(id: number, comment?: string): Promise<Document> {
+  async killOp(id: number | string, comment?: string): Promise<Document> {
     const db = this._database('admin', 'META');
     return runCommand(
       db,
-      { killOp: 1, id, comment },
+      { killOp: 1, op: id, comment },
       { enableUtf8Validation: false }
     );
   }
