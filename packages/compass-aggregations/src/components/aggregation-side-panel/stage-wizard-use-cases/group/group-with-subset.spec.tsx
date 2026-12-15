@@ -5,7 +5,7 @@ import sinon from 'sinon';
 import {
   setMultiSelectComboboxValues,
   setSelectValue,
-  setInputElementValueByTestId,
+  setInputElementValueByRole,
 } from '../../../../../test/form-helper';
 import type { StageWizardFields } from '..';
 import type { GroupWithSubsetFormData } from './group-with-subset';
@@ -73,7 +73,8 @@ describe('group with subset', function () {
     });
 
     it('renders number of records input', function () {
-      expect(screen.getByTestId('number-of-records-input')).to.exist;
+      expect(screen.getByRole('spinbutton', { name: 'Number of records' })).to
+        .exist;
     });
 
     it('renders accumulator project fields combobox', function () {
@@ -103,7 +104,8 @@ describe('group with subset', function () {
         );
       });
       it('renders number of records input', function () {
-        expect(screen.queryByTestId('number-of-records-input')).to.exist;
+        expect(screen.queryByRole('spinbutton', { name: 'Number of records' }))
+          .to.exist;
       });
     });
 
@@ -165,7 +167,7 @@ describe('group with subset', function () {
             await setMultiSelectComboboxValues(/select group field names/i, [
               'street',
             ]);
-            setInputElementValueByTestId('number-of-records-input', '1');
+            setInputElementValueByRole('spinbutton', 'Number of records', '1');
             expect(onChange.lastCall.args[0]).to.equal(
               JSON.stringify({
                 _id: '$street',
@@ -189,7 +191,7 @@ describe('group with subset', function () {
             await setMultiSelectComboboxValues(/select group field names/i, [
               'street',
             ]);
-            setInputElementValueByTestId('number-of-records-input', '2');
+            setInputElementValueByRole('spinbutton', 'Number of records', '2');
             expect(onChange.lastCall.args[0]).to.equal(
               JSON.stringify({
                 _id: '$street',
@@ -235,7 +237,7 @@ describe('group with subset', function () {
               'address',
             ]);
 
-            setInputElementValueByTestId('number-of-records-input', '1');
+            setInputElementValueByRole('spinbutton', 'Number of records', '1');
             expect(onChange.lastCall.args[0]).to.equal(
               JSON.stringify({
                 _id: '$street',
@@ -268,7 +270,7 @@ describe('group with subset', function () {
               'address',
             ]);
 
-            setInputElementValueByTestId('number-of-records-input', '2');
+            setInputElementValueByRole('spinbutton', 'Number of records', '2');
             expect(onChange.lastCall.args[0]).to.equal(
               JSON.stringify({
                 _id: '$street',
