@@ -57,22 +57,38 @@ describe('GeneralSettings', function () {
   });
 
   it('renders defaultSortOrder', function () {
-    expect(within(container).getByTestId('defaultSortOrder')).to.exist;
+    expect(
+      within(container).getByRole('button', {
+        name: 'Default Sort for Query Bar',
+      })
+    ).to.exist;
   });
 
   it('changes defaultSortOrder value when selecting an option', async function () {
-    userEvent.click(within(container).getByTestId('defaultSortOrder'));
+    userEvent.click(
+      within(container).getByRole('button', {
+        name: 'Default Sort for Query Bar',
+      })
+    );
     const option = await within(container).findByText('_id: 1');
     userEvent.click(option);
     expect(getSettings()).to.have.property('defaultSortOrder', '{ _id: 1 }');
   });
 
   it('renders legacyUUIDDisplayEncoding', function () {
-    expect(within(container).getByTestId('legacyUUIDDisplayEncoding')).to.exist;
+    expect(
+      within(container).getByRole('button', {
+        name: 'Encoding for Displaying Legacy UUID Values',
+      })
+    ).to.exist;
   });
 
   it('changes legacyUUIDDisplayEncoding value when selecting an option', async function () {
-    userEvent.click(within(container).getByTestId('legacyUUIDDisplayEncoding'));
+    userEvent.click(
+      within(container).getByRole('button', {
+        name: 'Encoding for Displaying Legacy UUID Values',
+      })
+    );
     const option = await within(container).findByText('Legacy Java UUID');
     userEvent.click(option);
     expect(getSettings()).to.have.property(
