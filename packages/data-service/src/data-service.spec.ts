@@ -1702,6 +1702,25 @@ describe('DataService', function () {
       });
     });
 
+    describe('#killOp', function () {
+      it('sends the operation id in the `op` field the server expects', async function () {
+        const commandSpy = sinon.stub().resolves({ ok: 1 });
+        sandbox.replace(
+          dataService as any,
+          '_database',
+          () => ({ command: commandSpy }) as any
+        );
+
+        await dataService.killOp(1234, 'killed from test');
+
+        expect(commandSpy.args[0][0]).to.deep.equal({
+          killOp: 1,
+          op: 1234,
+          comment: 'killed from test',
+        });
+      });
+    });
+
     describe('#serverStatus', function () {
       it('returns an object with the serverstats', async function () {
         const result = await dataService.serverStatus();
