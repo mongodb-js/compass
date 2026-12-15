@@ -19,6 +19,10 @@ const summaryStyles = css({
   borderRadius: '6px',
   boxShadow: 'none',
   transition: 'box-shadow 150ms ease-in-out',
+  listStyle: 'none',
+  '&::-webkit-details-marker': {
+    display: 'none',
+  },
   '&:hover': {
     cursor: 'pointer',
   },

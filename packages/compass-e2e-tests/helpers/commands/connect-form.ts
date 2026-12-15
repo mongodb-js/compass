@@ -241,7 +241,6 @@ export async function getConnectFormState(
       browser,
       Selectors.ConnectionFormInputFLEStoreCredentialsCheckbox
     ),
-    fleKey: getValue(browser, Selectors.ConnectionFormInputFLELocalKMS),
     fleEncryptedFieldsMap: browser.getCodemirrorEditorText(
       Selectors.ConnectionFormInputFLEEncryptedFieldsMapEditor
     ),
