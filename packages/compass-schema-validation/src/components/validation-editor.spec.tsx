@@ -250,8 +250,7 @@ describe('ValidationEditor [Component]', function () {
 
       userEvent.click(screen.getByTestId('validation-action-selector'));
 
-      expect(screen.queryByTestId('validation-action-option-error-and-log')).is
-        .null;
+      expect(screen.queryByRole('option', { name: 'Error and Log' })).is.null;
     });
 
     it('should be visible for server version >=8.1', async function () {
@@ -264,8 +263,8 @@ describe('ValidationEditor [Component]', function () {
 
       userEvent.click(screen.getByTestId('validation-action-selector'));
 
-      expect(screen.queryByTestId('validation-action-option-error-and-log')).is
-        .not.null;
+      expect(screen.queryByRole('option', { name: 'Error and Log' })).is.not
+        .null;
     });
   });
 });
