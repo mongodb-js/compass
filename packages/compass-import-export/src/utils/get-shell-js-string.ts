@@ -21,7 +21,8 @@ export function queryAsShellJSString({
   ns: string;
   query: ExportQuery;
 }) {
-  let ret = `db.getCollection("${toNS(ns).collection}").find(`;
+  const collection = JSON.stringify(toNS(ns).collection);
+  let ret = `db.getCollection(${collection}).find(`;
   ret += `${compactStringify(query.filter ? query.filter : {}) || ''}`;
   if (query.projection) {
     ret += `,${compactStringify(query.projection) || ''}`;
@@ -55,7 +56,8 @@ export function aggregationAsShellJSString({
 }) {
   const { stages, options = {} } = aggregation;
 
-  let ret = `db.getCollection("${toNS(ns).collection}").aggregate([`;
+  const collection = JSON.stringify(toNS(ns).collection);
+  let ret = `db.getCollection(${collection}).aggregate([`;
   for (const [index, stage] of stages.entries()) {
     ret += `${compactStringify(stage) || ''}${
       index === stages.length - 1 ? '' : ','
