@@ -21,6 +21,10 @@ export type RpcMethods = Record<string, AnyFunction>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type RpcEvents = Record<string, (...args: any[]) => void>;
 
+/** What a method served for `iterate` yields: one batch per round trip */
+export type BatchItem<R> =
+  R extends AsyncGenerator<readonly (infer T)[]> ? T : never;
+
 // Structured clone drops symbol keys, so the driver's decrypted-field markers
 // travel beside the value
 const DECRYPTED_KEYS = Symbol.for('@@mdb.decryptedKeys');
@@ -61,6 +65,14 @@ export type Prepared = Transferred & {
 
 export type RpcMessage =
   | ({ kind: 'request'; id: number; method: string } & Prepared)
+  /** The first `next` carries `method`, and starts the generator */
+  | ({
+      kind: 'next';
+      id: number;
+      generatorId: number;
+      method?: string;
+    } & Prepared)
+  | ({ kind: 'return'; id: number; generatorId: number } & Prepared)
   | ({ kind: 'response'; id: number; ok: true; result: unknown } & Transferred)
   | ({ kind: 'response'; id: number; ok: false } & SerializedError &
       Transferred)
@@ -69,13 +81,17 @@ export type RpcMessage =
       abortSignalId: number;
       reason: SerializedError;
     } & Transferred)
-  | ({ kind: 'event'; event: string; args: unknown[] } & Transferred);
+  | ({ kind: 'event'; event: string; args: unknown[] } & Transferred)
+  | { kind: 'close' };
 
 const MESSAGE_KINDS = new Set<unknown>([
   'request',
+  'next',
+  'return',
   'response',
   'abort',
   'event',
+  'close',
 ]);
 
 export function isRpcMessage(value: unknown): value is RpcMessage {
@@ -84,6 +100,22 @@ export function isRpcMessage(value: unknown): value is RpcMessage {
     value !== null &&
     'kind' in value &&
     MESSAGE_KINDS.has(value.kind)
+  );
+}
+
+export function isAsyncGenerator(
+  value: unknown
+): value is AsyncGenerator<unknown[]> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Symbol.asyncIterator in value &&
+    'next' in value &&
+    typeof value.next === 'function' &&
+    'return' in value &&
+    typeof value.return === 'function' &&
+    'throw' in value &&
+    typeof value.throw === 'function'
   );
 }
 
