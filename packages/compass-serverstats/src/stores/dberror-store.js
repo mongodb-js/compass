@@ -11,10 +11,16 @@ const DBErrorStore = Reflux.createStore({
   },
 
   restart: function () {
-    this.ops = { top: null, currentOp: null, serverStatus: null };
+    this.ops = {
+      top: null,
+      currentOp: null,
+      killOp: null,
+      serverStatus: null,
+    };
     this.srcName = {
       top: 'Hottest Collections',
       currentOp: 'Slowest Operations',
+      killOp: 'Slowest Operations',
       serverStatus: 'Stats Charts',
     };
   },

@@ -1719,6 +1719,53 @@ describe('DataService', function () {
           comment: 'killed from test',
         });
       });
+
+      it('passes the "<shardName>:<opid>" string ids reported by mongos through unchanged', async function () {
+        const commandSpy = sinon.stub().resolves({ ok: 1 });
+        sandbox.replace(
+          dataService as any,
+          '_database',
+          () => ({ command: commandSpy }) as any
+        );
+
+        await dataService.killOp('shard01:1234');
+
+        expect(commandSpy.args[0][0]).to.have.property('op', 'shard01:1234');
+      });
+
+      it('terminates a running operation on a real server', async function () {
+        if (dataService.isMongos()) {
+          this.skip();
+        }
+        const marker = `killop-test-${Date.now()}`;
+        const longRunning = mongoClient
+          .db(testDatabaseName)
+          .command({
+            find: testCollectionName,
+            filter: { $where: 'sleep(30000) || true' },
+            comment: marker,
+          })
+          .then(
+            () => undefined,
+            (err) => err
+          );
+
+        let opid: number | string | undefined;
+        for (let i = 0; i < 50 && opid === undefined; i++) {
+          const { inprog } = await dataService.currentOp();
+          opid = inprog.find((op) => op.command?.comment === marker)?.opid;
+          if (opid === undefined) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+        }
+        expect(opid, 'long running operation to show up in currentOp').to.not.be
+          .undefined;
+
+        await dataService.killOp(opid as number | string);
+
+        const error = await longRunning;
+        expect(error).to.have.property('codeName', 'Interrupted');
+      });
     });
 
     describe('#serverStatus', function () {

@@ -16,7 +16,8 @@ type CurrentOpData = {
   op: string;
   ns: string;
   ms_running: number;
-  opid: number;
+  // A string of the form "<shardName>:<opid>" when connected through mongos.
+  opid: number | string;
   client: string;
   active: boolean;
   waitingForLock: boolean;

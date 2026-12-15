@@ -50,9 +50,14 @@ const CurrentOpStore = Reflux.createStore({
   },
 
   killOp: function (id) {
-    this.dataService.killOp(id).catch((err) => {
-      Actions.dbError({ op: 'killOp', error: err });
-    });
+    this.dataService
+      .killOp(id)
+      .then(() => {
+        Actions.dbError({ op: 'killOp', error: null });
+      })
+      .catch((err) => {
+        Actions.dbError({ op: 'killOp', error: err });
+      });
   },
 
   mouseOver: function (index) {
