@@ -8,18 +8,22 @@ import SSHTunnelSocks from './socks';
 const formFields = [
   {
     key: 'proxyHost',
+    name: 'Proxy Hostname',
     value: 'host',
   },
   {
-    key: 'proxyHost',
+    key: 'proxyPort',
+    name: 'Proxy Tunnel Port',
     value: '2222',
   },
   {
     key: 'proxyUsername',
+    name: 'Proxy Username',
     value: 'username',
   },
   {
     key: 'proxyPassword',
+    name: 'Proxy Password',
     value: 'password',
   },
 ] as const;
@@ -57,8 +61,8 @@ describe('TunnelSocks', function () {
   });
 
   it('renders form fields and their values', function () {
-    formFields.forEach(function ({ key }) {
-      const el = screen.getByTestId(key);
+    formFields.forEach(function ({ key, name }) {
+      const el = screen.getByLabelText(name, { selector: 'input' });
       expect(el, `renders ${key} field`).to.exist;
       expect(el.getAttribute('value'), `renders ${key} value`).to.equal(
         proxyParams[key]
@@ -67,8 +71,10 @@ describe('TunnelSocks', function () {
   });
 
   it('calls update handler when field on form changes - update', function () {
-    formFields.forEach(function ({ key, value }, index: number) {
-      fireEvent.change(screen.getByTestId(key), { target: { value } });
+    formFields.forEach(function ({ key, name, value }, index: number) {
+      fireEvent.change(screen.getByLabelText(name, { selector: 'input' }), {
+        target: { value },
+      });
       expect(
         updateConnectionFormFieldSpy.args[index][0],
         `calls updateConnectionFormField when ${key} field changes`
@@ -77,8 +83,10 @@ describe('TunnelSocks', function () {
   });
 
   it('calls update handler when field on form changes - delete', function () {
-    formFields.forEach(function ({ key }, index: number) {
-      fireEvent.change(screen.getByTestId(key), { target: { value: '' } });
+    formFields.forEach(function ({ key, name }, index: number) {
+      fireEvent.change(screen.getByLabelText(name, { selector: 'input' }), {
+        target: { value: '' },
+      });
       expect(
         updateConnectionFormFieldSpy.args[index][0],
         `calls updateConnectionFormField when ${key} field changes`
