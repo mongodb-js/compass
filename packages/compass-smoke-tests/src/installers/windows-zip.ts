@@ -15,19 +15,14 @@ export function installWindowsZIP({
   const appName = buildInfo.installerOptions.name;
   const appPath = path.resolve(sandboxPath, `${appName}.exe`);
 
-  // `unzip` is not guaranteed to be on PATH on Windows runners, PowerShell is.
-  // Paths go through env vars because `-Command` does not populate $args and
-  // this avoids quoting issues.
-  execute(
-    'powershell.exe',
-    [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      'Expand-Archive -LiteralPath $env:ZIP_PATH -DestinationPath $env:DEST_PATH -Force',
-    ],
-    { env: { ...process.env, ZIP_PATH: filepath, DEST_PATH: sandboxPath } }
+  // Absolute path to the bsdtar that ships with Windows: a bare `tar` can
+  // resolve to Git's GNU tar on PATH, which cannot extract zip archives.
+  const tar = path.join(
+    process.env.SystemRoot ?? 'C:\\Windows',
+    'System32',
+    'tar.exe'
   );
+  execute(tar, ['-xf', filepath, '-C', sandboxPath]);
 
   // Check if the app executable exists after unzipping
   assert(fs.existsSync(appPath), `Expected ${appPath} to exist`);
