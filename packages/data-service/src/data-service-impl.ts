@@ -630,7 +630,7 @@ class DataServiceImpl extends WithLogContext implements DataService {
     const db = this._database('admin', 'META');
     return runCommand(
       db,
-      { killOp: 1, id, comment },
+      { killOp: 1, op: id, comment },
       { enableUtf8Validation: false }
     );
   }
