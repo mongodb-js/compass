@@ -61,14 +61,17 @@ describe('UrlOptionsListEditor', function () {
     });
 
     it('should not render options that are not editable, but are in ConnectionString', function () {
-      expect(screen.queryByTestId('readPreferences-input-field')).to.not.exist;
+      expect(screen.queryByRole('textbox', { name: 'readPreferences Value' }))
+        .to.not.exist;
     });
 
     // eslint-disable-next-line mocha/no-setup-in-describe
     urlOptions.forEach(({ key, value }) => {
       it(`renders url option - ${key}`, function () {
         expect(
-          screen.getByTestId(`${key}-input-field`).getAttribute('value')
+          screen
+            .getByRole('textbox', { name: `${key} Value` })
+            .getAttribute('value')
         ).to.equal(value);
       });
     });
@@ -95,11 +98,16 @@ describe('UrlOptionsListEditor', function () {
     });
 
     it('renders input value when user changes value', function () {
-      fireEvent.change(screen.getByTestId('new-option-input-field'), {
-        target: { value: 'hello' },
-      });
+      fireEvent.change(
+        screen.getByRole('textbox', { name: 'URL Option Value' }),
+        {
+          target: { value: 'hello' },
+        }
+      );
       expect(
-        screen.getByTestId('new-option-input-field').getAttribute('value')
+        screen
+          .getByRole('textbox', { name: 'URL Option Value' })
+          .getAttribute('value')
       ).to.equal('hello');
       expect(
         updateConnectionFormFieldSpy.callCount,
@@ -129,7 +137,7 @@ describe('UrlOptionsListEditor', function () {
     });
 
     it('should update an option - when value changes', function () {
-      fireEvent.change(screen.getByTestId('w-input-field'), {
+      fireEvent.change(screen.getByRole('textbox', { name: 'w Value' }), {
         target: { value: 'hello' },
       });
 
@@ -177,7 +185,9 @@ describe('UrlOptionsListEditor', function () {
 
     it('renders new option fields', function () {
       expect(
-        screen.getByTestId('new-option-input-field').getAttribute('value')
+        screen
+          .getByRole('textbox', { name: 'URL Option Value' })
+          .getAttribute('value')
       ).to.equal('');
     });
   });

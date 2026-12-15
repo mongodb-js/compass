@@ -106,7 +106,9 @@ describe('ConnectionForm Component', function () {
 
   it('should render the connection string textbox', function () {
     renderForm();
-    const textArea = screen.getByTestId<HTMLInputElement>('connectionString');
+    const textArea = screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'URI',
+    });
     expect(textArea).to.have.text('mongodb://pineapple:*****@localhost:27019/');
   });
 
@@ -140,7 +142,7 @@ describe('ConnectionForm Component', function () {
           .exist;
         expect(screen.getByRole('button', { name: 'Disconnect' })).to.exist;
         expect(() =>
-          screen.getByTestId('toggle-edit-connection-string')
+          screen.getByRole('switch', { name: 'Edit Connection String' })
         ).to.throw();
         expect(() =>
           screen.getByTestId('advanced-connection-options')
@@ -182,7 +184,8 @@ describe('ConnectionForm Component', function () {
         expect(() =>
           screen.getByRole('button', { name: 'Disconnect' })
         ).to.throw();
-        expect(screen.getByTestId('toggle-edit-connection-string')).to.exist;
+        expect(screen.getByRole('switch', { name: 'Edit Connection String' }))
+          .to.exist;
         expect(screen.getByTestId('advanced-connection-options')).to.exist;
         expect(screen.getByRole('button', { name: 'Connect' })).to.exist;
         expect(screen.getByRole('button', { name: 'Save & Connect' })).to.exist;
@@ -209,11 +212,12 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStrings: false,
               });
 
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .not.be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.not.be.null;
               expect(
                 screen
-                  .getByTestId('toggle-edit-connection-string')
+                  .getByRole('switch', { name: 'Edit Connection String' })
                   .getAttribute('aria-checked')
               ).to.equal('false');
             });
@@ -223,11 +227,12 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStringsForNewConnections: true,
                 protectConnectionStrings: false,
               });
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .not.be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.not.be.null;
               expect(
                 screen
-                  .getByTestId('toggle-edit-connection-string')
+                  .getByRole('switch', { name: 'Edit Connection String' })
                   .getAttribute('aria-checked')
               ).to.equal('false');
             });
@@ -243,11 +248,12 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStringsForNewConnections: true,
                 protectConnectionStrings: true,
               });
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .not.be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.not.be.null;
               expect(
                 screen
-                  .getByTestId('toggle-edit-connection-string')
+                  .getByRole('switch', { name: 'Edit Connection String' })
                   .getAttribute('aria-checked')
               ).to.equal('false');
             });
@@ -257,8 +263,9 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStringsForNewConnections: true,
                 protectConnectionStrings: true,
               });
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.be.null;
             });
           }
         );
@@ -277,11 +284,12 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStringsForNewConnections: false,
                 protectConnectionStrings: false,
               });
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .not.be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.not.be.null;
               expect(
                 screen
-                  .getByTestId('toggle-edit-connection-string')
+                  .getByRole('switch', { name: 'Edit Connection String' })
                   .getAttribute('aria-checked')
               ).to.equal('true');
             });
@@ -291,11 +299,12 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStringsForNewConnections: false,
                 protectConnectionStrings: false,
               });
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .not.be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.not.be.null;
               expect(
                 screen
-                  .getByTestId('toggle-edit-connection-string')
+                  .getByRole('switch', { name: 'Edit Connection String' })
                   .getAttribute('aria-checked')
               ).to.equal('false');
             });
@@ -311,11 +320,12 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStringsForNewConnections: false,
                 protectConnectionStrings: true,
               });
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .not.be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.not.be.null;
               expect(
                 screen
-                  .getByTestId('toggle-edit-connection-string')
+                  .getByRole('switch', { name: 'Edit Connection String' })
                   .getAttribute('aria-checked')
               ).to.equal('true');
             });
@@ -325,8 +335,9 @@ describe('ConnectionForm Component', function () {
                 protectConnectionStringsForNewConnections: false,
                 protectConnectionStrings: true,
               });
-              expect(screen.queryByTestId('toggle-edit-connection-string')).to
-                .be.null;
+              expect(
+                screen.queryByRole('switch', { name: 'Edit Connection String' })
+              ).to.be.null;
             });
           }
         );
@@ -521,8 +532,9 @@ describe('ConnectionForm Component', function () {
 
     describe('name input', function () {
       it('should sync with the href of the connection string unless it has been edited', async function () {
-        const connectionString =
-          screen.getByTestId<HTMLInputElement>('connectionString');
+        const connectionString = screen.getByRole<HTMLInputElement>('textbox', {
+          name: 'URI',
+        });
         userEvent.clear(connectionString);
 
         await waitFor(() => expect(connectionString.value).to.equal(''));
@@ -540,8 +552,9 @@ describe('ConnectionForm Component', function () {
       });
 
       it('should not sync with the href of the connection string when it has been edited', async function () {
-        const connectionString =
-          screen.getByTestId<HTMLInputElement>('connectionString');
+        const connectionString = screen.getByRole<HTMLInputElement>('textbox', {
+          name: 'URI',
+        });
         const personalizationName = screen.getByTestId<HTMLInputElement>(
           'personalization-name-input'
         );
