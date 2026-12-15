@@ -73,8 +73,10 @@ const summaryHintStyles = css({
   display: 'inline',
 });
 
-interface AccordionProps
-  extends Omit<React.HTMLProps<HTMLDetailsElement>, 'size'> {
+interface AccordionProps extends Omit<
+  React.HTMLProps<HTMLDetailsElement>,
+  'size'
+> {
   text: string | React.ReactNode;
   hintText?: string;
   textClassName?: string;
@@ -99,15 +101,15 @@ function Accordion({
   const darkMode = useDarkMode();
   const labelId = useId();
   const handleToggle = useCallback(
-    (event: React.SyntheticEvent<HTMLElement>) => {
-      const isOpen = (event.target as HTMLDetailsElement).open;
-      onOpenToggle?.(isOpen);
+    (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+      onOpenToggle?.(event.currentTarget.open);
     },
     [onOpenToggle]
   );
   return (
     <details open={open ?? defaultOpen} onToggle={handleToggle}>
       <summary
+        {...props}
         className={cx(
           darkMode ? summaryDarkThemeStyles : summaryLightThemeStyles,
           summaryStyles,
@@ -115,7 +117,6 @@ function Accordion({
           textClassName
         )}
         id={labelId}
-        {...props}
       >
         <span className={summaryIconContainerStyles}>
           <Icon glyph={'ChevronRight'} size={iconVariantSizes[size]} />

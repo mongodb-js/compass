@@ -25,6 +25,18 @@ describe('Accordion Component', function () {
     expect(summary.closest('details')).to.have.attribute('open');
   });
 
+  it('should keep the toggled state across rerenders', function () {
+    const { rerender } = renderAccordion();
+    const summary = screen.getByText('Accordion Test');
+    userEvent.click(summary);
+    rerender(
+      <Accordion data-testid="my-test-id" text="Accordion Test" hintText="x">
+        <h1>Hello World</h1>
+      </Accordion>
+    );
+    expect(summary.closest('details')).to.have.attribute('open');
+  });
+
   it('should close the accordion on click - default open', function () {
     renderAccordion({
       defaultOpen: true,

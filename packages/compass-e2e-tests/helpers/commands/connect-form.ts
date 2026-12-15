@@ -300,9 +300,9 @@ export async function getConnectFormState(
     await browser.clickVisible(Selectors.ConnectionFormAdvancedToggle);
 
     await browser.waitUntil(async () => {
-      const advancedAccordion = browser.$(
-        Selectors.ConnectionFormAdvancedToggle
-      );
+      const advancedAccordion = browser
+        .$(Selectors.ConnectionFormAdvancedToggle)
+        .$('..');
       return (await advancedAccordion.getAttribute('open')) === null;
     });
   }

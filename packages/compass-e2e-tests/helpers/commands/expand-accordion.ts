@@ -4,16 +4,15 @@ export async function expandAccordion(
   browser: CompassBrowser,
   selector: string
 ): Promise<boolean> {
-  const accordion = browser.$(selector);
-  await accordion.waitForDisplayed();
+  // selector matches <summary>; the open state lives on its parent <details>
+  const summary = browser.$(selector);
+  await summary.waitForDisplayed();
+  const details = summary.$('..');
 
-  const isOpen = await accordion.getAttribute('open');
-
-  if (!isOpen) {
-    const summary = await accordion.$('summary');
+  if ((await details.getAttribute('open')) === null) {
     await summary.click();
     await browser.waitUntil(async () => {
-      return (await accordion.getAttribute('open')) !== null;
+      return (await details.getAttribute('open')) !== null;
     });
     return false; // it was collapsed and had to expand
   }

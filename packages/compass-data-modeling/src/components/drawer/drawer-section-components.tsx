@@ -21,8 +21,7 @@ const darkModeContainerStyles = css({
 const accordionTitleStyles = css({
   width: '100%',
   textTransform: 'uppercase',
-  // Only when accordion is expanded and content is rendered
-  '&:not(:last-child)': {
+  'details[open] > &': {
     marginBottom: spacing[400],
   },
 });
