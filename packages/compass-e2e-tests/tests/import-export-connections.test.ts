@@ -103,9 +103,15 @@ describe('Connection Import / Export', function () {
   async function verifyAndRemoveImportedFavorite(
     browser: CompassBrowser,
     favoriteName: string,
-    variant: (typeof variants)[number]
+    variant: (typeof variants)[number],
+    folderName?: string
   ) {
     await browser.selectConnection(favoriteName);
+    if (folderName) {
+      expect(
+        await browser.$(Selectors.ConnectionFormConnectionFolder).getText()
+      ).to.equal(folderName);
+    }
     await browser.clickVisible(Selectors.EditConnectionStringToggle);
     await browser.clickVisible(Selectors.confirmationModalConfirmButton());
     const cs = await browser.getConnectFormConnectionString(true);
@@ -129,6 +135,8 @@ describe('Connection Import / Export', function () {
   for (const variant of variants) {
     it(`can export and import connections through the CLI, ${variant}`, async function () {
       const file = path.join(tmpdir, 'file');
+      // Folders outlive their connections, so each variant needs its own.
+      const folderName = `CLI folder ${variant}`;
       const passphraseArgs =
         variant === 'encrypted'
           ? [`--passphrase=${passphrase}`]
@@ -149,6 +157,13 @@ describe('Connection Import / Export', function () {
         try {
           const { browser } = compass;
 
+          await browser.clickVisible(Selectors.SidebarCreateFolderButton);
+          await browser.setValueVisible('aria/Folder name', folderName);
+          await browser.clickVisible('aria/Create');
+          await browser
+            .$('aria/Folder name')
+            .waitForDisplayed({ reverse: true });
+
           // open the connection modal so we can fill in the connection string
           await browser.clickVisible(Selectors.SidebarNewConnectionButton);
 
@@ -156,6 +171,10 @@ describe('Connection Import / Export', function () {
             Selectors.ConnectionFormStringInput,
             connectionString
           );
+          await browser.selectOption({
+            selectSelector: Selectors.ConnectionFormConnectionFolder,
+            optionText: folderName,
+          });
 
           await waitForConnections();
           await browser.saveFavorite(favoriteName, 'Orange');
@@ -176,7 +195,12 @@ describe('Connection Import / Export', function () {
         ]);
 
         const contents = JSON.parse(await fs.readFile(file, 'utf8'));
-        verifyExportedFile(contents, variant);
+        const conn = verifyExportedFile(contents, variant);
+        const folder = contents.folders.find(
+          ({ name }: { name: string }) => name === folderName
+        );
+        expect(folder).to.exist;
+        expect(contents.folderAssignments[conn.id]).to.equal(folder.id);
 
         const newEvents = getTrackedEvents().slice(existingEventsCount);
         expect(newEvents).to.have.lengthOf(1);
@@ -232,7 +256,12 @@ describe('Connection Import / Export', function () {
         );
         try {
           const { browser } = compass;
-          await verifyAndRemoveImportedFavorite(browser, favoriteName, variant);
+          await verifyAndRemoveImportedFavorite(
+            browser,
+            favoriteName,
+            variant,
+            folderName
+          );
         } finally {
           await cleanup(compass);
         }
