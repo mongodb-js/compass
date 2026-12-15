@@ -34,8 +34,10 @@ describe('ProxySettingsCustom', function () {
     );
     render(component());
     container = screen.getByTestId('proxy-settings-custom');
-    urlTextbox = within(container).getByTestId('proxy-url');
-    usernameTextbox = within(container).getByTestId('proxy-username');
+    urlTextbox = within(container).getByRole('textbox', { name: 'Proxy URL' });
+    usernameTextbox = within(container).getByRole('textbox', {
+      name: 'Username',
+    });
     passwordTextbox = within(container).getByTestId('proxy-password');
   });
 
