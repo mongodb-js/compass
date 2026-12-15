@@ -99,6 +99,8 @@ describe('MongoDB Assistant (with real backend)', function () {
   });
 
   beforeEach(async function () {
+    // All assistant tests are expecting the new UI that only renders when this FF is on
+    await browser.setFeature('enableSkillsInAssistant', true);
     await browser.openAssistantDrawer();
   });
 
