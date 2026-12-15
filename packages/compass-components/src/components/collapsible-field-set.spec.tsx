@@ -32,15 +32,15 @@ describe('CollapsibleFieldSet Component', function () {
 
   it('should not display a child input', function () {
     render(collapsibleFieldSet(false));
-    const checkbox = screen.getByTestId('my-fieldset-checkbox');
+    const checkbox = screen.getByRole('checkbox', { name: 'Test' });
     expect(checkbox).to.exist;
-    expect(screen.queryByTestId('my-input')).to.not.exist;
+    expect(screen.queryByRole('textbox', { name: 'Test input' })).to.not.exist;
   });
 
   it('should display a child input', function () {
     render(collapsibleFieldSet(true));
-    const checkbox = screen.getByTestId('my-fieldset-checkbox');
+    const checkbox = screen.getByRole('checkbox', { name: 'Test' });
     expect(checkbox).to.exist;
-    expect(screen.queryByTestId('my-input')).to.exist;
+    expect(screen.getByRole('textbox', { name: 'Test input' })).to.exist;
   });
 });
