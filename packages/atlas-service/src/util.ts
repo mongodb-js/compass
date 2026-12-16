@@ -248,17 +248,21 @@ export function getAtlasConfigForPreset(
   ) as AtlasServiceConfig;
 }
 
-export async function getTrackingUserInfo(userInfo: AtlasUserInfo) {
+async function sha256Hex(text: string): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest(
     'SHA-256',
-    new TextEncoder().encode(userInfo.sub)
+    new TextEncoder().encode(text)
   );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('');
+}
+
+export async function getTrackingUserInfo(userInfo: AtlasUserInfo) {
   return {
     // AUID is shared Cloud user identificator that can be tracked through
     // various MongoDB properties
-    auid: Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, '0')
-    ).join(''),
+    auid: await sha256Hex(userInfo.sub),
   };
 }
 
