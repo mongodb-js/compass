@@ -306,10 +306,10 @@ export class Compass {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const { ipcRenderer } = require('electron');
         return Promise.all([
-          ipcRenderer.invoke('compass:logPath'),
-          ipcRenderer.invoke('compass:userDataPath'),
-          ipcRenderer.invoke('compass:appName'),
-          ipcRenderer.invoke('compass:mainProcessPid'),
+          ipcRenderer.invoke('compass:logPath') as Promise<string>,
+          ipcRenderer.invoke('compass:userDataPath') as Promise<string>,
+          ipcRenderer.invoke('compass:appName') as Promise<string>,
+          ipcRenderer.invoke('compass:mainProcessPid') as Promise<number>,
         ] as const);
       });
   }
@@ -725,6 +725,9 @@ async function processCommonOpts({
   const wdioOptions = {
     waitforTimeout: context.webdriverWaitforTimeout,
     waitforInterval: context.webdriverWaitforInterval,
+    // webdriverio 10 throws when a selector matches more than one element. We
+    // rely on getting the first match.
+    strictSelectors: false,
   };
 
   process.env.DEBUG = `${process.env.DEBUG ?? ''},mongodb-compass:main:logging`;
