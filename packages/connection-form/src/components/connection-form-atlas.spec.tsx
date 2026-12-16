@@ -62,7 +62,7 @@ describe('ConnectionForm with an Atlas connection', function () {
   it('hides personalization, favorite and help cards', function () {
     renderForm(atlasConnectionInfo);
     expect(screen.queryByRole('textbox', { name: 'Name' })).to.not.exist;
-    expect(screen.queryByTestId('personalization-color-input')).to.not.exist;
+    expect(screen.queryByRole('button', { name: 'Color' })).to.not.exist;
     expect(screen.queryByRole('checkbox', { name: 'Favorite this connection' }))
       .to.not.exist;
     expect(screen.queryByText('How do I find my connection string in Atlas?'))

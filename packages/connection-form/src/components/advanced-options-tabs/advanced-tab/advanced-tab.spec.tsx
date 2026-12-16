@@ -27,15 +27,20 @@ describe('AdvancedTab', function () {
 
     it('renders view correctly', function () {
       expect(screen.getByTestId('read-preferences')).to.exist;
-      expect(screen.getByTestId('replica-set')).to.exist;
-      expect(screen.getByTestId('default-database')).to.exist;
+      expect(screen.getByRole('textbox', { name: 'Replica Set Name' })).to
+        .exist;
+      expect(
+        screen.getByRole('textbox', {
+          name: 'Default Authentication Database',
+        })
+      ).to.exist;
       expect(screen.getByTestId('url-options')).to.exist;
     });
 
     // eslint-disable-next-line mocha/no-setup-in-describe
-    readPreferences.forEach(({ id }) => {
+    readPreferences.forEach(({ id, title }) => {
       it(`handles changes on readPreference radio button - ${id}`, function () {
-        fireEvent.click(screen.getByTestId(`${id}-preference-button`));
+        fireEvent.click(screen.getByRole('radio', { name: title }));
         expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
         expect(updateConnectionFormFieldSpy.args[0][0]).to.deep.equal({
           type: 'update-read-preference',
@@ -47,7 +52,7 @@ describe('AdvancedTab', function () {
     });
 
     it('handles a click on the default readPreference radio button', function () {
-      fireEvent.click(screen.getByTestId('default-preference-button'));
+      fireEvent.click(screen.getByRole('radio', { name: 'Default' }));
       expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
       expect(updateConnectionFormFieldSpy.args[0][0]).to.deep.equal({
         type: 'update-read-preference',
@@ -58,9 +63,12 @@ describe('AdvancedTab', function () {
     });
 
     it(`handles changes on replicaSet field when user changes input`, function () {
-      fireEvent.change(screen.getByTestId('replica-set'), {
-        target: { value: 'hello' },
-      });
+      fireEvent.change(
+        screen.getByRole('textbox', { name: 'Replica Set Name' }),
+        {
+          target: { value: 'hello' },
+        }
+      );
       expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
       expect(updateConnectionFormFieldSpy.args[0][0]).to.deep.equal({
         type: 'update-search-param',
@@ -69,9 +77,14 @@ describe('AdvancedTab', function () {
       });
     });
     it(`handles changes on defaultDatabase field when user changes input`, function () {
-      fireEvent.change(screen.getByTestId('default-database'), {
-        target: { value: 'hello' },
-      });
+      fireEvent.change(
+        screen.getByRole('textbox', {
+          name: 'Default Authentication Database',
+        }),
+        {
+          target: { value: 'hello' },
+        }
+      );
       expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
       expect(updateConnectionFormFieldSpy.args[0][0]).to.deep.equal({
         type: 'update-connection-path',
@@ -96,7 +109,7 @@ describe('AdvancedTab', function () {
     it('renders readPref default selected', function () {
       expect(
         screen
-          .getByTestId('default-preference-button')
+          .getByRole('radio', { name: 'Default' })
           .getAttribute('aria-checked')
       ).to.equal('true');
     });
@@ -121,21 +134,27 @@ describe('AdvancedTab', function () {
     it('does not render readPref default selected', function () {
       expect(
         screen
-          .getByTestId('default-preference-button')
+          .getByRole('radio', { name: 'Default' })
           .getAttribute('aria-checked')
       ).to.equal('false');
     });
     it('renders selected values', function () {
       expect(
         screen
-          .getByTestId('nearest-preference-button')
+          .getByRole('radio', { name: 'Nearest' })
           .getAttribute('aria-checked')
       ).to.equal('true');
-      expect(screen.getByTestId('replica-set').getAttribute('value')).to.equal(
-        'hello-rs'
-      );
       expect(
-        screen.getByTestId('default-database').getAttribute('value')
+        screen
+          .getByRole('textbox', { name: 'Replica Set Name' })
+          .getAttribute('value')
+      ).to.equal('hello-rs');
+      expect(
+        screen
+          .getByRole('textbox', {
+            name: 'Default Authentication Database',
+          })
+          .getAttribute('value')
       ).to.equal('admin');
     });
   });
@@ -156,9 +175,12 @@ describe('AdvancedTab', function () {
     });
 
     it(`delete replicaSet field when user sets input to empty`, function () {
-      fireEvent.change(screen.getByTestId('replica-set'), {
-        target: { value: '' },
-      });
+      fireEvent.change(
+        screen.getByRole('textbox', { name: 'Replica Set Name' }),
+        {
+          target: { value: '' },
+        }
+      );
       expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
       expect(updateConnectionFormFieldSpy.args[0][0]).to.deep.equal({
         type: 'delete-search-param',

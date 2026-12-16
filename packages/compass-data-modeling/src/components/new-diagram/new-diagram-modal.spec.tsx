@@ -12,10 +12,6 @@ import { renderWithStore } from '../../../test/setup-store';
 import type { DataModelingStore } from '../../../test/setup-store';
 import NewDiagramModal from './new-diagram-modal';
 
-function getComboboxByTestId(testId: string) {
-  return within(screen.getByTestId(testId)).getByRole('combobox');
-}
-
 async function openNewDiagramModal(store: DataModelingStore) {
   store.dispatch(createNewDiagram());
   return await screen.findByTestId('new-diagram-modal');
@@ -39,7 +35,7 @@ async function setSetupDiagramStep(
   await openNewDiagramModal(store);
 
   if (connection) {
-    userEvent.click(getComboboxByTestId('new-diagram-connection-selector'));
+    userEvent.click(screen.getByLabelText('Connection', { selector: 'input' }));
     userEvent.click(screen.getByText(connection.name));
     await waitFor(() => {
       expect(
@@ -50,7 +46,7 @@ async function setSetupDiagramStep(
   }
 
   if (databaseName) {
-    userEvent.click(getComboboxByTestId('new-diagram-database-selector'));
+    userEvent.click(screen.getByLabelText('Database', { selector: 'input' }));
     userEvent.click(screen.getByText(databaseName));
     await waitFor(() => {
       expect(
@@ -144,7 +140,9 @@ describe('NewDiagramModal', function () {
         const { store } = renderWithStore(<NewDiagramModal />);
         await openNewDiagramModal(store);
 
-        userEvent.click(getComboboxByTestId('new-diagram-connection-selector'));
+        userEvent.click(
+          screen.getByLabelText('Connection', { selector: 'input' })
+        );
         expect(screen.getByText('Conn1')).to.exist;
         expect(screen.getByText('Conn2')).to.exist;
 
@@ -173,7 +171,9 @@ describe('NewDiagramModal', function () {
 
         await openNewDiagramModal(store);
 
-        userEvent.click(getComboboxByTestId('new-diagram-connection-selector'));
+        userEvent.click(
+          screen.getByLabelText('Connection', { selector: 'input' })
+        );
         userEvent.click(screen.getByText('Conn2'));
 
         expect(screen.queryByText(/Connection failed./)).to.exist;
@@ -186,7 +186,9 @@ describe('NewDiagramModal', function () {
 
         await openNewDiagramModal(store);
 
-        userEvent.click(getComboboxByTestId('new-diagram-connection-selector'));
+        userEvent.click(
+          screen.getByLabelText('Connection', { selector: 'input' })
+        );
         userEvent.click(screen.getByText('Conn2'));
         await waitFor(() => {
           expect(
@@ -195,7 +197,9 @@ describe('NewDiagramModal', function () {
           ).to.equal('two');
         });
 
-        userEvent.click(getComboboxByTestId('new-diagram-database-selector'));
+        userEvent.click(
+          screen.getByLabelText('Database', { selector: 'input' })
+        );
 
         expect(screen.getByText('berlin')).to.exist;
         expect(screen.getByText('sample_airbnb')).to.exist;
@@ -246,7 +250,9 @@ describe('NewDiagramModal', function () {
 
         await openNewDiagramModal(store);
 
-        userEvent.click(getComboboxByTestId('new-diagram-connection-selector'));
+        userEvent.click(
+          screen.getByLabelText('Connection', { selector: 'input' })
+        );
         userEvent.click(screen.getByText('Conn2'));
 
         await waitFor(() => {

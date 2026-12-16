@@ -34,8 +34,8 @@ const openAdvancedTab = async (
   fireEvent.click(screen.getAllByTestId(tabTestId)[0]);
 };
 
-const setInputValue = (testId: string, value: string) =>
-  fireEvent.change(screen.getByTestId(testId), {
+const setInputValue = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), {
     target: { value },
   });
 
@@ -111,7 +111,7 @@ describe('In-Use Encryption', function () {
     expect(connectSpy).not.to.have.been.called;
 
     await openAdvancedTab('csfle');
-    setInputValue('csfle-keyvault', 'db.coll');
+    setInputValue('Key Vault Namespace', 'db.coll');
   });
 
   afterEach(cleanup);
@@ -141,7 +141,7 @@ describe('In-Use Encryption', function () {
   });
 
   it('reports an error if the key vault namespace is not set', async function () {
-    setInputValue('csfle-keyvault', '');
+    setInputValue('Key Vault Namespace', '');
 
     await setCodemirrorEditorValue(
       screen.getByTestId('encrypted-fields-map-editor'),
@@ -234,16 +234,16 @@ describe('In-Use Encryption', function () {
     fireEvent.click(screen.getByText('Local KMS'));
 
     expect(
-      screen.getByTestId('csfle-kms-local-key').closest('input')?.value
+      screen.getByRole<HTMLInputElement>('textbox', { name: 'Key' }).value
     ).to.equal('');
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Generate Random Key' })
     );
 
-    const generatedLocalKey = screen
-      .getByTestId('csfle-kms-local-key')
-      .closest('input')?.value;
+    const generatedLocalKey = screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Key',
+    }).value;
 
     if (!generatedLocalKey) {
       throw new Error('expected generatedLocalKey');
@@ -270,12 +270,12 @@ describe('In-Use Encryption', function () {
   it('allows to setup an AWS key store', async function () {
     fireEvent.click(screen.getByText('AWS'));
 
-    setInputValue('csfle-kms-aws-accessKeyId', 'accessKeyId');
-    setInputValue('csfle-kms-aws-secretAccessKey', 'secretAccessKey');
-    setInputValue('csfle-kms-aws-sessionToken', 'sessionToken');
+    setInputValue('Access Key ID', 'accessKeyId');
+    setInputValue('Secret Access Key', 'secretAccessKey');
+    setInputValue('Session Token', 'sessionToken');
     setFileInputValue('tlsCAFile-input', 'my/ca/file.pem');
     setFileInputValue('tlsCertificateKeyFile-input', 'my/certkey/file.pem');
-    setInputValue('tlsCertificateKeyFilePassword-input', 'password');
+    setInputValue('Client Key Password', 'password');
 
     await expectToConnectWith({
       connectionString: 'mongodb://localhost:27017',
@@ -305,12 +305,12 @@ describe('In-Use Encryption', function () {
   it('allows to setup a GCP key store', async function () {
     fireEvent.click(screen.getByText('GCP'));
 
-    setInputValue('csfle-kms-gcp-email', 'email');
-    setInputValue('csfle-kms-gcp-privateKey', 'privateKey');
-    setInputValue('csfle-kms-gcp-endpoint', 'endpoint');
+    setInputValue('Service Account E-Mail', 'email');
+    setInputValue('Private Key', 'privateKey');
+    setInputValue('Endpoint', 'endpoint');
     setFileInputValue('tlsCAFile-input', 'my/ca/file.pem');
     setFileInputValue('tlsCertificateKeyFile-input', 'my/certkey/file.pem');
-    setInputValue('tlsCertificateKeyFilePassword-input', 'password');
+    setInputValue('Client Key Password', 'password');
 
     await expectToConnectWith({
       connectionString: 'mongodb://localhost:27017',
@@ -340,16 +340,13 @@ describe('In-Use Encryption', function () {
   it('allows to setup an Azure key store', async function () {
     fireEvent.click(screen.getByText('Azure'));
 
-    setInputValue('csfle-kms-azure-tenantId', 'tenantId');
-    setInputValue('csfle-kms-azure-clientId', 'clientId');
-    setInputValue('csfle-kms-azure-clientSecret', 'clientSecret');
-    setInputValue(
-      'csfle-kms-azure-identityPlatformEndpoint',
-      'identityPlatformEndpoint'
-    );
+    setInputValue('Tenant ID', 'tenantId');
+    setInputValue('Client ID', 'clientId');
+    setInputValue('Client Secret', 'clientSecret');
+    setInputValue('Identity Platform Endpoint', 'identityPlatformEndpoint');
     setFileInputValue('tlsCAFile-input', 'my/ca/file.pem');
     setFileInputValue('tlsCertificateKeyFile-input', 'my/certkey/file.pem');
-    setInputValue('tlsCertificateKeyFilePassword-input', 'password');
+    setInputValue('Client Key Password', 'password');
 
     await expectToConnectWith({
       connectionString: 'mongodb://localhost:27017',
@@ -380,10 +377,10 @@ describe('In-Use Encryption', function () {
   it('allows to setup a KMIP key store', async function () {
     fireEvent.click(screen.getByText('KMIP'));
 
-    setInputValue('csfle-kms-kmip-endpoint', 'endpoint:1000');
+    setInputValue('Endpoint', 'endpoint:1000');
     setFileInputValue('tlsCAFile-input', 'my/ca/file.pem');
     setFileInputValue('tlsCertificateKeyFile-input', 'my/certkey/file.pem');
-    setInputValue('tlsCertificateKeyFilePassword-input', 'password');
+    setInputValue('Client Key Password', 'password');
 
     await expectToConnectWith({
       connectionString: 'mongodb://localhost:27017',
@@ -424,9 +421,9 @@ describe('In-Use Encryption', function () {
         );
       }
 
-      const selector = within(card).getByTestId<HTMLInputElement>(
-        'csfle-kms-card-name'
-      );
+      const selector = within(card).getByRole<HTMLInputElement>('textbox', {
+        name: 'KMS Name',
+      });
       userEvent.clear(selector);
       if (value !== '') {
         userEvent.type(selector, value);
@@ -449,17 +446,21 @@ describe('In-Use Encryption', function () {
         const kmsCard = screen.getByTestId(`${kmsProviderName}-kms-card-item`);
 
         expect(
-          within(kmsCard).getByTestId('csfle-kms-local-key').closest('input')
-            ?.value
+          within(kmsCard).getByRole<HTMLInputElement>('textbox', {
+            name: 'Key',
+          }).value
         ).to.equal('');
 
         fireEvent.click(
           within(kmsCard).getByRole('button', { name: 'Generate Random Key' })
         );
 
-        const generatedLocalKey = within(kmsCard)
-          .getByTestId('csfle-kms-local-key')
-          .closest('input')?.value;
+        const generatedLocalKey = within(kmsCard).getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Key',
+          }
+        ).value;
 
         if (!generatedLocalKey) {
           throw new Error('expected generatedLocalKey');
@@ -505,17 +506,21 @@ describe('In-Use Encryption', function () {
         const kmsCard = screen.getByTestId(`${kmsProviderName}-kms-card-item`);
 
         expect(
-          within(kmsCard).getByTestId('csfle-kms-local-key').closest('input')
-            ?.value
+          within(kmsCard).getByRole<HTMLInputElement>('textbox', {
+            name: 'Key',
+          }).value
         ).to.equal('');
 
         fireEvent.click(
           within(kmsCard).getByRole('button', { name: 'Generate Random Key' })
         );
 
-        const generatedLocalKey = within(kmsCard)
-          .getByTestId('csfle-kms-local-key')
-          .closest('input')?.value;
+        const generatedLocalKey = within(kmsCard).getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Key',
+          }
+        ).value;
 
         if (!generatedLocalKey) {
           throw new Error('expected generatedLocalKey');

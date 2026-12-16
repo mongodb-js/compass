@@ -73,9 +73,11 @@ describe('condition', function () {
       renderCondition({ condition });
       expect(screen.getByLabelText(new RegExp(SINGLE_SELECT_LABEL, 'i'))).to
         .exist;
-      expect(screen.getByTestId('match-condition-operator-select')).to.exist;
+      expect(screen.getByRole('button', { name: 'Select an operator, =' })).to
+        .exist;
       expect(screen.getByRole('textbox', { name: LABELS.valueInput })).to.exist;
-      expect(screen.getByTestId('match-condition-type-select')).to.exist;
+      expect(screen.getByRole('button', { name: 'Select a type, String' })).to
+        .exist;
     });
 
     it('should call onConditionChange with updated condition when a field is selected', async function () {

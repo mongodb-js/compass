@@ -119,17 +119,15 @@ describe('AuthenticationGssapi Component', function () {
     });
 
     it('selects None', function () {
-      const radio = screen
-        .getByTestId('gssapi-canonicalize-host-name-none')
-        .closest('input');
+      const radio = screen.getByRole<HTMLInputElement>('radio', {
+        name: 'None',
+      });
 
-      expect(radio?.checked).to.be.true;
+      expect(radio.checked).to.be.true;
     });
 
     it('updates the form field with CANONICALIZE_HOST_NAME forward', function () {
-      const button = screen.getByTestId(
-        'gssapi-canonicalize-host-name-forward'
-      );
+      const button = screen.getByRole('radio', { name: 'Forward' });
       fireEvent.click(button);
 
       expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
@@ -141,9 +139,9 @@ describe('AuthenticationGssapi Component', function () {
     });
 
     it('updates the form field with CANONICALIZE_HOST_NAME forwardAndReverse', function () {
-      const button = screen.getByTestId(
-        'gssapi-canonicalize-host-name-forwardAndReverse'
-      );
+      const button = screen.getByRole('radio', {
+        name: 'Forward and reverse',
+      });
       fireEvent.click(button);
 
       expect(updateConnectionFormFieldSpy.callCount).to.equal(1);
@@ -168,7 +166,7 @@ describe('AuthenticationGssapi Component', function () {
     });
 
     it('resets CANONICALIZE_HOST_NAME when None is selected', function () {
-      const button = screen.getByTestId('gssapi-canonicalize-host-name-none');
+      const button = screen.getByRole('radio', { name: 'None' });
       fireEvent.click(button);
 
       expect(updateConnectionFormFieldSpy.callCount).to.equal(1);

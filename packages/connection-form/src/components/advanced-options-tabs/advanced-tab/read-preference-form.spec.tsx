@@ -145,7 +145,9 @@ describe('ReadPreferenceForm', function () {
     );
     expect(getTagSetInputs()[0].value).to.equal('a:b');
     expect(
-      screen.getByTestId<HTMLInputElement>('max-staleness-seconds-input').value
+      screen.getByRole<HTMLInputElement>('spinbutton', {
+        name: 'Max Staleness Seconds',
+      }).value
     ).to.equal('100');
   });
 

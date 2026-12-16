@@ -55,9 +55,7 @@ const openAuthOIDC = async () => {
   fireEvent.click(screen.getAllByTestId(tabTestId)[0]);
 
   // Click oidc auth.
-  fireEvent.click(
-    screen.getByTestId('connection-authentication-method-MONGODB-OIDC-button')
-  );
+  fireEvent.click(screen.getByRole('radio', { name: 'OIDC' }));
 };
 
 const openOptionsAccordion = () =>

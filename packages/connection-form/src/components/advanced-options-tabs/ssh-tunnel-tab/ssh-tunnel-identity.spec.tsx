@@ -14,26 +14,32 @@ import SSHTunnelIdentity from './ssh-tunnel-identity';
 
 const formFields: {
   key: keyof SSHConnectionOptions;
+  name: string;
   value: string;
 }[] = [
   {
     key: 'host',
+    name: 'SSH Hostname',
     value: 'host',
   },
   {
     key: 'port',
+    name: 'SSH Port',
     value: '2222',
   },
   {
     key: 'username',
+    name: 'SSH Username',
     value: 'username',
   },
   {
     key: 'identityKeyFile',
+    name: 'SSH Identity File',
     value: 'file',
   },
   {
     key: 'identityKeyPassphrase',
+    name: 'SSH Passphrase',
     value: 'passphrase',
   },
 ];
@@ -66,8 +72,11 @@ describe('SSHTunnelIdentity', function () {
   });
 
   it('renders form fields and their values', function () {
-    formFields.forEach(function ({ key }) {
-      const el = screen.getByTestId(key);
+    formFields.forEach(function ({ key, name }) {
+      const el =
+        key === 'identityKeyFile'
+          ? screen.getByTestId(key)
+          : screen.getByLabelText(name, { selector: 'input' });
       expect(el, `renders ${key} field`).to.exist;
 
       if (key !== 'identityKeyFile') {
@@ -79,7 +88,7 @@ describe('SSHTunnelIdentity', function () {
   });
 
   it('calls update handler when field on form changes', function () {
-    formFields.forEach(function ({ key, value }, index: number) {
+    formFields.forEach(function ({ key, name, value }, index: number) {
       const target =
         key === 'identityKeyFile'
           ? {
@@ -90,7 +99,12 @@ describe('SSHTunnelIdentity', function () {
               ],
             }
           : { value };
-      fireEvent.change(screen.getByTestId(key), { target });
+      fireEvent.change(
+        key === 'identityKeyFile'
+          ? screen.getByTestId(key)
+          : screen.getByLabelText(name, { selector: 'input' }),
+        { target }
+      );
       expect(
         updateConnectionFormFieldSpy.args[index][0],
         `calls updateConnectionFormField when ${key} field changes`

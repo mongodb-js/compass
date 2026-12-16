@@ -11,18 +11,22 @@ import SSHTunnelPassword from './ssh-tunnel-password';
 const formFields = [
   {
     key: 'host',
+    name: 'SSH Hostname',
     value: 'host',
   },
   {
     key: 'port',
+    name: 'SSH Port',
     value: '2222',
   },
   {
     key: 'username',
+    name: 'SSH Username',
     value: 'username',
   },
   {
     key: 'password',
+    name: 'SSH Password',
     value: 'password',
   },
 ] as const;
@@ -50,8 +54,8 @@ describe('SSHTunnelPassword', function () {
   });
 
   it('renders form fields and their values', function () {
-    formFields.forEach(function ({ key }) {
-      const el = screen.getByTestId(key);
+    formFields.forEach(function ({ key, name }) {
+      const el = screen.getByLabelText(name, { selector: 'input' });
       expect(el, `renders ${key} field`).to.exist;
       expect(el.getAttribute('value'), `renders ${key} value`).to.equal(
         sshTunnelOptions[key]?.toString()
@@ -60,8 +64,10 @@ describe('SSHTunnelPassword', function () {
   });
 
   it('calls update handler when field on form changes', function () {
-    formFields.forEach(function ({ key, value }, index: number) {
-      fireEvent.change(screen.getByTestId(key), { target: { value } });
+    formFields.forEach(function ({ key, name, value }, index: number) {
+      fireEvent.change(screen.getByLabelText(name, { selector: 'input' }), {
+        target: { value },
+      });
       expect(
         updateConnectionFormFieldSpy.args[index][0],
         `calls updateConnectionFormField when ${key} field changes`

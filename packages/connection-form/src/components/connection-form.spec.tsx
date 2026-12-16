@@ -545,8 +545,9 @@ describe('ConnectionForm Component', function () {
           expect(connectionString.value).to.equal('mongodb://myserver:27017/')
         );
 
-        const personalizationName = screen.getByTestId<HTMLInputElement>(
-          'personalization-name-input'
+        const personalizationName = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          { name: 'Name' }
         );
         expect(personalizationName.value).to.equal('myserver:27017');
       });
@@ -555,8 +556,9 @@ describe('ConnectionForm Component', function () {
         const connectionString = screen.getByRole<HTMLInputElement>('textbox', {
           name: 'URI',
         });
-        const personalizationName = screen.getByTestId<HTMLInputElement>(
-          'personalization-name-input'
+        const personalizationName = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          { name: 'Name' }
         );
 
         userEvent.clear(personalizationName);
