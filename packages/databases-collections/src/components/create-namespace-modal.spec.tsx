@@ -99,9 +99,9 @@ describe('CreateNamespaceModal [Component]', function () {
           name: 'Create Collection',
         });
         const input = screen.getByRole('textbox', { name: 'Collection Name' });
-        const additionalPreferences = screen.getByRole('button', {
-          name: /Additional preferences/,
-        });
+        const additionalPreferences = screen.getByText(
+          'Additional preferences'
+        );
         userEvent.clear(input);
         userEvent.type(input, 'bar');
         userEvent.click(additionalPreferences);
@@ -253,9 +253,9 @@ describe('CreateNamespaceModal [Component]', function () {
         const collInput = screen.getByRole('textbox', {
           name: 'Collection Name',
         });
-        const additionalPreferences = screen.getByRole('button', {
-          name: /Additional preferences/,
-        });
+        const additionalPreferences = screen.getByText(
+          'Additional preferences'
+        );
         userEvent.clear(dbInput);
         userEvent.type(dbInput, 'db1');
         userEvent.clear(collInput);

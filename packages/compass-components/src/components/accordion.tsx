@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { spacing } from '@leafygreen-ui/tokens';
 import { css, cx } from '@leafygreen-ui/emotion';
 import { palette } from '@leafygreen-ui/palette';
@@ -6,10 +6,9 @@ import { useId } from '@react-aria/utils';
 import { useDarkMode } from '../hooks/use-theme';
 import { focusOutlineColor } from '../hooks/use-focus-ring';
 
-import { useCurrentValueRef } from '../hooks/use-current-value-ref';
 import { Description, Icon } from './leafygreen';
 
-const buttonStyles = css({
+const summaryStyles = css({
   fontWeight: 'bold',
   display: 'flex',
   alignItems: 'center',
@@ -20,6 +19,10 @@ const buttonStyles = css({
   borderRadius: '6px',
   boxShadow: 'none',
   transition: 'box-shadow 150ms ease-in-out',
+  listStyle: 'none',
+  '&::-webkit-details-marker': {
+    display: 'none',
+  },
   '&:hover': {
     cursor: 'pointer',
   },
@@ -29,7 +32,7 @@ const buttonStyles = css({
   },
 });
 
-const buttonVariantStyles = {
+const summaryVariantStyles = {
   default: css({
     fontSize: 14,
     lineHeight: `${spacing[500]}px`,
@@ -45,26 +48,29 @@ const iconVariantSizes = {
   small: 14,
 };
 
-const buttonLightThemeStyles = css({
+const summaryLightThemeStyles = css({
   color: palette.gray.dark2,
 });
 
-const buttonDarkThemeStyles = css({
+const summaryDarkThemeStyles = css({
   color: palette.white,
 });
 
-const buttonIconContainerStyles = css({
+const summaryIconContainerStyles = css({
   fontSize: 0,
   lineHeight: 0,
   padding: 0,
   paddingRight: spacing[150],
+  'details[open] > summary & svg': {
+    transform: 'rotate(90deg)',
+  },
 });
 
-const buttonTextStyles = css({
+const summaryTextStyles = css({
   textAlign: 'left',
 });
 
-const buttonHintStyles = css({
+const summaryHintStyles = css({
   margin: 0,
   marginLeft: spacing[100],
   padding: 0,
@@ -72,16 +78,16 @@ const buttonHintStyles = css({
 });
 
 interface AccordionProps extends Omit<
-  React.HTMLProps<HTMLButtonElement>,
+  React.HTMLProps<HTMLDetailsElement>,
   'size'
 > {
   text: string | React.ReactNode;
   hintText?: string;
   textClassName?: string;
-  buttonTextClassName?: string;
+  summaryTextClassName?: string;
   open?: boolean;
   defaultOpen?: boolean;
-  setOpen?: (newValue: boolean) => void;
+  onOpenToggle?: (newValue: boolean) => void;
   size?: 'default' | 'small';
 }
 
@@ -89,64 +95,49 @@ function Accordion({
   text,
   hintText,
   textClassName,
-  buttonTextClassName,
-  open: _open,
-  setOpen: _setOpen,
+  summaryTextClassName,
+  open,
   defaultOpen = false,
+  onOpenToggle,
   size = 'default',
   ...props
 }: React.PropsWithChildren<AccordionProps>): React.ReactElement {
   const darkMode = useDarkMode();
-  const [localOpen, setLocalOpen] = useState(_open ?? defaultOpen);
-  const openRef = useCurrentValueRef(
-    typeof _open !== 'undefined' ? _open : localOpen
-  );
-  const setOpenRef = useCurrentValueRef(_setOpen);
-  const onOpenChange = useCallback(() => {
-    const newValue = !openRef.current;
-    setLocalOpen(newValue);
-    setOpenRef.current?.(newValue);
-  }, [setOpenRef, openRef]);
-  const regionId = useId();
   const labelId = useId();
-  const open = typeof _open !== 'undefined' ? _open : localOpen;
+  const handleToggle = useCallback(
+    (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+      onOpenToggle?.(event.currentTarget.open);
+    },
+    [onOpenToggle]
+  );
   return (
-    <>
-      <button
+    <details open={open ?? defaultOpen} onToggle={handleToggle}>
+      <summary
         {...props}
         className={cx(
-          darkMode ? buttonDarkThemeStyles : buttonLightThemeStyles,
-          buttonStyles,
-          buttonVariantStyles[size],
+          darkMode ? summaryDarkThemeStyles : summaryLightThemeStyles,
+          summaryStyles,
+          summaryVariantStyles[size],
           textClassName
         )}
         id={labelId}
-        type="button"
-        aria-expanded={open ? 'true' : 'false'}
-        aria-controls={regionId}
-        onClick={onOpenChange}
       >
-        <span className={buttonIconContainerStyles}>
-          <Icon
-            glyph={open ? 'ChevronDown' : 'ChevronRight'}
-            size={iconVariantSizes[size]}
-          />
+        <span className={summaryIconContainerStyles}>
+          <Icon glyph={'ChevronRight'} size={iconVariantSizes[size]} />
         </span>
 
-        <div className={cx(buttonTextStyles, buttonTextClassName)}>
+        <div className={cx(summaryTextStyles, summaryTextClassName)}>
           {text}
           {hintText && (
-            <Description className={buttonHintStyles}>{hintText}</Description>
+            <Description className={summaryHintStyles}>{hintText}</Description>
           )}
         </div>
-      </button>
+      </summary>
 
-      {open && (
-        <div role="region" aria-labelledby={labelId} id={regionId}>
-          {props.children}
-        </div>
-      )}
-    </>
+      <div role="region" aria-labelledby={labelId}>
+        {props.children}
+      </div>
+    </details>
   );
 }
 
