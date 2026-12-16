@@ -26,6 +26,16 @@ function click(testId: string) {
   });
 }
 
+function clickItem(name: string) {
+  userEvent.click(screen.getByRole('checkbox', { name }), undefined, {
+    skipPointerEventsCheck: true,
+  });
+}
+
+function itemCheckbox(name: string) {
+  return screen.getByRole('checkbox', { name });
+}
+
 describe('SelectListWithGroups', function () {
   let groups: { id: string; name: string; items: TestItem[] }[];
   let onChange: sinon.SinonStub;
@@ -97,12 +107,12 @@ describe('SelectListWithGroups', function () {
     for (const id of [
       'select-list-all-checkbox',
       'select-list-group-g1-checkbox',
-      'select-a',
     ]) {
       expect(screen.getByTestId(id).closest('input')?.ariaDisabled).to.equal(
         'true'
       );
     }
+    expect(itemCheckbox('A').ariaDisabled).to.equal('true');
   });
 
   it('select all affects every enabled item and returns a flat list in order', function () {
@@ -138,7 +148,7 @@ describe('SelectListWithGroups', function () {
 
   it('toggles a single item', function () {
     renderList();
-    click('select-b');
+    clickItem('B');
     expect(onChange).to.have.been.calledWith([
       { id: 'a', selected: true, label: 'A' },
       { id: 'b', selected: true, label: 'B' },

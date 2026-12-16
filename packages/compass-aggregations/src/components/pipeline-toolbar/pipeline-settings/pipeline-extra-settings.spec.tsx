@@ -38,9 +38,9 @@ describe('PipelineExtraSettings', function () {
       onToggleAutoPreview: onToggleAutoPreviewSpy,
     });
     const container = screen.getByTestId('pipeline-toolbar-extra-settings');
-    const toggle = within(container).getByTestId(
-      'pipeline-toolbar-preview-toggle'
-    );
+    const toggle = within(container).getByRole('switch', {
+      name: 'Toggle Auto Preview',
+    });
     expect(toggle).to.exist;
     userEvent.click(toggle);
     expect(onToggleAutoPreviewSpy.calledOnce).to.be.true;

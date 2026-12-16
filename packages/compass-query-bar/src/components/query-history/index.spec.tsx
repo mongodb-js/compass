@@ -277,7 +277,7 @@ describe('query-history', function () {
     expect(favoriteForm).to.exist;
 
     userEvent.type(
-      within(favoriteForm).getByTestId('recent-query-save-favorite-name'),
+      within(favoriteForm).getByRole('textbox', { name: 'Favorite Name' }),
       'compass'
     );
     userEvent.click(

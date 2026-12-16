@@ -33,7 +33,7 @@ const noop = () => {
   /* no op */
 };
 
-const feedbackPopoverTextAreaId = 'feedback-popover-textarea';
+const feedbackPopoverTextAreaName = 'Provide Feedback';
 const thumbsUpId = 'ai-feedback-thumbs-up';
 
 describe('QueryAI Component', function () {
@@ -135,7 +135,9 @@ describe('QueryAI Component', function () {
 
       it('should log a telemetry event with the entered text on submit', async function () {
         // No feedback popover is shown yet.
-        expect(screen.queryByTestId(feedbackPopoverTextAreaId)).to.not.exist;
+        expect(
+          screen.queryByRole('textbox', { name: feedbackPopoverTextAreaName })
+        ).to.not.exist;
         expect(screen.queryByTestId(thumbsUpId)).to.not.exist;
 
         store.dispatch({
@@ -144,12 +146,16 @@ describe('QueryAI Component', function () {
           requestId: 'pineapple',
         });
 
-        expect(screen.queryByTestId(feedbackPopoverTextAreaId)).to.not.exist;
+        expect(
+          screen.queryByRole('textbox', { name: feedbackPopoverTextAreaName })
+        ).to.not.exist;
         const thumbsUpButton = await screen.findByTestId(thumbsUpId);
         expect(thumbsUpButton).to.be.visible;
         userEvent.click(thumbsUpButton);
 
-        const textArea = await screen.findByTestId(feedbackPopoverTextAreaId);
+        const textArea = await screen.findByRole('textbox', {
+          name: feedbackPopoverTextAreaName,
+        });
         expect(textArea).to.be.visible;
         userEvent.type(textArea, 'this is the query I was looking for');
 
@@ -158,8 +164,11 @@ describe('QueryAI Component', function () {
         await waitFor(
           () => {
             // No feedback popover is shown.
-            expect(screen.queryByTestId(feedbackPopoverTextAreaId)).to.not
-              .exist;
+            expect(
+              screen.queryByRole('textbox', {
+                name: feedbackPopoverTextAreaName,
+              })
+            ).to.not.exist;
             expect(trackingEvents).to.deep.equal([
               {
                 event: 'AI Query Feedback',

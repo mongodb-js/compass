@@ -61,13 +61,16 @@ async function setSetupDiagramStep(
 
   if (diagramName) {
     // Clear the name because we auto-generate it when selecting DB
-    userEvent.clear(screen.getByTestId('new-diagram-name-input'));
+    userEvent.clear(screen.getByRole('textbox', { name: 'Diagram name' }));
     await waitFor(() => {
       expect(
         store.getState().generateDiagramWizard.formFields.diagramName.value
       ).to.equal('');
     });
-    userEvent.paste(screen.getByTestId('new-diagram-name-input'), diagramName);
+    userEvent.paste(
+      screen.getByRole('textbox', { name: 'Diagram name' }),
+      diagramName
+    );
     await waitFor(() => {
       expect(
         store.getState().generateDiagramWizard.formFields.diagramName.value
@@ -89,7 +92,7 @@ describe('NewDiagramModal', function () {
       });
       it('allows user to enter name for the model', async function () {
         userEvent.type(
-          within(modal).getByTestId('new-diagram-name-input'),
+          within(modal).getByRole('textbox', { name: 'Diagram name' }),
           'diagram-1'
         );
         await waitFor(() => {
@@ -100,7 +103,9 @@ describe('NewDiagramModal', function () {
       });
 
       it('keeps next button disabled if diagram name is empty', async function () {
-        userEvent.clear(within(modal).getByTestId('new-diagram-name-input'));
+        userEvent.clear(
+          within(modal).getByRole('textbox', { name: 'Diagram name' })
+        );
         await waitFor(() => {
           expect(
             store.getState().generateDiagramWizard.formFields.diagramName.value
@@ -406,7 +411,9 @@ describe('NewDiagramModal', function () {
       });
       await navigateToDiagramSettingsStep(store);
 
-      const sampleSizeInput = await screen.findByTestId('sample-size-input');
+      const sampleSizeInput = await screen.findByRole('spinbutton', {
+        name: 'Sample size',
+      });
       expect(sampleSizeInput).to.have.value('100');
     });
 
@@ -419,7 +426,9 @@ describe('NewDiagramModal', function () {
       });
       await navigateToDiagramSettingsStep(store);
 
-      const sampleSizeInput = await screen.findByTestId('sample-size-input');
+      const sampleSizeInput = await screen.findByRole('spinbutton', {
+        name: 'Sample size',
+      });
 
       // The TextInput is nested inside a Radio component's Label, which
       // intercepts click events from userEvent. We use type() with skipClick

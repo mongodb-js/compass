@@ -236,7 +236,7 @@ describe('Multiple Connections Sidebar Component', function () {
           'Connections(2)'
         );
         expect(
-          screen.getByTestId<HTMLInputElement>('sidebar-filter-input')
+          screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' })
             .placeholder
         ).to.equal('Search connections');
       });
@@ -252,7 +252,7 @@ describe('Multiple Connections Sidebar Component', function () {
           'Clusters(2)'
         );
         expect(
-          screen.getByTestId<HTMLInputElement>('sidebar-filter-input')
+          screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' })
             .placeholder
         ).to.equal('Search clusters');
       });
@@ -711,7 +711,7 @@ describe('Multiple Connections Sidebar Component', function () {
               .visible;
 
             // Connection string is pre-filled with a duplicate
-            expect(screen.getByTestId('connectionString')).to.have.value(
+            expect(screen.getByRole('textbox', { name: 'URI' })).to.have.value(
               savedFavoriteConnection.connectionOptions.connectionString
             );
           });
@@ -1420,9 +1420,13 @@ describe('Multiple Connections Sidebar Component', function () {
       await waitFor(() => screen.getByText('Work'));
 
       userEvent.click(screen.getByLabelText('Filter connections'));
-      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: 'Work' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
       await waitFor(() => {
         expect(screen.getByText('Filter applied')).to.be.visible;
         expect(screen.queryByTestId('folder_1')).not.to.exist;
@@ -1511,9 +1515,13 @@ describe('Multiple Connections Sidebar Component', function () {
 
       userEvent.click(screen.getByLabelText('Filter connections'));
       // The checkboxes are visually hidden inputs, so skip the pointer events check.
-      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: 'Work' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
 
       await waitFor(() => {
         expect(screen.queryByTestId('folder_1')).not.to.exist;
@@ -1529,7 +1537,7 @@ describe('Multiple Connections Sidebar Component', function () {
 
       userEvent.click(screen.getByLabelText('Filter connections'));
       userEvent.click(
-        screen.getByTestId('folder-filter-uncategorized'),
+        screen.getByRole('checkbox', { name: 'Uncategorized' }),
         undefined,
         { skipPointerEventsCheck: true }
       );
@@ -1547,7 +1555,7 @@ describe('Multiple Connections Sidebar Component', function () {
 
       userEvent.click(screen.getByLabelText('Filter connections'));
       userEvent.click(
-        screen.getByTestId('folder-filter-uncategorized'),
+        screen.getByRole('checkbox', { name: 'Uncategorized' }),
         undefined,
         { skipPointerEventsCheck: true }
       );
@@ -1578,9 +1586,13 @@ describe('Multiple Connections Sidebar Component', function () {
       await waitFor(() => screen.getByText('Work'));
 
       userEvent.click(screen.getByLabelText('Filter connections'));
-      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: 'Work' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
       await waitFor(() => {
         expect(screen.queryByTestId('folder_1')).not.to.exist;
       });
@@ -1606,9 +1618,13 @@ describe('Multiple Connections Sidebar Component', function () {
       await waitFor(() => screen.getByText('Work'));
 
       userEvent.click(screen.getByLabelText('Filter connections'));
-      userEvent.click(screen.getByTestId('folder-filter-all'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: 'All connections' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
 
       await waitFor(() => {
         expect(screen.queryByTestId('folder_1')).not.to.exist;
@@ -1639,20 +1655,22 @@ describe('Multiple Connections Sidebar Component', function () {
       await waitFor(() => screen.getByText('Work'));
 
       userEvent.click(screen.getByLabelText('Filter connections'));
-      expect(screen.getByTestId('folder-filter-all')).to.have.attribute(
-        'aria-checked',
-        'true'
+      expect(
+        screen.getByRole('checkbox', { name: 'All connections' })
+      ).to.have.attribute('aria-checked', 'true');
+
+      userEvent.click(
+        screen.getByRole('checkbox', { name: 'Work' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
       );
 
-      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
-
       await waitFor(() => {
-        expect(screen.getByTestId('folder-filter-all')).to.have.attribute(
-          'aria-checked',
-          'false'
-        );
+        expect(
+          screen.getByRole('checkbox', { name: 'All connections' })
+        ).to.have.attribute('aria-checked', 'false');
       });
     });
 
@@ -1705,9 +1723,13 @@ describe('Multiple Connections Sidebar Component', function () {
       await waitFor(() => screen.getByText('Work'));
 
       userEvent.click(screen.getByLabelText('Filter connections'));
-      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: 'Work' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
 
       await waitFor(() => {
         expect(screen.getByText('Filter applied')).to.be.visible;
@@ -1719,9 +1741,13 @@ describe('Multiple Connections Sidebar Component', function () {
       await waitFor(() => screen.getByText('Work'));
 
       userEvent.click(screen.getByLabelText('Filter connections'));
-      userEvent.click(screen.getByTestId('folder-filter-folder_1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: 'Work' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
       await waitFor(() => {
         expect(screen.queryByTestId('folder_1')).not.to.exist;
       });

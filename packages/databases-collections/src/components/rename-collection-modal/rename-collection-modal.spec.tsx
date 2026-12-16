@@ -108,9 +108,9 @@ describe('RenameCollectionModal [Component]', function () {
     });
 
     it('opens with the collection name in the input', () => {
-      const input: HTMLInputElement = screen.getByTestId(
-        'rename-collection-name-input'
-      );
+      const input: HTMLInputElement = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
       expect(input.value).to.equal('bar');
     });
 
@@ -118,7 +118,9 @@ describe('RenameCollectionModal [Component]', function () {
       const submitButton = screen.getByRole('button', {
         name: 'Proceed to Rename',
       });
-      const input = screen.getByTestId('rename-collection-name-input');
+      const input = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
 
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
@@ -134,7 +136,9 @@ describe('RenameCollectionModal [Component]', function () {
       const submitButton = screen.getByRole('button', {
         name: 'Proceed to Rename',
       });
-      const input = screen.getByTestId('rename-collection-name-input');
+      const input = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(input);
@@ -145,7 +149,9 @@ describe('RenameCollectionModal [Component]', function () {
       const submitButton = screen.getByRole('button', {
         name: 'Proceed to Rename',
       });
-      const input = screen.getByTestId('rename-collection-name-input');
+      const input = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(input);
@@ -158,7 +164,9 @@ describe('RenameCollectionModal [Component]', function () {
         const submitButton = screen.getByRole('button', {
           name: 'Proceed to Rename',
         });
-        const input = screen.getByTestId('rename-collection-name-input');
+        const input = screen.getByRole('textbox', {
+          name: 'New collection name',
+        });
         userEvent.clear(input);
         userEvent.type(input, 'baz');
         userEvent.click(submitButton);
@@ -211,7 +219,9 @@ describe('RenameCollectionModal [Component]', function () {
           const submitButton = screen.getByRole('button', {
             name: 'Proceed to Rename',
           });
-          const input = screen.getByTestId('rename-collection-name-input');
+          const input = screen.getByRole('textbox', {
+            name: 'New collection name',
+          });
           userEvent.clear(input);
           userEvent.type(input, '  baz  ');
           userEvent.click(submitButton);
@@ -302,7 +312,9 @@ describe('RenameCollectionModal [Component]', function () {
         const submitButton = screen.getByRole('button', {
           name: 'Proceed to Rename',
         });
-        const input = screen.getByTestId('rename-collection-name-input');
+        const input = screen.getByRole('textbox', {
+          name: 'New collection name',
+        });
         userEvent.clear(input);
         userEvent.type(input, 'baz');
         userEvent.click(submitButton);

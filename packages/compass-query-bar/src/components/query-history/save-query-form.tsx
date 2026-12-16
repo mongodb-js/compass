@@ -46,7 +46,9 @@ export const SaveQueryForm = forwardRef<HTMLFormElement, SaveQueryFormProps>(
           onSave(name);
         }}
       >
-        <Label id={labelId} htmlFor={controlId} className={labelStyles} />
+        <Label id={labelId} htmlFor={controlId} className={labelStyles}>
+          Favorite Name
+        </Label>
         <TextInput
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={true}

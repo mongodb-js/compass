@@ -127,7 +127,9 @@ describe('In-Use Encryption', function () {
   });
 
   it('sets storeCredentials', async function () {
-    fireEvent.click(screen.getByTestId('csfle-store-credentials-input'));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Store KMS provider secrets' })
+    );
 
     await expectToConnectWith({
       connectionString: 'mongodb://localhost:27017',

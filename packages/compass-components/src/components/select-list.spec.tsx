@@ -46,10 +46,10 @@ describe('SelectList', function () {
           ?.getAttribute('aria-checked')
       ).to.equal('true');
       expect(
-        screen.getByTestId('select-id1').closest('input')?.checked
+        screen.getByRole('checkbox', { name: '1x1' }).closest('input')?.checked
       ).to.equal(true);
       expect(
-        screen.getByTestId('select-id2').closest('input')?.checked
+        screen.getByRole('checkbox', { name: '2x1' }).closest('input')?.checked
       ).to.equal(true);
     });
 
@@ -68,10 +68,10 @@ describe('SelectList', function () {
           ?.getAttribute('aria-checked')
       ).to.equal('false');
       expect(
-        screen.getByTestId('select-id1').closest('input')?.checked
+        screen.getByRole('checkbox', { name: '1x1' }).closest('input')?.checked
       ).to.equal(false);
       expect(
-        screen.getByTestId('select-id2').closest('input')?.checked
+        screen.getByRole('checkbox', { name: '2x1' }).closest('input')?.checked
       ).to.equal(false);
     });
 
@@ -89,10 +89,10 @@ describe('SelectList', function () {
           ?.getAttribute('aria-checked')
       ).to.equal('mixed');
       expect(
-        screen.getByTestId('select-id1').closest('input')?.checked
+        screen.getByRole('checkbox', { name: '1x1' }).closest('input')?.checked
       ).to.equal(false);
       expect(
-        screen.getByTestId('select-id2').closest('input')?.checked
+        screen.getByRole('checkbox', { name: '2x1' }).closest('input')?.checked
       ).to.equal(true);
     });
 
@@ -129,9 +129,13 @@ describe('SelectList', function () {
       items[0].selected = false;
       render(<SelectList items={items} label={label} onChange={onChange} />);
 
-      userEvent.click(screen.getByTestId('select-id1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: '1x1' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
       expect(onChange).to.have.been.calledWith(originalItems);
     });
 
@@ -140,9 +144,13 @@ describe('SelectList', function () {
       items[0].selected = false;
       render(<SelectList items={items} label={label} onChange={onChange} />);
 
-      userEvent.click(screen.getByTestId('select-id1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: '1x1' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
       expect(onChange).to.have.been.calledWith(expectedItems);
     });
 
@@ -198,14 +206,22 @@ describe('SelectList', function () {
       items[1].selected = false;
       render(<SelectList items={items} label={label} onChange={onChange} />);
 
-      userEvent.click(screen.getByTestId('select-id1'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: '1x1' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
       expect(onChange).to.not.have.been.called;
 
-      userEvent.click(screen.getByTestId('select-id2'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', { name: '2x1' }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
       expect(onChange).to.have.been.calledWith([
         { ...expectedItems[0], selected: false, disabled: true },
         { ...expectedItems[1], selected: true },

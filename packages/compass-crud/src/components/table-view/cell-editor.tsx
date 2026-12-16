@@ -16,6 +16,7 @@ import {
   LeafyGreenProvider,
   spacing,
   TextInput,
+  VisuallyHidden,
 } from '@mongodb-js/compass-components';
 import type {
   GridApi,
@@ -82,6 +83,8 @@ type CellEditorState = {
   fieldName: string;
 };
 
+let cellEditorCount = 0;
+
 /**
  * The custom cell editor for the table view.
  */
@@ -96,6 +99,7 @@ class CellEditor
   oldType?: TypeCastTypes;
   _editors?: ReturnType<typeof initEditors>;
   _pasting?: boolean;
+  labelIdPrefix = `table-view-cell-editor-${++cellEditorCount}`;
 
   constructor(props: CellEditorProps) {
     super(props);
@@ -402,16 +406,20 @@ class CellEditor
   renderFieldName() {
     if (this.newField && this.element?.currentKey === '$new') {
       return (
-        <TextInput
-          className={textInputStyle}
-          sizeVariant="xsmall"
-          data-testid="table-view-cell-editor-fieldname-input"
-          value={this.state.fieldName}
-          placeholder="Field Name"
-          onChange={this.handleFieldNameChange.bind(this)}
-          // NOTE: Leafygreen doesn't support aria-label and only understand "aria-labelledby" and "label" instead
-          aria-labelledby=""
-        />
+        <>
+          <VisuallyHidden id={`${this.labelIdPrefix}-fieldname`}>
+            Field Name
+          </VisuallyHidden>
+          <TextInput
+            className={textInputStyle}
+            sizeVariant="xsmall"
+            data-testid="table-view-cell-editor-fieldname-input"
+            value={this.state.fieldName}
+            placeholder="Field Name"
+            onChange={this.handleFieldNameChange.bind(this)}
+            aria-labelledby={`${this.labelIdPrefix}-fieldname`}
+          />
+        </>
       );
     }
     return null;
@@ -453,6 +461,9 @@ class CellEditor
     return (
       <div>
         <span className={this.wrapperStyle()}>
+          <VisuallyHidden id={`${this.labelIdPrefix}-value`}>
+            Value
+          </VisuallyHidden>
           <TextInput
             className={textInputStyle}
             data-testid="table-view-cell-editor-value-input"
@@ -461,7 +472,7 @@ class CellEditor
             onPaste={this.handlePaste.bind(this)}
             value={this.editor().value()}
             placeholder="Value"
-            aria-labelledby=""
+            aria-labelledby={`${this.labelIdPrefix}-value`}
           ></TextInput>
         </span>
       </div>

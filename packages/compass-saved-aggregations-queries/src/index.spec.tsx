@@ -515,7 +515,11 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
                 'collection-select',
                 'connection-one-dummy-coll'
               );
-              screen.getByTestId('update-query-aggregation-checkbox').click();
+              screen
+                .getByRole('checkbox', {
+                  name: 'Update this query with the newly selected namespace',
+                })
+                .click();
 
               userEvent.click(
                 screen.getByRole('button', { name: 'Run Query' })
@@ -581,7 +585,11 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
               'collection-select',
               'connection-one-dummy-coll'
             );
-            screen.getByTestId('update-query-aggregation-checkbox').click();
+            screen
+              .getByRole('checkbox', {
+                name: 'Update this query with the newly selected namespace',
+              })
+              .click();
 
             userEvent.click(screen.getByRole('button', { name: 'Run Query' }));
             await waitFor(() => {
@@ -743,7 +751,11 @@ describe('AggregationsAndQueriesAndUpdatemanyList', function () {
                 'collection-select',
                 'connection-two-dummy-coll'
               );
-              screen.getByTestId('update-query-aggregation-checkbox').click();
+              screen
+                .getByRole('checkbox', {
+                  name: 'Update this query with the newly selected namespace',
+                })
+                .click();
 
               userEvent.click(
                 screen.getByRole('button', { name: 'Run Query' })
