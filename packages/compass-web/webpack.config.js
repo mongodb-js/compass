@@ -327,6 +327,28 @@ module.exports = (env, args) => {
         // Kinda arbitrary numbers to give us a decent abount of code split
         minSize: 1_000_000,
         maxSize: 4_000_000,
+        // Both groups restate webpack's defaults, plus one exclusion: an
+        // `asset/resource` module (shell-bson-parser's `new URL('./worker.mjs',
+        // import.meta.url)`) split into a chunk of its own leaves a chunk with
+        // no JavaScript to emit, which every entry sharing it then waits on
+        // forever. Asset modules only export a URL, so keeping a copy in each
+        // chunk costs nothing.
+        cacheGroups: {
+          default: {
+            minChunks: 2,
+            priority: -20,
+            reuseExistingChunk: true,
+            test: (module) => module.type !== 'asset/resource',
+          },
+          defaultVendors: {
+            idHint: 'vendors',
+            priority: -10,
+            reuseExistingChunk: true,
+            test: (module) =>
+              module.type !== 'asset/resource' &&
+              /[\\/]node_modules[\\/]/.test(module.nameForCondition() ?? ''),
+          },
+        },
       },
     },
     performance: {

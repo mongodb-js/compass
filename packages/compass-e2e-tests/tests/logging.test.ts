@@ -314,6 +314,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'MONGOSH',
+          utility: 'embedded-shell',
           id: 1_000_000_007,
           ctx: 'repl',
           msg: 'Evaluating input',
@@ -324,6 +325,7 @@ describe('Logging and Telemetry integration', function () {
         {
           s: 'I',
           c: 'MONGOSH',
+          utility: 'embedded-shell',
           id: 1_000_000_007,
           ctx: 'repl',
           msg: 'Evaluating input',
@@ -378,8 +380,9 @@ describe('Logging and Telemetry integration', function () {
           const { attr: actualAttr, ...actualWithoutAttr } =
             criticalPathActualLogs[actualLogIndex];
 
-          // Timestamps vary between each execution
+          // Timestamps and the utility's pid vary between each execution
           delete actualWithoutAttr.t;
+          delete actualWithoutAttr.pid;
 
           expect(actualWithoutAttr).to.deep.equal(expectedWithoutAttr);
 
