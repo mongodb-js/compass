@@ -39,14 +39,22 @@ export type AIQueryState = {
 export const AI_INPUT_VISIBLE_STORAGE_KEY =
   'compass_query_bar_ai_input_visible';
 
+// Field values that mean "not set": an empty filter/project/sort/collation or
+// a zero skip/limit. The AI response fills every field, so without this the
+// context would carry `filter: {}` and `skip: 0` noise after any generation.
+const UNSET_FIELD_VALUES = new Set(['{}', '0']);
+
 // Field strings hold the shell-syntax text as the user typed it, which is
 // what we pass along so the AI can iterate on the existing query.
-function getCurrentQueryContext(fields: QueryFormFields): string | undefined {
+// Exported for testing purposes.
+export function getCurrentQueryContext(
+  fields: QueryFormFields
+): string | undefined {
   const context = QUERY_PROPERTIES.map((name) => ({
     name,
     value: fields[name].string.trim(),
   }))
-    .filter(({ value }) => value !== '')
+    .filter(({ value }) => value !== '' && !UNSET_FIELD_VALUES.has(value))
     .map(({ name, value }) => `${name}: ${value}`)
     .join('\n');
   return context || undefined;
