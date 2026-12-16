@@ -10,8 +10,7 @@ import {
 } from '@mongodb-js/connection-info';
 import {
   isFolderNameEqual,
-  deserializeFolders,
-  mergeImportedFolders,
+  importFolders,
 } from '@mongodb-js/connection-storage/provider';
 import type {
   ConnectionStorage,
@@ -2523,32 +2522,6 @@ export const showEndOfLifeMongoDBWarningModal = (
   };
 };
 
-// Connections are already saved when this runs, so a failure here has to say
-// which part failed rather than reading as a failed import.
-async function importFolders(
-  folderStorage: FolderStorage,
-  { content, options }: { content: string; options?: ImportConnectionOptions }
-): Promise<void> {
-  try {
-    const imported = deserializeFolders(content);
-    const connectionIds =
-      options?.filterConnectionIds ?? Object.keys(imported.folderAssignments);
-    await folderStorage.save({
-      folderOrganization: mergeImportedFolders(
-        await folderStorage.load(),
-        imported,
-        connectionIds
-      ),
-    });
-  } catch (err) {
-    throw new Error(
-      `Connections were imported, but their folders could not be saved: ${
-        (err as Error).message
-      }`
-    );
-  }
-}
-
 export const importConnections = (options: {
   content: string;
   options?: ImportConnectionOptions;
@@ -2567,9 +2540,13 @@ export const importConnections = (options: {
     let error;
     if (connectionStorage.importConnections) {
       try {
-        await connectionStorage.importConnections(options);
-        if (preferences.getPreferences().enableConnectionFolders) {
-          await importFolders(folderStorage, options);
+        const connectionIds =
+          await connectionStorage.importConnections(options);
+        if (preferences.getPreferences().enableFoldersForConnections) {
+          await importFolders(folderStorage, {
+            content: options.content,
+            connectionIds,
+          });
         }
       } catch (err) {
         error = err;

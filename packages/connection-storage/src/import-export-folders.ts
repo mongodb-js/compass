@@ -6,6 +6,7 @@ import {
   type Folder,
   type FolderOrganization,
 } from './folder';
+import type { FolderStorage } from './folder-storage';
 
 export type ExportedFolders = {
   folders: Pick<Folder, 'id' | 'name' | 'color'>[];
@@ -86,4 +87,33 @@ export function mergeImportedFolders(
     assignments[connectionId] = folder.id;
   }
   return { folders, assignments };
+}
+
+export async function importFolders(
+  folderStorage: FolderStorage,
+  {
+    content,
+    connectionIds,
+  }: {
+    content: string;
+    connectionIds: string[];
+  }
+): Promise<void> {
+  try {
+    const imported = deserializeFolders(content);
+    await folderStorage.save({
+      folderOrganization: mergeImportedFolders(
+        await folderStorage.load(),
+        imported,
+        connectionIds
+      ),
+    });
+  } catch (err) {
+    // Callers run this after the connections were already saved.
+    throw new Error(
+      `Connections were imported, but their folders could not be saved: ${
+        (err as Error).message
+      }`
+    );
+  }
 }

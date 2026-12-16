@@ -338,7 +338,7 @@ export interface DataService {
    * Kills operation by operation id
    * @see {@link https://www.mongodb.com/docs/manual/reference/command/killOp/#mongodb-dbcommand-dbcmd.killOp}
    */
-  killOp(id: number, comment?: string): Promise<Document>;
+  killOp(id: number | string, comment?: string): Promise<Document>;
 
   /*** Collections ***/
 

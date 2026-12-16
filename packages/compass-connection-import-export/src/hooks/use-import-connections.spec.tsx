@@ -269,7 +269,7 @@ describe('useImportConnections', function () {
       .stub(connectionStorage, 'importConnections')
       .callsFake(({ content }: { content: string }) => {
         expect(content).to.equal(exampleFileContents);
-        return Promise.resolve();
+        return Promise.resolve(['id2']);
       });
     act(() => {
       result.current.onChangeFilename(exampleFile);

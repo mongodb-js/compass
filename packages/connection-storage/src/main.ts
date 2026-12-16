@@ -7,7 +7,13 @@ export type {
   ExportConnectionOptions,
   ImportConnectionOptions,
 } from './import-export-connection';
-export type { Folder, FolderOrganization } from './folder-storage';
+export type { ConnectionStorage } from './connection-storage';
+export type {
+  Folder,
+  FolderOrganization,
+  FolderStorage,
+} from './folder-storage';
+export { importFolders } from './import-export-folders';
 export {
   initCompassMainFolderStorage,
   getCompassMainFolderStorage,

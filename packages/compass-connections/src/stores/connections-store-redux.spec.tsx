@@ -920,16 +920,16 @@ describe('CompassConnections store', function () {
     });
 
     it('imports folders for the imported connections', async function () {
+      const connectionStorage = new InMemoryConnectionStorage();
+      sinon.stub(connectionStorage, 'importConnections').resolves(['c1']);
       const folderStorage = new InMemoryFolderStorage();
       const { connectionsStore } = renderCompassConnections({
-        preferences: { enableConnectionFolders: true },
+        preferences: { enableFoldersForConnections: true },
+        connectionStorage,
         folderStorage,
       });
 
-      await connectionsStore.actions.importConnections({
-        content,
-        options: { filterConnectionIds: ['c1'] },
-      });
+      await connectionsStore.actions.importConnections({ content });
 
       const { folders, assignments } = await folderStorage.load();
       expect(folders).to.have.lengthOf(1);
@@ -941,12 +941,12 @@ describe('CompassConnections store', function () {
       const connectionStorage = new InMemoryConnectionStorage();
       const importConnectionsStub = sinon
         .stub(connectionStorage, 'importConnections')
-        .resolves();
+        .resolves([]);
       const loadAllSpy = sinon.spy(connectionStorage, 'loadAll');
       const folderStorage = new InMemoryFolderStorage();
       sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
       const { connectionsStore } = renderCompassConnections({
-        preferences: { enableConnectionFolders: true },
+        preferences: { enableFoldersForConnections: true },
         connectionStorage,
         folderStorage,
       });
@@ -966,7 +966,7 @@ describe('CompassConnections store', function () {
       const folderStorage = new InMemoryFolderStorage();
       const saveSpy = sinon.spy(folderStorage, 'save');
       const { connectionsStore } = renderCompassConnections({
-        preferences: { enableConnectionFolders: false },
+        preferences: { enableFoldersForConnections: false },
         folderStorage,
       });
 

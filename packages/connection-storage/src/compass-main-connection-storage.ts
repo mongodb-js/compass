@@ -337,7 +337,7 @@ class CompassMainConnectionStorage implements ConnectionStorage {
     content: string;
     options?: ImportConnectionOptions;
     signal?: AbortSignal;
-  }): Promise<void> {
+  }): Promise<string[]> {
     signal?.throwIfAborted();
 
     const connections = await this.deserializeConnections({
@@ -367,6 +367,8 @@ class CompassMainConnectionStorage implements ConnectionStorage {
         count: connections.length,
       }
     );
+
+    return connections.map(({ id }) => id);
   }
 
   async exportConnections({

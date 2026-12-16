@@ -11,10 +11,16 @@ const DBErrorStore = Reflux.createStore({
   },
 
   restart: function () {
-    this.ops = { top: null, currentOp: null, serverStatus: null };
+    this.ops = {
+      top: null,
+      currentOp: null,
+      killOp: null,
+      serverStatus: null,
+    };
     this.srcName = {
       top: 'Hottest Collections',
       currentOp: 'Slowest Operations',
+      killOp: 'Slowest Operations',
       serverStatus: 'Stats Charts',
     };
   },
@@ -35,6 +41,11 @@ const DBErrorStore = Reflux.createStore({
       }
     }
     this.trigger(msg);
+  },
+
+  // A failed killOp must not stop the polling behind the charts and lists.
+  shouldStopPolling: function (errors) {
+    return errors.some(({ ops }) => ops !== 'killOp');
   },
 
   dbError: function (data) {

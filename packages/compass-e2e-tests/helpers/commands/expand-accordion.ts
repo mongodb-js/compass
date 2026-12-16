@@ -4,13 +4,15 @@ export async function expandAccordion(
   browser: CompassBrowser,
   selector: string
 ): Promise<boolean> {
-  const expandButton = browser.$(selector);
-  await expandButton.waitForDisplayed();
+  // selector matches <summary>; the open state lives on its parent <details>
+  const summary = browser.$(selector);
+  await summary.waitForDisplayed();
+  const details = summary.$('..');
 
-  if ((await expandButton.getAttribute('aria-expanded')) === 'false') {
-    await expandButton.click();
+  if ((await details.getAttribute('open')) === null) {
+    await summary.click();
     await browser.waitUntil(async () => {
-      return (await expandButton.getAttribute('aria-expanded')) === 'true';
+      return (await details.getAttribute('open')) !== null;
     });
     return false; // it was collapsed and had to expand
   }
