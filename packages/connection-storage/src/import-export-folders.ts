@@ -99,12 +99,21 @@ export async function importFolders(
     connectionIds: string[];
   }
 ): Promise<void> {
-  const imported = deserializeFolders(content);
-  await folderStorage.save({
-    folderOrganization: mergeImportedFolders(
-      await folderStorage.load(),
-      imported,
-      connectionIds
-    ),
-  });
+  try {
+    const imported = deserializeFolders(content);
+    await folderStorage.save({
+      folderOrganization: mergeImportedFolders(
+        await folderStorage.load(),
+        imported,
+        connectionIds
+      ),
+    });
+  } catch (err) {
+    // Callers run this after the connections were already saved.
+    throw new Error(
+      `Connections were imported, but their folders could not be saved: ${
+        (err as Error).message
+      }`
+    );
+  }
 }

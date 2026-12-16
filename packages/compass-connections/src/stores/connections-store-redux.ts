@@ -2543,18 +2543,10 @@ export const importConnections = (options: {
         const connectionIds =
           await connectionStorage.importConnections(options);
         if (preferences.getPreferences().enableConnectionFolders) {
-          try {
-            await importFolders(folderStorage, {
-              content: options.content,
-              connectionIds,
-            });
-          } catch (err) {
-            throw new Error(
-              `Connections were imported, but their folders could not be saved: ${
-                (err as Error).message
-              }`
-            );
-          }
+          await importFolders(folderStorage, {
+            content: options.content,
+            connectionIds,
+          });
         }
       } catch (err) {
         error = err;

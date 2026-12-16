@@ -51,11 +51,5 @@ export async function doImportConnections(
   if (!folderStorage) {
     return;
   }
-  await importFolders(folderStorage, { content, connectionIds }).catch(
-    (err: Error) => {
-      throw new Error(
-        `Connections were imported, but their folders could not be saved: ${err.message}`
-      );
-    }
-  );
+  await importFolders(folderStorage, { content, connectionIds });
 }
