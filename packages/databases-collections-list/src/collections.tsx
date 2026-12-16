@@ -227,10 +227,41 @@ function isReady(
 function collectionColumns({
   darkMode,
   enableDbAndCollStats,
+  showShardedColumn,
 }: {
   darkMode: boolean | undefined;
   enableDbAndCollStats: boolean;
+  showShardedColumn: boolean;
 }): LGColumnDef<CollectionProps>[] {
+  const shardedColumn: LGColumnDef<CollectionProps>[] = showShardedColumn
+    ? [
+        {
+          accessorKey: 'is_sharded',
+          header: 'Sharded',
+          enableSorting: true,
+          sortUndefined: 'last',
+          maxSize: 90,
+          cell: (info) => {
+            const collection = info.row.original;
+            if (!isReady(collection.status)) {
+              return <Placeholder maxChar={10}></Placeholder>;
+            }
+
+            const type = collection.type as string;
+            if (
+              type === 'view' ||
+              !enableDbAndCollStats ||
+              collection.is_sharded === undefined
+            ) {
+              return '-';
+            }
+
+            return collection.is_sharded ? 'Yes' : 'No';
+          },
+        },
+      ]
+    : [];
+
   return [
     {
       accessorKey: 'name',
@@ -305,6 +336,7 @@ function collectionColumns({
         );
       },
     },
+    ...shardedColumn,
     {
       accessorKey: 'storage_size',
       header: 'Storage size',
@@ -485,6 +517,7 @@ const CollectionsList: React.FunctionComponent<{
   onCreateCollectionClick?: () => void;
   onRefreshClick?: () => void;
   isRefreshing?: boolean;
+  showShardedColumn?: boolean;
 }> = ({
   namespace,
   collections,
@@ -493,6 +526,7 @@ const CollectionsList: React.FunctionComponent<{
   onCreateCollectionClick,
   onRefreshClick,
   isRefreshing,
+  showShardedColumn = false,
 }) => {
   let virtual = true;
   if (process.env.COMPASS_DISABLE_VIRTUAL_TABLE_RENDERING === 'true') {
@@ -502,8 +536,9 @@ const CollectionsList: React.FunctionComponent<{
   const enableDbAndCollStats = usePreference('enableDbAndCollStats');
   const darkMode = useDarkMode();
   const columns = React.useMemo(
-    () => collectionColumns({ darkMode, enableDbAndCollStats }),
-    [darkMode, enableDbAndCollStats]
+    () =>
+      collectionColumns({ darkMode, enableDbAndCollStats, showShardedColumn }),
+    [darkMode, enableDbAndCollStats, showShardedColumn]
   );
 
   const TableComponent = virtual ? VirtualItemsTable : ItemsTable;

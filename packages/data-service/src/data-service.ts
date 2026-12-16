@@ -226,6 +226,12 @@ export interface CollectionStats {
   index_size: number;
   bucket_count?: number;
   avg_bucket_size?: number;
+  /**
+   * Derived from the number of shards reporting in $collStats, so a sharded
+   * collection whose data lives on a single shard is reported as not sharded.
+   * Undefined when stats were not available.
+   */
+  is_sharded?: boolean;
 }
 
 export interface DataService {

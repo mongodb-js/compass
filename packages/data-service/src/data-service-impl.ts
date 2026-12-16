@@ -501,6 +501,7 @@ class DataServiceImpl extends WithLogContext implements DataService {
         freeStorageSize: { $sum: { $toDouble: string } };
         unscaledCollSize: { $sum: { $multiply: unknown[] } };
         nindexes: { $max: string };
+        shardCount: { $sum: number };
         storageSizeType: { $first: { $type: string } };
         freeStorageSizeType: { $first: { $type: string } };
         timeseriesBucketCount?: { $first: string };
@@ -528,6 +529,8 @@ class DataServiceImpl extends WithLogContext implements DataService {
           },
         },
         nindexes: { $max: '$storageStats.nindexes' },
+        // On mongos $collStats returns one document per shard holding data.
+        shardCount: { $sum: 1 },
         // DSC filter storageSize and freeStorageSize out of $collStats for
         // non-internal users. $type reports "missing" for absent fields.
         // $first is enough because the filtering is cluster-wide.
@@ -2390,6 +2393,8 @@ class DataServiceImpl extends WithLogContext implements DataService {
       index_size: data.totalIndexSize ?? 0,
       bucket_count: data.bucket_count,
       avg_bucket_size: data.avg_bucket_size,
+      is_sharded:
+        data.shardCount === undefined ? undefined : data.shardCount > 1,
     };
   }
 

@@ -751,6 +751,7 @@ describe('DataService', function () {
             'collection'
           );
           expect(stats.name).to.equal(testCollectionName);
+          expect(stats.is_sharded).to.equal(false);
         });
       });
     });

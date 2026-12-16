@@ -476,6 +476,29 @@ describe('Collections', () => {
     ]);
   });
 
+  it('renders the Sharded column only when showShardedColumn is set', function () {
+    renderCollectionsList({
+      showShardedColumn: true,
+      collections: [
+        createCollection({ name: 'a', is_sharded: true }),
+        createCollection({ name: 'b', is_sharded: false }),
+        createCollection({ name: 'c' }),
+        createCollection({ name: 'v', type: 'view', is_sharded: true }),
+      ],
+    });
+
+    const result = inspectTable(screen, 'collections-list');
+    expect(result.columns).to.include('Sharded');
+    expect(result.getColumn('Sharded')).to.deep.equal(['Yes', 'No', '-', '-']);
+  });
+
+  it('does not render the Sharded column by default', function () {
+    renderCollectionsList({ collections: colls });
+
+    const result = inspectTable(screen, 'collections-list');
+    expect(result.columns).to.not.include('Sharded');
+  });
+
   it('renders loaders while still loading data', function () {
     renderCollectionsList({
       collections: colls.map((coll) => {

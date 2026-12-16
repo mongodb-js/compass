@@ -159,6 +159,7 @@ const CollectionModel = AmpersandModel.extend(debounceActions(['fetch']), {
     index_size: 'number',
     bucket_count: 'number',
     avg_bucket_size: 'number',
+    is_sharded: 'boolean',
   },
   derived: {
     ns: {

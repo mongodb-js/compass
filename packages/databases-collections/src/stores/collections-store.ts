@@ -40,6 +40,7 @@ export function activatePlugin(
       instance: {
         isWritable: instance.isWritable,
         isDataLake: instance.dataLake.isDataLake,
+        isSharded: instance.topologyDescription.type === 'Sharded',
       },
     },
     applyMiddleware(
@@ -70,6 +71,10 @@ export function activatePlugin(
   on(database, 'remove:collections', onCollectionsChanged);
 
   on(instance, 'change:dataLake.isDataLake', () => {
+    store.dispatch(instanceChanged(instance));
+  });
+
+  on(instance, 'change:topologyDescription.type', () => {
     store.dispatch(instanceChanged(instance));
   });
 
