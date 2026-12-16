@@ -118,17 +118,17 @@ export function ImportConnectionsModal({
     ];
   }, [connectionList]);
 
-  const enableConnectionFolders = usePreference('enableConnectionFolders');
+  const enableConnectionFoldersUI = usePreference('enableConnectionFoldersUI');
   const groups = useMemo(
     () =>
-      enableConnectionFolders
+      enableConnectionFoldersUI
         ? groupByFolder(
             displayConnectionList,
             fileFolders.folders,
             fileFolders.folderAssignments
           )
         : null,
-    [enableConnectionFolders, displayConnectionList, fileFolders]
+    [enableConnectionFoldersUI, displayConnectionList, fileFolders]
   );
 
   const listProps = {

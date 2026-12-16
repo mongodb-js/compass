@@ -752,7 +752,7 @@ describe('Multiple Connections Sidebar Component', function () {
           folderStorage = new InMemoryFolderStorage();
           doRender(undefined, [savedFavoriteConnection], undefined, {
             folderStorage,
-            preferences: { enableConnectionFolders: true },
+            preferences: { enableConnectionFoldersUI: true },
           });
           await waitFor(() => screen.getByRole('tree'));
         });
@@ -837,7 +837,7 @@ describe('Multiple Connections Sidebar Component', function () {
             undefined,
             [savedFavoriteConnection, savedRecentConnection],
             undefined,
-            { folderStorage, preferences: { enableConnectionFolders: true } }
+            { folderStorage, preferences: { enableConnectionFoldersUI: true } }
           );
           await waitFor(() => screen.getByRole('tree'));
 
@@ -977,7 +977,7 @@ describe('Multiple Connections Sidebar Component', function () {
     let connectionStorage: InMemoryConnectionStorage;
 
     const renderWithFolders = async (
-      enableConnectionFolders: boolean,
+      enableConnectionFoldersUI: boolean,
       organization = { folders, assignments }
     ) => {
       folderStorage = new InMemoryFolderStorage(organization);
@@ -992,7 +992,7 @@ describe('Multiple Connections Sidebar Component', function () {
         {
           folderStorage,
           connectionStorage,
-          preferences: { enableConnectionFolders },
+          preferences: { enableConnectionFoldersUI },
         }
       );
       await waitFor(() => screen.getByRole('tree'));

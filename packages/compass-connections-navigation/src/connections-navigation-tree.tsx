@@ -106,12 +106,12 @@ const ConnectionsNavigationTree: React.FunctionComponent<
     enableShell: preferencesShellEnabled,
     readOnly: preferencesReadOnly,
     readWrite: preferencesReadWrite,
-    enableConnectionFolders: isFoldersEnabled,
+    enableConnectionFoldersUI: isFoldersEnabled,
   } = usePreferences([
     'enableShell',
     'readOnly',
     'readWrite',
-    'enableConnectionFolders',
+    'enableConnectionFoldersUI',
   ]);
   const isRenameCollectionEnabled = !preferencesReadWrite;
 

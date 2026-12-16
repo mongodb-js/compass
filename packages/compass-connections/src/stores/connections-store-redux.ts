@@ -2542,7 +2542,7 @@ export const importConnections = (options: {
       try {
         const connectionIds =
           await connectionStorage.importConnections(options);
-        if (preferences.getPreferences().enableConnectionFolders) {
+        if (preferences.getPreferences().enableConnectionFoldersUI) {
           await importFolders(folderStorage, {
             content: options.content,
             connectionIds,

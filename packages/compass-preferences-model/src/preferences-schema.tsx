@@ -113,7 +113,7 @@ export type InternalUserPreferences = {
   // TODO: Remove this as part of COMPASS-8970.
   enableConnectInNewWindow: boolean;
   showEndOfLifeConnectionModal: boolean;
-  enableConnectionFolders: boolean;
+  enableConnectionFoldersUI: boolean;
   // Derived from the user's Atlas roles (Index Manager + data-access role) in Compass-Web / Data Explorer.
   // Controls whether the user can create/drop regular indexes.
   // This preference does not include Search Index management.
@@ -489,7 +489,7 @@ export const storedUserPreferencesProps: Required<{
     validator: z.boolean().default(true),
     type: 'boolean',
   },
-  enableConnectionFolders: {
+  enableConnectionFoldersUI: {
     ui: false,
     exposedInSettingsUI: [],
     cli: false,

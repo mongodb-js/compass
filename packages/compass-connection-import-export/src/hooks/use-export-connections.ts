@@ -105,7 +105,7 @@ export function useExportConnections({
   }, [protectConnectionStrings, state.removeSecrets]);
 
   const folderStorage = useFolderStorage();
-  const enableConnectionFolders = usePreference('enableConnectionFolders');
+  const enableConnectionFoldersUI = usePreference('enableConnectionFoldersUI');
 
   const { onChangeConnectionList, onChangePassphrase, onCancel } =
     useImportExportConnectionsCommon(setState, finish);
@@ -120,7 +120,7 @@ export function useExportConnections({
       // in the UI, we protect users against combining them by disabling the passphrase input.
       const passphrase = removeSecrets ? '' : state.passphrase;
       try {
-        const folderOrganization = enableConnectionFolders
+        const folderOrganization = enableConnectionFoldersUI
           ? await folderStorage.load()
           : undefined;
         const fileContents = await exportConnectionsImpl({
@@ -152,7 +152,7 @@ export function useExportConnections({
     filename,
     finish,
     folderStorage,
-    enableConnectionFolders,
+    enableConnectionFoldersUI,
   ]);
 
   const onChangeFilename = useCallback((filename: string) => {

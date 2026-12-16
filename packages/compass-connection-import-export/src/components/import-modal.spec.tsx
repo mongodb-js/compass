@@ -37,15 +37,15 @@ describe('ImportConnectionsModal', function () {
   function renderModal({
     open = true,
     connections = [],
-    enableConnectionFolders = false,
+    enableConnectionFoldersUI = false,
   }: {
     open?: boolean;
     connections?: ConnectionInfo[];
-    enableConnectionFolders?: boolean;
+    enableConnectionFoldersUI?: boolean;
   } = {}) {
     return render(<ImportConnectionsModal open={open} setOpen={setOpen} />, {
       connections,
-      preferences: { enableConnectionFolders },
+      preferences: { enableConnectionFoldersUI },
       wrapper: ({ children }) => (
         <FileInputBackendProvider
           createFileInputBackend={() =>
@@ -152,7 +152,7 @@ describe('ImportConnectionsModal', function () {
       })
     );
     const { connectionStorage } = renderModal({
-      enableConnectionFolders: true,
+      enableConnectionFoldersUI: true,
     });
     sandbox
       .stub(connectionStorage, 'deserializeConnections')
@@ -174,7 +174,7 @@ describe('ImportConnectionsModal', function () {
 
   it('lists everything as uncategorized when the file has no folders', async function () {
     const { connectionStorage } = renderModal({
-      enableConnectionFolders: true,
+      enableConnectionFoldersUI: true,
     });
     sandbox
       .stub(connectionStorage, 'deserializeConnections')
