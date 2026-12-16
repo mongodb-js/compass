@@ -226,12 +226,6 @@ export interface CollectionStats {
   index_size: number;
   bucket_count?: number;
   avg_bucket_size?: number;
-  /**
-   * Derived from the number of shards reporting in $collStats, so a sharded
-   * collection whose data lives on a single shard is reported as not sharded.
-   * Undefined when stats were not available.
-   */
-  is_sharded?: boolean;
 }
 
 export interface DataService {
@@ -727,6 +721,18 @@ export interface DataService {
     options?: FetchShardKeyOptions,
     executionOptions?: ExecutionOptions
   ): Promise<ShardKey | null>;
+
+  /**
+   * Names of the sharded collections in a database, read from the
+   * collections config with a single query for the whole database.
+   *
+   * @param databaseName - The database to list sharded collections for.
+   * @param executionOptions - The execution options.
+   */
+  listShardedCollectionNames(
+    databaseName: string,
+    executionOptions?: ExecutionOptions
+  ): Promise<string[]>;
 
   /*** Insert ***/
 

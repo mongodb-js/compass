@@ -151,6 +151,10 @@ function uniqueBy<T extends Record<string, unknown>>(
   return Array.from(new Map(values.map((val) => [val[key], val])).values());
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function isEmptyObject(obj: Record<string, unknown>) {
   return Object.keys(obj).length === 0;
 }
@@ -501,7 +505,6 @@ class DataServiceImpl extends WithLogContext implements DataService {
         freeStorageSize: { $sum: { $toDouble: string } };
         unscaledCollSize: { $sum: { $multiply: unknown[] } };
         nindexes: { $max: string };
-        shardCount: { $sum: number };
         storageSizeType: { $first: { $type: string } };
         freeStorageSizeType: { $first: { $type: string } };
         timeseriesBucketCount?: { $first: string };
@@ -529,8 +532,6 @@ class DataServiceImpl extends WithLogContext implements DataService {
           },
         },
         nindexes: { $max: '$storageStats.nindexes' },
-        // On mongos $collStats returns one document per shard holding data.
-        shardCount: { $sum: 1 },
         // DSC filter storageSize and freeStorageSize out of $collStats for
         // non-internal users. $type reports "missing" for absent fields.
         // $first is enough because the filtering is cluster-wide.
@@ -1623,6 +1624,34 @@ class DataServiceImpl extends WithLogContext implements DataService {
     return docs.length ? docs[0].key : null;
   }
 
+  @op(mongoLogId(1_001_000_466))
+  async listShardedCollectionNames(
+    databaseName: string,
+    executionOptions?: ExecutionOptions
+  ): Promise<string[]> {
+    const prefix = `${databaseName}.`;
+    const docs = await this.find(
+      'config.collections',
+      {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        _id: { $regex: `^${escapeRegExp(prefix)}` } as any,
+        // unsplittable introduced in SPM-3364 to mark unsharded collections
+        // that are still being tracked in the catalog
+        unsplittable: { $ne: true },
+        // Servers before 5.0 keep dropped collections here with dropped: true
+        dropped: { $ne: true },
+      },
+      { projection: { _id: 1 } },
+      { abortSignal: executionOptions?.abortSignal }
+    );
+    return docs.map((doc) => {
+      const collectionName = String(doc._id).slice(prefix.length);
+      // Servers before 8.0 shard a time series collection through its buckets
+      // collection, so that is the name recorded here.
+      return collectionName.replace(/^system\.buckets\./, '');
+    });
+  }
+
   private async _fetchShardKeyWithSilentFail(
     ...args: Parameters<DataService['fetchShardKey']>
   ): ReturnType<DataService['fetchShardKey']> {
@@ -2393,8 +2422,6 @@ class DataServiceImpl extends WithLogContext implements DataService {
       index_size: data.totalIndexSize ?? 0,
       bucket_count: data.bucket_count,
       avg_bucket_size: data.avg_bucket_size,
-      is_sharded:
-        data.shardCount === undefined ? undefined : data.shardCount > 1,
     };
   }
 

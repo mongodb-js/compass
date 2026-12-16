@@ -248,11 +248,7 @@ function collectionColumns({
             }
 
             const type = collection.type as string;
-            if (
-              type === 'view' ||
-              !enableDbAndCollStats ||
-              collection.is_sharded === undefined
-            ) {
+            if (type === 'view' || collection.is_sharded === undefined) {
               return '-';
             }
 

@@ -751,8 +751,15 @@ describe('DataService', function () {
             'collection'
           );
           expect(stats.name).to.equal(testCollectionName);
-          expect(stats.is_sharded).to.equal(false);
         });
+      });
+    });
+
+    describe('#listShardedCollectionNames', function () {
+      it('returns no collections when not connected to a sharded cluster', async function () {
+        const names =
+          await dataService.listShardedCollectionNames(testDatabaseName);
+        expect(names).to.deep.equal([]);
       });
     });
 
