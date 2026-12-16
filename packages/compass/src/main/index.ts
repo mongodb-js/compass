@@ -163,7 +163,7 @@ async function main(): Promise<void> {
       const storages = {
         connectionStorage: getCompassMainConnectionStorage(),
         folderStorage: CompassApplication.preferences.getPreferences()
-          .enableConnectionFolders
+          .enableFoldersForConnections
           ? getCompassMainFolderStorage()
           : undefined,
       };
