@@ -84,6 +84,23 @@ describe('PropertyField', function () {
       expect(infoIcon).to.exist;
       expect(infoIcon.closest('a')?.href).to.equal(getIndexHelpLink('HIDDEN'));
     });
+
+    it('renders prepare unique badge', function () {
+      render(
+        <PropertyField
+          cardinality={'single'}
+          extra={{ prepareUnique: true }}
+          properties={['prepareUnique']}
+        />
+      );
+      const badge = screen.getByTestId('PREPARE UNIQUE-badge');
+      expect(badge.textContent).to.equal('PREPARE UNIQUE');
+      expect(
+        within(badge)
+          .getByRole('img', { name: /info with circle icon/i })
+          .closest('a')?.href
+      ).to.equal(getIndexHelpLink('prepareUnique'));
+    });
   });
 
   describe('getPropertyTooltip', function () {
@@ -101,6 +118,19 @@ describe('PropertyField', function () {
           partialFilterExpression: { _id: true },
         })
       ).to.equal(`partialFilterExpression: ${JSON.stringify({ _id: true })}`);
+    });
+
+    it('returns collation tooltip', function () {
+      expect(
+        getPropertyTooltip('collation', {
+          collation: { locale: 'en', strength: 2, caseLevel: false },
+        })
+      ).to.equal('locale: en\nstrength: 2\ncaseLevel: false');
+    });
+
+    it('returns prepareUnique tooltip', function () {
+      expect(getPropertyTooltip('prepareUnique', { prepareUnique: true })).to
+        .not.be.null;
     });
 
     it('returns null for unsupported properties', function () {

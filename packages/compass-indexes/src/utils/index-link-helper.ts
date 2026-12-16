@@ -2,6 +2,8 @@ const HELP_URLS = {
   SINGLE: 'https://docs.mongodb.org/manual/core/index-single/',
   COMPOUND: 'https://docs.mongodb.org/manual/core/index-compound/',
   UNIQUE: 'https://docs.mongodb.org/manual/core/index-unique/',
+  PREPAREUNIQUE:
+    'https://www.mongodb.com/docs/manual/reference/command/collMod/#convert-an-existing-index-to-a-unique-index',
   PARTIAL: 'https://docs.mongodb.org/manual/core/index-partial/',
   SPARSE: 'https://docs.mongodb.org/manual/core/index-sparse/',
   TTL: 'https://docs.mongodb.org/manual/core/index-ttl/',
@@ -27,7 +29,8 @@ const HELP_URLS = {
 };
 
 export type HELP_URL_KEY =
-  | 'shardKey' // The only camelCase key at the moment.
+  | 'shardKey'
+  | 'prepareUnique'
   | Uppercase<keyof typeof HELP_URLS>
   | Lowercase<keyof typeof HELP_URLS>;
 

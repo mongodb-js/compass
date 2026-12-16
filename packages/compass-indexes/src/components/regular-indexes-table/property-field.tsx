@@ -12,6 +12,10 @@ const containerStyles = css({
   alignItems: 'baseline',
 });
 
+const tooltipBodyStyles = css({
+  whiteSpace: 'pre-line',
+});
+
 const partialTooltip = (partialFilterExpression: unknown) => {
   return `partialFilterExpression: ${JSON.stringify(partialFilterExpression)}`;
 };
@@ -19,6 +23,15 @@ const partialTooltip = (partialFilterExpression: unknown) => {
 const ttlTooltip = (expireAfterSeconds: string) => {
   return `expireAfterSeconds: ${expireAfterSeconds}`;
 };
+
+const collationTooltip = (collation: Record<string, unknown>) => {
+  return Object.entries(collation)
+    .map(([key, value]) => `${key}: ${String(value)}`)
+    .join('\n');
+};
+
+const PREPARE_UNIQUE_TOOLTIP =
+  'Inserts and updates that would create duplicate keys are rejected. Existing duplicates must be resolved before converting this index to unique.';
 
 export const getPropertyTooltip = (
   property: string,
@@ -32,17 +45,30 @@ export const getPropertyTooltip = (
     return partialTooltip(extra.partialFilterExpression);
   }
 
+  if (property === 'collation' && typeof extra.collation === 'object') {
+    return collationTooltip(extra.collation);
+  }
+
+  if (property === 'prepareUnique') {
+    return PREPARE_UNIQUE_TOOLTIP;
+  }
+
   return null;
 };
 
 const HIDDEN_INDEX_TEXT = 'HIDDEN';
 const SHARD_KEY_INDEX_TEXT = 'SHARD KEY';
+const PREPARE_UNIQUE_INDEX_TEXT = 'PREPARE UNIQUE';
 
 export const getPropertyText = (
   property: RegularIndex['properties'][number]
 ): string => {
   if (property === 'shardKey') {
     return SHARD_KEY_INDEX_TEXT;
+  }
+
+  if (property === 'prepareUnique') {
+    return PREPARE_UNIQUE_INDEX_TEXT;
   }
 
   return property;
@@ -67,7 +93,7 @@ const PropertyBadgeWithTooltip: React.FunctionComponent<{
       )}
       triggerEvent="hover"
     >
-      <Body>{tooltip}</Body>
+      <Body className={tooltipBodyStyles}>{tooltip}</Body>
     </Tooltip>
   );
 };
