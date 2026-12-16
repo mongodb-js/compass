@@ -222,7 +222,7 @@ describe('ImportConnectionsModal', function () {
       .resolves([connection('id1', 'name1'), connection('id2', 'name2')]);
     const importConnections = sandbox
       .stub(connectionStorage, 'importConnections')
-      .resolves();
+      .resolves([]);
 
     await selectFile();
     toggleConnection('id2');
@@ -246,7 +246,7 @@ describe('ImportConnectionsModal', function () {
       .resolves([connection('id1', 'name1')]);
     const importConnections = sandbox
       .stub(connectionStorage, 'importConnections')
-      .resolves();
+      .resolves([]);
 
     const passphraseInput = screen.getByTestId(
       'conn-import-export-passphrase-input'

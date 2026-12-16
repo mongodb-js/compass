@@ -106,8 +106,8 @@ class CompassRendererConnectionStorage implements ConnectionStorage {
     content: string;
     options?: ImportConnectionOptions | undefined;
     signal?: AbortSignal | undefined;
-  }): Promise<void> {
-    await this.ipc.importConnections(args);
+  }): Promise<string[]> {
+    return await this.ipc.importConnections(args);
   }
 }
 

@@ -41,7 +41,6 @@ describe('Connection Import / Export', function () {
   let tmpdir: string;
   let i = 0;
   let telemetry: Telemetry;
-  let isFirstRun = false;
 
   const getTrackedEvents = (): any[] =>
     telemetry.events().filter((e: any) => e.type === 'track');
@@ -129,6 +128,7 @@ describe('Connection Import / Export', function () {
   for (const variant of variants) {
     it(`can export and import connections through the CLI, ${variant}`, async function () {
       const file = path.join(tmpdir, 'file');
+      const folderName = 'CLI folder';
       const passphraseArgs =
         variant === 'encrypted'
           ? [`--passphrase=${passphrase}`]
@@ -141,21 +141,33 @@ describe('Connection Import / Export', function () {
         // Open compass, create and save favorite
         const compass = await init(
           subtestTitle(this.test, 'Favoriting connection'),
-          { firstRun: isFirstRun }
+          // A clean profile, so a failed variant's leftovers don't break this one
+          { firstRun: true }
         );
-
-        isFirstRun = false;
 
         try {
           const { browser } = compass;
 
+          await browser.clickVisible(Selectors.SidebarCreateFolderButton);
+          await browser.submitFolderModal(
+            folderName,
+            'Create and add connections'
+          );
+          await browser.clickVisible('aria/Skip');
+          await browser.$('aria/Skip').waitForDisplayed({ reverse: true });
+
           // open the connection modal so we can fill in the connection string
           await browser.clickVisible(Selectors.SidebarNewConnectionButton);
+          await browser.waitForOpenModal(Selectors.ConnectionModal);
 
           await browser.setValueVisible(
             Selectors.ConnectionFormStringInput,
             connectionString
           );
+          await browser.selectOption({
+            selectSelector: Selectors.ConnectionFormConnectionFolder,
+            optionText: folderName,
+          });
 
           await waitForConnections();
           await browser.saveFavorite(favoriteName, 'Orange');
@@ -176,7 +188,12 @@ describe('Connection Import / Export', function () {
         ]);
 
         const contents = JSON.parse(await fs.readFile(file, 'utf8'));
-        verifyExportedFile(contents, variant);
+        const conn = verifyExportedFile(contents, variant);
+        const folder = contents.folders.find(
+          ({ name }: { name: string }) => name === folderName
+        );
+        expect(folder).to.exist;
+        expect(contents.folderAssignments[conn.id]).to.equal(folder.id);
 
         const newEvents = getTrackedEvents().slice(existingEventsCount);
         expect(newEvents).to.have.lengthOf(1);
@@ -195,6 +212,8 @@ describe('Connection Import / Export', function () {
         );
         try {
           const { browser } = compass;
+          // The import has to recreate the folder, not find a leftover one.
+          await browser.deleteFolder(folderName);
           await browser.selectConnectionMenuItem(
             favoriteName,
             Selectors.RemoveConnectionItem
@@ -232,6 +251,18 @@ describe('Connection Import / Export', function () {
         );
         try {
           const { browser } = compass;
+          await browser.expandFolder(folderName);
+          const connectionTreeItem = browser.$(
+            Selectors.sidebarConnectionTreeItem(favoriteName)
+          );
+          await connectionTreeItem.waitForDisplayed();
+          // Level 2 means the connection is nested in the folder.
+          expect(await connectionTreeItem.getAttribute('aria-level')).to.equal(
+            '2'
+          );
+          // Uncategorized again, so the connection menu can be opened the
+          // same way as in the other variants' steps.
+          await browser.deleteFolder(folderName);
           await verifyAndRemoveImportedFavorite(browser, favoriteName, variant);
         } finally {
           await cleanup(compass);

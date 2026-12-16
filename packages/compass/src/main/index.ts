@@ -15,6 +15,10 @@ import {
   doExportConnections,
 } from './import-export-connections';
 import {
+  getCompassMainConnectionStorage,
+  getCompassMainFolderStorage,
+} from '@mongodb-js/connection-storage/main';
+import {
   parseAndValidateGlobalPreferences,
   getHelpText,
   getExampleConfigFile,
@@ -156,6 +160,13 @@ async function main(): Promise<void> {
   if (mode === 'CLI') {
     let exitCode = 0;
     try {
+      const storages = {
+        connectionStorage: getCompassMainConnectionStorage(),
+        folderStorage: CompassApplication.preferences.getPreferences()
+          .enableConnectionFolders
+          ? getCompassMainFolderStorage()
+          : undefined,
+      };
       if (
         importExportOptions.exportConnections &&
         importExportOptions.importConnections
@@ -177,18 +188,20 @@ async function main(): Promise<void> {
       if (importExportOptions.exportConnections) {
         await doExportConnections(
           importExportOptions.exportConnections,
-          importExportOptions
+          importExportOptions,
+          storages
         );
       }
       if (importExportOptions.importConnections) {
         await doImportConnections(
           importExportOptions.importConnections,
-          importExportOptions
+          importExportOptions,
+          storages
         );
       }
     } catch (err: any) {
       // eslint-disable-next-line no-console
-      console.error('Failed to perform operation', err?.messsage ?? err);
+      console.error('Failed to perform operation', err?.message ?? err);
       exitCode = 1;
     } finally {
       await CompassApplication.runExitHandlers();

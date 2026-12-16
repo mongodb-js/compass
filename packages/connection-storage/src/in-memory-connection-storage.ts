@@ -54,8 +54,8 @@ export class InMemoryConnectionStorage implements ConnectionStorage {
     return Promise.resolve();
   }
 
-  importConnections(): Promise<void> {
-    return Promise.resolve();
+  importConnections(): Promise<string[]> {
+    return Promise.resolve([]);
   }
 
   exportConnections(): Promise<string> {
