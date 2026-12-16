@@ -21,11 +21,11 @@ const connections = [
 ];
 
 function renderModal({
-  enableConnectionFoldersUI = true,
-}: { enableConnectionFoldersUI?: boolean } = {}) {
+  enableFoldersForConnections = true,
+}: { enableFoldersForConnections?: boolean } = {}) {
   return render(<ExportConnectionsModal open setOpen={() => {}} />, {
     connections,
-    preferences: { enableConnectionFoldersUI },
+    preferences: { enableFoldersForConnections },
     folderStorage: new InMemoryFolderStorage({
       folders: [
         { id: 'f-zeta', name: 'Zeta' },
@@ -69,7 +69,7 @@ describe('ExportConnectionsModal', function () {
   });
 
   it('renders a flat list when folders are disabled', function () {
-    renderModal({ enableConnectionFoldersUI: false });
+    renderModal({ enableFoldersForConnections: false });
 
     expect(screen.getByTestId('select-id1')).to.exist;
     expect(screen.queryByTestId('select-list-no-group')).to.equal(null);

@@ -129,7 +129,7 @@ describe('Connection folders', function () {
 
   it('organizes connections into folders', async function () {
     // Existing connections stay uncategorized
-    await browser.setFeature('enableConnectionFoldersUI', true);
+    await browser.setFeature('enableFoldersForConnections', true);
     await browser.$(Selectors.SidebarCreateFolderButton).waitForDisplayed();
     await expectSidebarTree(browser, [first, second]);
 
@@ -233,7 +233,7 @@ describe('Connection folders', function () {
     await cleanup(compass);
     compass = await init(this.test?.fullTitle(), { firstRun: false });
     browser = compass.browser;
-    await browser.setFeature('enableConnectionFoldersUI', true);
+    await browser.setFeature('enableFoldersForConnections', true);
 
     await browser.expandFolder('Work');
     await browser.expandFolder('Side projects');
@@ -284,7 +284,7 @@ describe('Connection folders', function () {
   });
 
   it('hides folders and disables dragging when folders are disabled', async function () {
-    await browser.setFeature('enableConnectionFoldersUI', false);
+    await browser.setFeature('enableFoldersForConnections', false);
     await browser
       .$(Selectors.SidebarCreateFolderButton)
       .waitForDisplayed({ reverse: true });
@@ -297,7 +297,7 @@ describe('Connection folders', function () {
     // Would take the connection out of Work if dragging were enabled
     await dragConnection(browser, second, Selectors.sidebarConnection(first));
 
-    await browser.setFeature('enableConnectionFoldersUI', true);
+    await browser.setFeature('enableFoldersForConnections', true);
     await browser.expandFolder('Work');
     await browser.expandFolder('Side projects');
     await expectSidebarTree(browser, [

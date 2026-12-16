@@ -296,7 +296,7 @@ describe('useExportConnections', function () {
     const { result, connectionStorage } = renderUseExportConnectionsHook(
       {},
       {
-        preferences: { enableConnectionFoldersUI: true },
+        preferences: { enableFoldersForConnections: true },
         folderStorage,
       }
     );
@@ -325,7 +325,7 @@ describe('useExportConnections', function () {
     const { result, connectionStorage } = renderUseExportConnectionsHook(
       {},
       {
-        preferences: { enableConnectionFoldersUI: false },
+        preferences: { enableFoldersForConnections: false },
         folderStorage,
       }
     );

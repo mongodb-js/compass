@@ -117,7 +117,7 @@ const ConnectionModal: React.FunctionComponent<ConnectionModalProps> = ({
   ...props
 }) => {
   const formPreferences = useConnectionFormPreferences();
-  const isFoldersEnabled = usePreference('enableConnectionFoldersUI');
+  const isFoldersEnabled = usePreference('enableFoldersForConnections');
 
   const {
     disableEditingConnectedConnection,

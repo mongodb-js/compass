@@ -332,16 +332,18 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
     'enableCreatingNewConnections'
   );
 
-  const enableConnectionFoldersUI = usePreference('enableConnectionFoldersUI');
+  const enableFoldersForConnections = usePreference(
+    'enableFoldersForConnections'
+  );
   const { folders, folderAssignments } = useFolders();
 
   const sidebarFolders = useMemo(
-    () => (enableConnectionFoldersUI ? folders : []),
-    [enableConnectionFoldersUI, folders]
+    () => (enableFoldersForConnections ? folders : []),
+    [enableFoldersForConnections, folders]
   );
   const sidebarFolderAssignments = useMemo(
-    () => (enableConnectionFoldersUI ? folderAssignments : {}),
-    [enableConnectionFoldersUI, folderAssignments]
+    () => (enableFoldersForConnections ? folderAssignments : {}),
+    [enableFoldersForConnections, folderAssignments]
   );
 
   // One modal for create, rename and create-and-move; the target is kept after
@@ -610,7 +612,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
         icon: <ChevronCollapse width={14} height={14} />,
       },
     ];
-    if (enableConnectionFoldersUI) {
+    if (enableFoldersForConnections) {
       actions.push({
         action: 'create-folder',
         label: 'Create folder',
@@ -628,7 +630,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
 
     // The actions above stay inline and import/export collapse into the "..."
     // menu. Two is the count the header has always used without folders.
-    const inlineActionCount = enableConnectionFoldersUI ? actions.length : 2;
+    const inlineActionCount = enableFoldersForConnections ? actions.length : 2;
 
     if (supportsConnectionImportExport) {
       actions.push(
@@ -649,7 +651,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
   }, [
     supportsConnectionImportExport,
     enableCreatingNewConnections,
-    enableConnectionFoldersUI,
+    enableFoldersForConnections,
   ]);
 
   const onMoveConnectionToFolder = useCallback(
@@ -1048,7 +1050,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           )}
         </div>
       ) : null}
-      {enableConnectionFoldersUI && (
+      {enableFoldersForConnections && (
         <FolderModal
           open={isFolderModalOpen}
           title={
@@ -1072,7 +1074,7 @@ const ConnectionsNavigation: React.FC<ConnectionsNavigationProps> = ({
           connectionsStep={folderModalConnectionsStep}
         />
       )}
-      {enableConnectionFoldersUI && colorModalFolder && (
+      {enableFoldersForConnections && colorModalFolder && (
         <FolderColorModal
           open={isColorModalOpen}
           folderName={colorModalFolder.name}
