@@ -37,7 +37,11 @@ class TopComponent extends React.Component {
     );
 
     if (!DBErrorStore.ops.top) {
-      this.unsubscribeError = DBErrorStore.listen(this.stop.bind(this));
+      this.unsubscribeError = DBErrorStore.listen((errors) => {
+        if (DBErrorStore.shouldStopPolling(errors)) {
+          this.stop();
+        }
+      });
       this.timer = timer.interval(() => {
         Actions.top();
       }, this.props.interval);

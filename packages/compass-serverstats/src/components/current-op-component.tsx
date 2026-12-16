@@ -61,8 +61,10 @@ const CurrentOpComponent: React.FunctionComponent<{
       const timerInterval = timer.interval(() => {
         Actions.currentOp();
       }, interval);
-      const unsubscribe = DBErrorStore.listen(() => {
-        timerInterval.stop();
+      const unsubscribe = DBErrorStore.listen((errors: { ops: string }[]) => {
+        if (DBErrorStore.shouldStopPolling(errors)) {
+          timerInterval.stop();
+        }
       });
       return () => {
         timerInterval.stop();
