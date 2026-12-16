@@ -201,7 +201,7 @@ async function main(): Promise<void> {
       }
     } catch (err: any) {
       // eslint-disable-next-line no-console
-      console.error('Failed to perform operation', err?.messsage ?? err);
+      console.error('Failed to perform operation', err?.message ?? err);
       exitCode = 1;
     } finally {
       await CompassApplication.runExitHandlers();
