@@ -273,7 +273,7 @@ interface RunAdministrationCommand {
   ): Promise<ListCollectionsResult<CollectionInfoNameOnly>>;
   (
     db: Db,
-    spec: { killOp: 1; id: number; comment?: string },
+    spec: { killOp: 1; op: number | string; comment?: string },
     options?: RunCommandOptions
   ): Promise<{ info: string; ok: 1 }>;
   (

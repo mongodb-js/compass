@@ -397,6 +397,10 @@ export const sidebarConnection = (connectionName: string): string => {
   return `${Sidebar} [data-connection-name="${connectionName}"]`;
 };
 
+export const sidebarConnectionTreeItem = (connectionName: string): string => {
+  return `${SidebarTreeItems}:has([data-connection-name="${connectionName}"])`;
+};
+
 export const sidebarConnectionButton = (connectionName: string): string => {
   return `${sidebarConnection(
     connectionName

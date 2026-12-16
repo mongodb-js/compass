@@ -52,9 +52,10 @@ export interface ConnectionStorage {
     signal?: AbortSignal;
   }): Promise<string>;
 
+  /** Resolves with the ids of the imported connections. */
   importConnections?(args: {
     content: string;
     options?: ImportConnectionOptions;
     signal?: AbortSignal;
-  }): Promise<void>;
+  }): Promise<string[]>;
 }

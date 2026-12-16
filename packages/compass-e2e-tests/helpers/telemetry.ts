@@ -16,7 +16,12 @@ export type Telemetry = {
   screens: () => string[];
 };
 
-export type LogEntry = Omit<MongoLogEntry, 'id'> & { id: number };
+export type LogEntry = Omit<MongoLogEntry, 'id'> & {
+  id: number;
+  /** Set on lines written by a utility process */
+  utility?: string;
+  pid?: number;
+};
 
 function startFakeTelemetry(): Promise<Telemetry> {
   let tracking: any[] = [];

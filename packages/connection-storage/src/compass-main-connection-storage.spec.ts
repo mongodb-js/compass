@@ -655,13 +655,14 @@ describe('ConnectionStorage', function () {
         CONNECTIONS.map(({ id }) => connectionStorage.delete({ id }))
       );
 
-      await connectionStorage.importConnections({
+      const importedIds = await connectionStorage.importConnections({
         content: exportedConnections,
         options: {
           filterConnectionIds: [CONNECTIONS[1].id],
         },
       });
 
+      expect(importedIds).to.deep.equal([CONNECTIONS[1].id]);
       const expectedConnections = await connectionStorage.loadAll();
       expect(expectedConnections).to.deep.equal([CONNECTIONS[1]]);
     });
