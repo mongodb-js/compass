@@ -58,6 +58,22 @@ describe('serveDataService', function () {
     );
   });
 
+  it('allows connecting again after a failed connect', async function () {
+    const error = await client
+      .call('connect', {
+        connectionOptions: {
+          connectionString:
+            'mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=100',
+        },
+      })
+      .catch((e: Error) => e);
+    expect(error).to.have.property('name', 'MongoNetworkError');
+    const state = await client.call('connect', {
+      connectionOptions: { connectionString: cluster().connectionString },
+    });
+    expect(state.isConnected).to.equal(true);
+  });
+
   it('runs forwarded methods on the connected data service', async function () {
     await connect();
     await client.call('insertMany', ns, [{ a: 1 }, { a: 2 }], {});

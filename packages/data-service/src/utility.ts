@@ -49,12 +49,13 @@ export function serveDataService(
       if (dataService) {
         throw new Error('The data service is already connected');
       }
-      dataService = new DataServiceImpl(
+      const connecting = new DataServiceImpl(
         connectionOptions,
         logger,
         proxyOptions
       );
-      await dataService.connect({ signal, productName, productDocsLink });
+      await connecting.connect({ signal, productName, productDocsLink });
+      dataService = connecting;
       return stateOf(dataService);
     },
   });
