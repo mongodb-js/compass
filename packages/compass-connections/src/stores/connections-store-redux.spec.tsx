@@ -924,7 +924,7 @@ describe('CompassConnections store', function () {
       sinon.stub(connectionStorage, 'importConnections').resolves(['c1']);
       const folderStorage = new InMemoryFolderStorage();
       const { connectionsStore } = renderCompassConnections({
-        preferences: { enableConnectionFolders: true },
+        preferences: { enableFoldersForConnections: true },
         connectionStorage,
         folderStorage,
       });
@@ -946,7 +946,7 @@ describe('CompassConnections store', function () {
       const folderStorage = new InMemoryFolderStorage();
       sinon.stub(folderStorage, 'save').rejects(new Error('disk full'));
       const { connectionsStore } = renderCompassConnections({
-        preferences: { enableConnectionFolders: true },
+        preferences: { enableFoldersForConnections: true },
         connectionStorage,
         folderStorage,
       });
@@ -966,7 +966,7 @@ describe('CompassConnections store', function () {
       const folderStorage = new InMemoryFolderStorage();
       const saveSpy = sinon.spy(folderStorage, 'save');
       const { connectionsStore } = renderCompassConnections({
-        preferences: { enableConnectionFolders: false },
+        preferences: { enableFoldersForConnections: false },
         folderStorage,
       });
 
