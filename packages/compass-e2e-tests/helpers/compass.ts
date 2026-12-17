@@ -1,5 +1,5 @@
 import { inspect, promisify } from 'node:util';
-import { promises as fs, closeSync, rmdirSync } from 'node:fs';
+import { promises as fs, closeSync, readdirSync, rmdirSync } from 'node:fs';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import type { ExecFileOptions, ExecFileException } from 'node:child_process';
@@ -869,21 +869,7 @@ async function startCompassElectron(
   let browser: CompassBrowser;
 
   try {
-    try {
-      browser = (await remote(options)) as CompassBrowser;
-    } catch (error) {
-      // Squirrel's exe is a stub that starts the real app and exits;
-      // retrying attaches to that "real" app.
-      if (
-        error instanceof Error &&
-        error.message.includes('Chrome instance exited')
-      ) {
-        debug('Chrome instance exited while creating the session, retrying');
-        browser = (await remote(options)) as CompassBrowser;
-      } else {
-        throw error;
-      }
-    }
+    browser = (await remote(options)) as CompassBrowser;
     // https://webdriver.io/docs/best-practices/file-download/#configuring-chromium-browser-downloads
     const page = await browser.getPuppeteer();
     const cdpSession = await page.target().createCDPSession();
@@ -1166,8 +1152,15 @@ export function getCompassBinPath({
   const { name } = packagerOptions;
 
   switch (process.platform) {
-    case 'win32':
-      return path.join(appPath, `${name}.exe`);
+    case 'win32': {
+      // Squirrel installs a stub exe that starts app-<version>/<name>.exe and
+      // exits, which chromedriver treats as a crash. Launch the newest version
+      // directly like the stub does, so auto-update restarts pick it up.
+      const [squirrelAppDir] = readdirSync(appPath)
+        .filter((dir) => dir.startsWith('app-'))
+        .sort((a, b) => semver.rcompare(a.slice(4), b.slice(4)));
+      return path.join(appPath, squirrelAppDir ?? '', `${name}.exe`);
+    }
     case 'linux':
       return path.join(appPath, name);
     case 'darwin':
