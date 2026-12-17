@@ -869,7 +869,21 @@ async function startCompassElectron(
   let browser: CompassBrowser;
 
   try {
-    browser = (await remote(options)) as CompassBrowser;
+    try {
+      browser = (await remote(options)) as CompassBrowser;
+    } catch (error) {
+      // Squirrel's exe is a stub that starts the real app and exits;
+      // retrying attaches to that "real" app.
+      if (
+        error instanceof Error &&
+        error.message.includes('Chrome instance exited')
+      ) {
+        debug('Chrome instance exited while creating the session, retrying');
+        browser = (await remote(options)) as CompassBrowser;
+      } else {
+        throw error;
+      }
+    }
     // https://webdriver.io/docs/best-practices/file-download/#configuring-chromium-browser-downloads
     const page = await browser.getPuppeteer();
     const cdpSession = await page.target().createCDPSession();

@@ -33,7 +33,9 @@ describe('Error states', function () {
     });
 
     await compass.browser
-      .$('*=An error occurred while querying your MongoDB deployment')
+      .$(
+        '//*[contains(text(), "An error occurred while querying your MongoDB deployment")]'
+      )
       .waitForDisplayed();
   });
 
@@ -52,7 +54,7 @@ describe('Error states', function () {
     });
 
     await compass.browser
-      .$("*=If you're experiencing a critical issue, please email support.")
+      .$(`//*[contains(text(), "If you're experiencing a critical issue")]`)
       .waitForDisplayed({ timeout: 30000 });
   });
 });
