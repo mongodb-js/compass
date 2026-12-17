@@ -249,7 +249,7 @@ describe('MongoDB Assistant (with real backend)', function () {
     expect(
       await browser
         .$(Selectors.AssistantChat)
-        .$('*=An error occurred')
+        .$('.//*[contains(text(), "An error occurred")]')
         .isExisting()
     ).to.equal(false);
   });

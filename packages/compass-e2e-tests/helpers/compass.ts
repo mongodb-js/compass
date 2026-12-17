@@ -1,5 +1,5 @@
 import { inspect, promisify } from 'node:util';
-import { promises as fs, closeSync, rmdirSync } from 'node:fs';
+import { promises as fs, closeSync, readdirSync, rmdirSync } from 'node:fs';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import type { ExecFileOptions, ExecFileException } from 'node:child_process';
@@ -1152,8 +1152,15 @@ export function getCompassBinPath({
   const { name } = packagerOptions;
 
   switch (process.platform) {
-    case 'win32':
-      return path.join(appPath, `${name}.exe`);
+    case 'win32': {
+      // Squirrel installs a stub exe that starts app-<version>/<name>.exe and
+      // exits, which chromedriver treats as a crash. Launch the newest version
+      // directly like the stub does, so auto-update restarts pick it up.
+      const [squirrelAppDir] = readdirSync(appPath)
+        .filter((dir) => dir.startsWith('app-'))
+        .sort((a, b) => semver.rcompare(a.slice(4), b.slice(4)));
+      return path.join(appPath, squirrelAppDir ?? '', `${name}.exe`);
+    }
     case 'linux':
       return path.join(appPath, name);
     case 'darwin':
