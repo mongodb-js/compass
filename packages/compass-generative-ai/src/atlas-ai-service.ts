@@ -536,7 +536,10 @@ export class AtlasAiService {
       this.nlqAiModel,
       message,
       options.signal,
-      this.getThreadId(options.input)
+      this.getThreadId(options.input),
+      // The assistant server exports this as a Segment attribute so analytics
+      // can attribute NLQ requests to the tab they originated from.
+      options.type === 'find' ? 'documents' : 'aggregation'
     );
     if (isUnableToFulfillResponse(response)) {
       throw new AtlasAiServiceUnableToFulfillError(

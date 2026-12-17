@@ -898,6 +898,10 @@ describe('AtlasAiService', function () {
           const { analytics_id, ...restOfMetadata } = requestBody.metadata;
           expect(restOfMetadata).to.deep.equal({
             sensitive_storage: 'true',
+            tab:
+              functionName === 'getQueryFromUserInput'
+                ? 'documents'
+                : 'aggregation',
           });
           expect(analytics_id).to.be.a('string').that.is.not.empty;
           expect(requestBody.store, 'store is always false').to.be.false;
