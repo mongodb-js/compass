@@ -129,12 +129,13 @@ describe('PropertyField', function () {
     });
 
     it('returns prepareUnique tooltip', function () {
-      expect(getPropertyTooltip('prepareUnique', { prepareUnique: true })).to
-        .not.be.null;
+      expect(
+        getPropertyTooltip('prepareUnique', { prepareUnique: true })
+      ).to.match(/duplicate keys are rejected/);
     });
 
     it('returns null for unsupported properties', function () {
-      ['unique', 'sparse', 'collation'].forEach(
+      ['unique', 'sparse'].forEach(
         (prop) => expect(getPropertyTooltip(prop, {})).to.be.null
       );
     });

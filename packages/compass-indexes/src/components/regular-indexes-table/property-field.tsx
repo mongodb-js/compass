@@ -31,7 +31,7 @@ const collationTooltip = (collation: Record<string, unknown>) => {
 };
 
 const PREPARE_UNIQUE_TOOLTIP =
-  'Inserts and updates that would create duplicate keys are rejected. Existing duplicates must be resolved before converting this index to unique.';
+  'Inserts and updates that would create duplicate keys are rejected. Resolve existing duplicates before converting this index to unique. Run collMod with dryRun: true to list them.';
 
 export const getPropertyTooltip = (
   property: string,
@@ -45,7 +45,11 @@ export const getPropertyTooltip = (
     return partialTooltip(extra.partialFilterExpression);
   }
 
-  if (property === 'collation' && typeof extra.collation === 'object') {
+  if (
+    property === 'collation' &&
+    extra.collation &&
+    typeof extra.collation === 'object'
+  ) {
     return collationTooltip(extra.collation);
   }
 
