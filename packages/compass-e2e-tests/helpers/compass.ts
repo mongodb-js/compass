@@ -34,7 +34,6 @@ import {
 import {
   MONOREPO_ELECTRON_CHROMIUM_VERSION,
   LOG_PATH,
-  LOG_COVERAGE_PATH,
   COMPASS_DESKTOP_PATH,
   LOG_OUTPUT_PATH,
   LOG_SCREENSHOTS_PATH,
@@ -161,11 +160,6 @@ export const serverSatisfies = (
 // For the user data dirs and logs
 let runCounter = 0;
 
-interface Coverage {
-  main?: string;
-  renderer?: string;
-}
-
 interface RenderLogEntry {
   timestamp: string;
   type: string;
@@ -174,7 +168,6 @@ interface RenderLogEntry {
 }
 interface CompassOptions {
   mode: 'electron' | 'web';
-  writeCoverage?: boolean;
   needsCloseWelcomeModal?: boolean;
 }
 
@@ -182,7 +175,6 @@ export class Compass {
   name: string;
   browser: CompassBrowser;
   mode: 'electron' | 'web';
-  writeCoverage: boolean;
   needsCloseWelcomeModal: boolean;
   renderLogs: RenderLogEntry[];
   logs: { raw: Buffer; structured: LogEntry[] };
@@ -194,16 +186,11 @@ export class Compass {
   constructor(
     name: string,
     browser: CompassBrowser,
-    {
-      mode,
-      writeCoverage = false,
-      needsCloseWelcomeModal = false,
-    }: CompassOptions
+    { mode, needsCloseWelcomeModal = false }: CompassOptions
   ) {
     this.name = name;
     this.browser = browser;
     this.mode = mode;
-    this.writeCoverage = writeCoverage;
     this.needsCloseWelcomeModal = needsCloseWelcomeModal;
     this.logs = { raw: Buffer.from(''), structured: [] };
     this.renderLogs = [];
@@ -499,37 +486,6 @@ export class Compass {
     }
   }
 
-  async captureCoverage() {
-    if (this.mode === 'web') {
-      debug('Coverage not supported by compass-web');
-      return;
-    }
-
-    // coverage
-    debug('Writing coverage');
-    const coverage: Coverage = await this.browser.execute(async () => {
-      const mainCoverage =
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        await require('electron').ipcRenderer.invoke('coverage');
-      return {
-        main: JSON.stringify(mainCoverage, null, 4),
-        renderer: JSON.stringify((window as any).__coverage__, null, 4),
-      };
-    });
-    if (coverage.main) {
-      await fs.writeFile(
-        path.join(LOG_COVERAGE_PATH, `main.${this.name}.log`),
-        coverage.main
-      );
-    }
-    if (coverage.renderer) {
-      await fs.writeFile(
-        path.join(LOG_COVERAGE_PATH, `renderer.${this.name}.log`),
-        coverage.renderer
-      );
-    }
-  }
-
   async stop() {
     debug(`Stopping Compass application [${this.name}]`);
     try {
@@ -546,9 +502,6 @@ export class Compass {
       );
       debug(`Writing Compass application log to ${compassLogPath}`);
       await fs.writeFile(compassLogPath, this.logs.raw);
-      if (this.writeCoverage) {
-        await this.captureCoverage();
-      }
     } catch (err) {
       debug('Failed to capture run info while stopping Compass:', err);
     } finally {
@@ -713,7 +666,6 @@ async function processCommonOpts({
   await fs.mkdir(webdriverLogPath, { recursive: true });
   await fs.mkdir(LOG_OUTPUT_PATH, { recursive: true });
   await fs.mkdir(LOG_SCREENSHOTS_PATH, { recursive: true });
-  await fs.mkdir(LOG_COVERAGE_PATH, { recursive: true });
 
   // https://webdriver.io/docs/options/#webdriver-options
   const webdriverOptions = {
@@ -919,7 +871,6 @@ async function startCompassElectron(
 
   const compass = new Compass(name, browser, {
     mode: 'electron',
-    writeCoverage: !testPackagedApp,
     needsCloseWelcomeModal,
   });
 
@@ -1048,7 +999,6 @@ export async function startBrowser(
 
   const compass = new Compass(name, browser, {
     mode: 'web',
-    writeCoverage: false,
     needsCloseWelcomeModal: false,
   });
 

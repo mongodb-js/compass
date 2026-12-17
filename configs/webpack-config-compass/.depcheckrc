@@ -13,6 +13,5 @@ ignores:
   # used implicitly by the webpack loaders file
   - 'browserslist'
   - '@babel/runtime'
-  - 'babel-plugin-istanbul'
   # recursive
   - 'mongodb-compass'

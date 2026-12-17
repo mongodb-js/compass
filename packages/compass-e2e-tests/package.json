@@ -13,7 +13,6 @@
     "check": "npm run typecheck && npm run lint && npm run depcheck",
     "test": "xvfb-maybe --auto-servernum --server-args=\"-screen 0 1432x840x24\" -- node --experimental-strip-types index.ts",
     "test-ci": "npm run test",
-    "posttest-ci": "npm run coverage-report",
     "test-packaged": "npm run test -- --test-packaged-app",
     "test-packaged-ci": "npm run test-ci -- -- --test-packaged-app",
     "reformat": "npm run eslint . -- --fix && npm run prettier -- --write .",
@@ -26,9 +25,7 @@
     "test-noserver": "env DEBUG=hadron*,mongo*,compass*,xvfb-maybe* npm run test -- --disable-start-stop --mocha-bail",
     "test-noserver-nocompile": "env DEBUG=hadron*,mongo*,compass*,xvfb-maybe* npm run test -- --no-native-modules --no-compile --disable-start-stop --mocha-bail",
     "test-web": "env DEBUG=hadron*,mongo*,compass*,xvfb-maybe* npm run test web",
-    "test-web-noserver": "env DEBUG=hadron*,mongo*,compass*,xvfb-maybe* npm run test web -- --disable-start-stop --mocha-bail",
-    "coverage-merge": "nyc merge .log/coverage .nyc_output/coverage.json",
-    "coverage-report": "npm run coverage-merge && nyc report"
+    "test-web-noserver": "env DEBUG=hadron*,mongo*,compass*,xvfb-maybe* npm run test web -- --disable-start-stop --mocha-bail"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",
@@ -64,7 +61,6 @@
     "mongodb-connection-string-url": "^7.0.3",
     "mongodb-log-writer": "^3.0.9",
     "node-fetch": "^2.7.0",
-    "nyc": "^15.1.0",
     "ps-list": "^8.1.0",
     "puppeteer-core": "^23.10.3",
     "resolve-mongodb-srv": "^1.1.5",

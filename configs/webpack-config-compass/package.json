@@ -65,7 +65,6 @@
     "@cerner/duplicate-package-checker-webpack-plugin": "^2.1.0",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.15",
     "babel-loader": "^10.1.1",
-    "babel-plugin-istanbul": "^5.2.0",
     "browserslist": "^4.29.6",
     "chalk": "^4.1.2",
     "cli-progress": "^3.9.1",

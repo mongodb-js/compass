@@ -34,10 +34,6 @@ export const MOCHA_REPORTER_PATH = requireResolve(
 export const LOG_PATH = path.resolve(E2E_WORKSPACE_PATH, '.log');
 export const LOG_OUTPUT_PATH = path.join(LOG_PATH, 'output');
 export const LOG_SCREENSHOTS_PATH = path.join(LOG_PATH, 'screenshots');
-export const LOG_COVERAGE_PATH = path.join(LOG_PATH, 'coverage');
-// Set coverage to the root of the monorepo so it will be generated for
-// everything and not just packages/compass
-export const COVERAGE_PATH = (process.env.COVERAGE = MONOREPO_ROOT_PATH);
 
 export const ELECTRON_PATH = electronPath;
 export const MONOREPO_ELECTRON_VERSION = JSON.parse(

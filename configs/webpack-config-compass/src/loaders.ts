@@ -110,12 +110,6 @@ export const javascriptLoader = (args: ConfigArgs, web = false) => ({
           require.resolve('@babel/plugin-proposal-decorators'),
           { version: '2023-01' },
         ],
-        args.coverage && [
-          'istanbul',
-          {
-            cwd: args.coverage,
-          },
-        ],
         ['web', 'electron-renderer'].includes(args.target as string) &&
           shouldEnableHotReload(args) &&
           require.resolve('react-refresh/babel'),

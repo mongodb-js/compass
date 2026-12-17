@@ -129,8 +129,6 @@ post:
     params:
       <<: *save-artifact-params
       local_files_include_filter:
-        - src/coverage.tgz
-        - src/packages/compass-e2e-tests/.nyc_output/coverage.json
         - src/all-e2e-logs.tgz
         - src/all-npm-logs.tgz
         - src/all-testserver-logs.tgz
@@ -766,11 +764,9 @@ functions:
           # Start atlas local to test Atlas Search
           source .evergreen/start-atlas-local.sh
 
-          echo "Running E2E tests while collecting coverage..."
+          echo "Running E2E tests against the unpackaged app..."
 
           npm run --unsafe-perm --workspace compass-e2e-tests test-ci -- -- $E2E_COVERAGE_TEST_ARGS
-
-          tar czf coverage.tgz packages/compass-e2e-tests/coverage
 
   test-packaged-app:
     - command: shell.exec
