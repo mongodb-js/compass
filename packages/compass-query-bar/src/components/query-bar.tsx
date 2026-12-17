@@ -301,6 +301,7 @@ export const QueryBar: React.FunctionComponent<QueryBarProps> = ({
     >
       {isAIFeatureEnabled && (
         <QueryAI
+          source={source}
           onClose={() => {
             onHideAIInputClick?.();
           }}

@@ -923,6 +923,32 @@ describe('AtlasAiService', function () {
           expect(res).to.deep.eq(successResponse.response);
         });
 
+        it('forwards the tab from the input to the request metadata', async function () {
+          if (functionName !== 'getQueryFromUserInput') {
+            // Only find queries can be sent from more than one tab.
+            return;
+          }
+          const fetchStub = sandbox
+            .stub()
+            .resolves(streamableFetchMock(successResponse.request));
+          global.fetch = fetchStub;
+
+          await atlasAiService.getQueryFromUserInput({
+            userInput: 'test',
+            signal: new AbortController().signal,
+            connectionId: 'connection-1',
+            collectionName: 'jam',
+            databaseName: 'peanut',
+            requestId: 'abc',
+            enableStorage: true,
+            tab: 'schema',
+          });
+
+          const { args } = fetchStub.firstCall;
+          const requestBody = JSON.parse(args[1].body as string);
+          expect(requestBody.metadata.tab).to.equal('schema');
+        });
+
         describe('thread id', function () {
           const input: GenerativeAiInput = {
             userInput: 'test',

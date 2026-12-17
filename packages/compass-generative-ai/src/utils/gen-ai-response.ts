@@ -9,7 +9,7 @@ export async function getAiQueryResponse(
   message: AiQueryPrompt,
   abortSignal: AbortSignal,
   threadId: string,
-  tab: string
+  tab: 'documents' | 'schema' | 'aggregation'
 ): Promise<string> {
   const { instructions, requestId, analyticsId, sensitiveStorage } =
     message.metadata;

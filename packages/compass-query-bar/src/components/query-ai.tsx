@@ -50,20 +50,37 @@ const useOnSubmitFeedback = (lastAIQueryRequestId: string | null) => {
 
 type QueryAIProps = Omit<
   React.ComponentProps<typeof GenerativeAIInput>,
-  'onSubmitFeedback'
+  'onSubmitFeedback' | 'onSubmitText'
 > & {
   lastAIQueryRequestId: string | null;
+  source?: string;
+  onSubmitText: (
+    userInput: string,
+    tab?: 'documents' | 'schema'
+  ) => Promise<void>;
 };
 
-function QueryAI(props: QueryAIProps) {
+function QueryAI({ source, ...props }: QueryAIProps) {
   // Don't show the feedback options if telemetry is disabled.
   const enableTelemetry = usePreference('trackUsageStatistics');
   const onSubmitFeedback = useOnSubmitFeedback(props.lastAIQueryRequestId);
+
+  // The analytics backend breaks NLQ usage down by the tab the prompt was
+  // sent from. The query bar source names the tab ('crud' is the Documents
+  // tab).
+  const tab = source === 'schema' ? 'schema' : 'documents';
+  const onSubmitText = useCallback(
+    (userInput: string) => {
+      void props.onSubmitText(userInput, tab);
+    },
+    [props.onSubmitText, tab]
+  );
 
   return (
     <GenerativeAIInput
       onSubmitFeedback={enableTelemetry ? onSubmitFeedback : undefined}
       {...props}
+      onSubmitText={onSubmitText}
     />
   );
 }
