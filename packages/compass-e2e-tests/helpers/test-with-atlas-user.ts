@@ -1,5 +1,6 @@
 import type { CompassBrowser } from './compass-browser.ts';
 import { createExternalBrowser } from './compass.ts';
+import { deleteAtlasUser } from './commands/atlas-cloud/utils.ts';
 import {
   assertTestingWithAtlasCloud,
   context,
@@ -39,10 +40,10 @@ export async function deleteAtlasCloudTestUser({
   username,
   session,
 }: AtlasCloudTestUser) {
-  await session
-    .deleteAtlasUser(username, getAtlasCloudEnvironmentFromContext())
-    .catch(() => {});
   await session.deleteSession().catch(() => {});
+  await deleteAtlasUser(username, getAtlasCloudEnvironmentFromContext()).catch(
+    () => {}
+  );
 }
 
 export async function createTestProject(
