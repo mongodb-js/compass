@@ -651,7 +651,10 @@ describe('CompassConnections store', function () {
 
       await connectionsStore.actions.saveEditedConnection(newConnection);
 
-      expect(track).to.have.been.calledWith('Connection Created');
+      expect(track).to.have.been.calledWith(
+        'Connection Created',
+        sinon.match({ num_active_connections: 0, num_inactive_connections: 1 })
+      );
 
       expect(await connectionStorage.load({ id: newConnection.id })).to.exist;
     });

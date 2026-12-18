@@ -4,8 +4,6 @@ import type { ConnectionInfo } from '@mongodb-js/connection-storage/renderer';
 import { createIpcTrack } from '@mongodb-js/compass-telemetry';
 import {
   trackConnectionDisconnectedEvent,
-  trackConnectionCreatedEvent,
-  trackConnectionRemovedEvent,
   getErrorCodeCauseChain,
 } from './telemetry';
 
@@ -34,35 +32,6 @@ describe('Connections telemetry', function () {
     };
 
     expect(event).to.equal('Connection Disconnected');
-    expect(properties).to.deep.equal(expected);
-  });
-
-  it('tracks a connection created event', async function () {
-    const trackEvent = once(process, 'compass:track');
-
-    trackConnectionCreatedEvent(connectionInfo, track);
-    const [{ properties, event }] = await trackEvent;
-
-    const expected = {
-      connection_id: 'TEST',
-      color: connectionInfo.favorite?.color,
-    };
-
-    expect(event).to.equal('Connection Created');
-    expect(properties).to.deep.equal(expected);
-  });
-
-  it('tracks a connection removed event', async function () {
-    const trackEvent = once(process, 'compass:track');
-
-    trackConnectionRemovedEvent(connectionInfo, track);
-    const [{ properties, event }] = await trackEvent;
-
-    const expected = {
-      connection_id: 'TEST',
-    };
-
-    expect(event).to.equal('Connection Removed');
     expect(properties).to.deep.equal(expected);
   });
 
