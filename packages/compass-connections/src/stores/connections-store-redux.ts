@@ -1580,13 +1580,15 @@ function getActiveConnectionsCount(connections: State['connections']) {
 
 function getConnectionsCountsForTelemetry(connections: State['connections']) {
   // Connections that are still being created aren't saved yet
-  const totalConnectionsCount = Object.values(connections.byId).filter(
+  const savedConnections = Object.values(connections.byId).filter(
     ({ isBeingCreated }) => !isBeingCreated
+  );
+  const activeConnectionsCount = savedConnections.filter(({ status }) =>
+    ['connected', 'connecting'].includes(status)
   ).length;
-  const activeConnectionsCount = getActiveConnectionsCount(connections);
   return {
     num_active_connections: activeConnectionsCount,
-    num_inactive_connections: totalConnectionsCount - activeConnectionsCount,
+    num_inactive_connections: savedConnections.length - activeConnectionsCount,
   };
 }
 
