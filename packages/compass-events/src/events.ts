@@ -23,23 +23,30 @@ function addListener(
   es: EventSource,
   event: string,
   listener: Listener,
-  { once = false }: { once?: boolean } = {}
+  options: AddEventListenerOptions = {}
 ) {
   if (isEventTarget(es)) {
-    es.addEventListener(event, listener, { once });
+    es.addEventListener(event, listener, options);
     return;
   }
 
-  if (once) {
+  if (options.once) {
     es.once(event, listener);
   } else {
     es.on(event, listener);
   }
 }
 
-function removeListener(es: EventSource, event: string, listener: Listener) {
+function removeListener(
+  es: EventSource,
+  event: string,
+  listener: Listener,
+  { capture }: EventListenerOptions = {}
+) {
   if (isEventTarget(es)) {
-    es.removeEventListener(event, listener);
+    // An EventTarget keeps capture and non-capture registrations of the same
+    // listener apart, so removal has to name the same phase.
+    es.removeEventListener(event, listener, { capture });
     return;
   }
   es.off(event, listener);
@@ -51,33 +58,41 @@ function removeListener(es: EventSource, event: string, listener: Listener) {
  * with DOM EventTargets and Node.js-style emitters (EventEmitter, Electron's
  * MessagePortMain and parentPort): `listener` gets the event for the former
  * and the emitted arguments for the latter. With `once`, the listener is
- * removed after it first runs.
+ * removed after it first runs. The other `addEventListener` options (`capture`,
+ * `passive`, `signal`) reach an EventTarget as given and mean nothing to an
+ * emitter.
  */
 export function listen<Args extends unknown[]>(
   es: EventSource,
   event: string,
   listener: (...args: Args) => void,
-  { once = false }: { once?: boolean } = {}
+  options: AddEventListenerOptions = {}
 ): Disposable {
-  addListener(es, event, listener as unknown as Listener, { once });
+  addListener(es, event, listener as unknown as Listener, options);
   return {
     [Symbol.dispose]: () =>
-      removeListener(es, event, listener as unknown as Listener),
+      removeListener(es, event, listener as unknown as Listener, options),
   };
 }
 
 /**
- * A utility that helps with writing listener code idiomatically
+ * Listens once for `abort` on `signal`, like `addEventListener`, and returns a
+ * Disposable that removes the listener. A signal that has already aborted
+ * never dispatches `abort` again, so the listener will not run: check
+ * `signal.aborted` (or call `signal.throwIfAborted()`) before adding it.
+ * Unlike Node.js's `events.addAbortListener`, this does not call the listener
+ * for an already aborted signal.
  *
  * @example
  * ```js
+ * signal?.throwIfAborted();
  * using listener = addAbortListener(signal, function () {
  *   console.log('aborted', this.reason);
  * });
  * ```
  *
  * @param signal - if exists adds an abort listener
- * @param listener - the listener to be added to signal
+ * @param listener - called with the signal as `this` when it aborts
  * @returns A disposable that will remove the abort listener
  */
 export function addAbortListener(
