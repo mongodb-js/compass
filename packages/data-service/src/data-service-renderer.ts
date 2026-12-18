@@ -4,7 +4,7 @@ import { RpcClient, openUtilityPort } from '@mongodb-js/compass-events';
 import type { RpcPort } from '@mongodb-js/compass-events';
 import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
 import type { ConnectionOptions } from './connection-options';
-import type connect from './connect';
+import type { connect } from './connect';
 import type {
   ConnectOptions,
   CSFLEMode,

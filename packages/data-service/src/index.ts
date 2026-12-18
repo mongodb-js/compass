@@ -1,4 +1,4 @@
-import type connect from './connect';
+import type { connect } from './connect';
 import type {
   ConnectionOptions,
   ConnectionSshOptions,

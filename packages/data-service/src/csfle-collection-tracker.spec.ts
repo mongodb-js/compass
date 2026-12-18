@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import type { AutoEncryptionOptions, MongoClient } from 'mongodb';
 import type { Binary } from 'bson';
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
-import connect from './connect';
+import { connect } from './connect';
 import type { DataService } from './data-service';
 import type { DataServiceImpl } from './data-service-impl';
 import type { CSFLECollectionTracker } from './csfle-collection-tracker';

@@ -3,7 +3,7 @@ import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
 import { mongoLogId } from './logger';
 
 import type { UnboundDataServiceImplLogger } from './logger';
-import type connect from './connect';
+import type { connect } from './connect';
 import type { DataService } from './data-service';
 import type { ConnectionOptions } from './connection-options';
 
