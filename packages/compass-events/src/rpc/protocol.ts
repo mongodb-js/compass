@@ -9,6 +9,7 @@ import type {
   SerializedError,
   SignalParents,
 } from '@mongodb-js/structured-transfer';
+import { Binary } from 'bson';
 import type { listen } from '../events';
 
 /** The port an RPC runs over: a DOM `MessagePort` or Electron's `MessagePortMain` */
@@ -48,6 +49,14 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
 
 export function reviveTransferred({ bsonValues, decryptedKeys }: Transferred) {
   reviveBSON(bsonValues);
+  for (const [value, type] of bsonValues) {
+    if (type === 'Binary' || type === 'UUID') {
+      // Structured clone turns a Node.js Buffer into a plain Uint8Array, which
+      // lodash's isEqual never equates with the Buffer a local Binary holds
+      const binary = value as Binary;
+      binary.buffer = new Binary(binary.buffer).buffer;
+    }
+  }
   for (const [value, keys] of decryptedKeys) {
     // As the driver defines it
     Object.defineProperty(value, DECRYPTED_KEYS, {

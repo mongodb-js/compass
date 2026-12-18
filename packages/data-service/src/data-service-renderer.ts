@@ -1,9 +1,10 @@
 import { EventEmitter } from 'node:events';
 import ConnectionStringUrl from 'mongodb-connection-string-url';
-import { RpcClient } from '@mongodb-js/compass-events';
+import { RpcClient, openUtilityPort } from '@mongodb-js/compass-events';
 import type { RpcPort } from '@mongodb-js/compass-events';
 import type { DevtoolsProxyOptions } from '@mongodb-js/devtools-proxy-support';
 import type { ConnectionOptions } from './connection-options';
+import type { connect } from './connect';
 import type {
   ConnectOptions,
   CSFLEMode,
@@ -107,6 +108,10 @@ class DataServiceRenderer implements DataService {
     if (notifyDeviceFlow) {
       this._client.on('notifyDeviceFlow', notifyDeviceFlow);
     }
+    // Nothing holds this instance after a failed connect, and the utility
+    // keeps the session until the port closes
+    using closeOnFailure = new DisposableStack();
+    closeOnFailure.use(this._client);
     this._state = await this._client.call(
       'connect',
       {
@@ -120,6 +125,7 @@ class DataServiceRenderer implements DataService {
       },
       signal
     );
+    closeOnFailure.move();
   }
 
   // Shared, so a repeated disconnect (an error toast and the user can both
@@ -539,4 +545,24 @@ class DataServiceRenderer implements DataService {
   }
 }
 
-export { DataServiceRenderer };
+/**
+ * `connect`, with the DataService running in the data-service utility. The
+ * utility logs on its own, so `logger` is not used.
+ */
+async function connectInUtility({
+  connectionOptions,
+  proxyOptions,
+  signal,
+  productName,
+  productDocsLink,
+}: Parameters<typeof connect>[0]): Promise<DataService> {
+  const dataService = new DataServiceRenderer(
+    openUtilityPort('data-service'),
+    connectionOptions,
+    proxyOptions
+  );
+  await dataService.connect({ signal, productName, productDocsLink });
+  return dataService;
+}
+
+export { DataServiceRenderer, connectInUtility };
