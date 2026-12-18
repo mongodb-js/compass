@@ -31,6 +31,7 @@ interface Database extends DatabaseProps {
     nameOnly?: boolean;
     force?: boolean;
   }): Promise<void>;
+  fetchShardedCollections(opts: { dataService: DataService }): Promise<void>;
   on(evt: string, fn: (...args: any) => void);
   off(evt: string, fn: (...args: any) => void);
   removeListener(evt: string, fn: (...args: any) => void);

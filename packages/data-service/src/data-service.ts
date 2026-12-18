@@ -722,6 +722,18 @@ export interface DataService {
     executionOptions?: ExecutionOptions
   ): Promise<ShardKey | null>;
 
+  /**
+   * Names of the sharded collections in a database, read from the
+   * collections config with a single query for the whole database.
+   *
+   * @param databaseName - The database to list sharded collections for.
+   * @param executionOptions - The execution options.
+   */
+  listShardedCollectionNames(
+    databaseName: string,
+    executionOptions?: ExecutionOptions
+  ): Promise<string[]>;
+
   /*** Insert ***/
 
   /**

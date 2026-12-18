@@ -36,6 +36,7 @@ type CollectionsListProps = {
   collectionsLoadingError?: string | null;
   isRefreshing: boolean;
   isEditable: boolean;
+  isSharded: boolean;
   onDeleteCollectionClick(connectionId: string, ns: string): void;
   onCreateCollectionClick(connectionId: string, dbName: string): void;
   onRefreshClick(): void;
@@ -48,6 +49,7 @@ const Collections: React.FunctionComponent<CollectionsListProps> = ({
   collectionsLoadingError,
   isRefreshing,
   isEditable: isInstanceWritable,
+  isSharded,
   onDeleteCollectionClick: _onDeleteCollectionClick,
   onCreateCollectionClick: _onCreateCollectionClick,
   onRefreshClick,
@@ -112,6 +114,7 @@ const Collections: React.FunctionComponent<CollectionsListProps> = ({
       namespace={namespace}
       collections={collections}
       isRefreshing={isRefreshing}
+      showShardedColumn={isSharded}
       {...actions}
     />
   );
@@ -127,6 +130,7 @@ const ConnectedCollections = connect(
       collectionsLoadingError: state.collectionsLoadingStatus.error,
       isRefreshing: state.collectionsLoadingStatus.status === 'refreshing',
       isEditable,
+      isSharded: state.instance.isSharded,
     };
   },
   {
