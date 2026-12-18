@@ -1,6 +1,6 @@
 # Compass Tracking Plan
 
-> Auto-generated on 2026-12-18. Do not edit manually.
+> Auto-generated on 2026-12-17. Do not edit manually.
 > Run `npm run generate-tracking-plan` to regenerate from source.
 
 ## Table of Contents
@@ -986,13 +986,11 @@ This event is fired when users attempts to connect to a server/cluster.
 
 This event is fired when a new connection is saved.
 
-| Property                   | Type                  | Required | Description                                                                           |
-| -------------------------- | --------------------- | -------- | ------------------------------------------------------------------------------------- |
-| `color`                    | `string \| undefined` | No       | The favorite color for the connection created.                                        |
-| `num_active_connections`   | `number`              | Yes      | The number of active (connected or connecting) saved connections, after the creation. |
-| `num_inactive_connections` | `number`              | Yes      | The number of inactive saved connections, after the creation.                         |
-| `is_compass_web`           | `true \| undefined`   | No       |                                                                                       |
-| `connection_id`            | `string \| undefined` | No       | The id of the connection associated to this event.                                    |
+| Property         | Type                  | Required | Description                                        |
+| ---------------- | --------------------- | -------- | -------------------------------------------------- |
+| `color`          | `string \| undefined` | No       | The favorite color for the connection created.     |
+| `is_compass_web` | `true \| undefined`   | No       |                                                    |
+| `connection_id`  | `string \| undefined` | No       | The id of the connection associated to this event. |
 
 ### Connection Disconnected
 
