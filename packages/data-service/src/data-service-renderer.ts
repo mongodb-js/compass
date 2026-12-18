@@ -108,6 +108,10 @@ class DataServiceRenderer implements DataService {
     if (notifyDeviceFlow) {
       this._client.on('notifyDeviceFlow', notifyDeviceFlow);
     }
+    // Nothing holds this instance after a failed connect, and the utility
+    // keeps the session until the port closes
+    using closeOnFailure = new DisposableStack();
+    closeOnFailure.use(this._client);
     this._state = await this._client.call(
       'connect',
       {
@@ -121,6 +125,7 @@ class DataServiceRenderer implements DataService {
       },
       signal
     );
+    closeOnFailure.move();
   }
 
   // Shared, so a repeated disconnect (an error toast and the user can both
