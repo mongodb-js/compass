@@ -98,7 +98,7 @@ describe('PipelineToolbar', function () {
       ).to.exist;
 
       expect(
-        within(settings).getByTestId('pipeline-toolbar-preview-toggle'),
+        within(settings).getByRole('switch', { name: 'Toggle Auto Preview' }),
         'shows auto-preview toggle'
       ).to.exist;
       expect(

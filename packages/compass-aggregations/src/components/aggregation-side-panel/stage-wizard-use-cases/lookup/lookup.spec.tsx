@@ -6,7 +6,7 @@ import sinon from 'sinon';
 import {
   setComboboxValue,
   openComboBox,
-  setInputElementValueByTestId,
+  setInputElementValueByRole,
 } from '../../../../../test/form-helper';
 import type { StageWizardFields } from '..';
 import { LookupForm } from './lookup';
@@ -130,7 +130,7 @@ describe('lookup', function () {
     renderLookupForm({
       onChange: onChange,
     });
-    setInputElementValueByTestId('name-of-the-array-input', 'data');
+    setInputElementValueByRole('textbox', 'Name of the array', 'data');
     const [value, error] = onChange.lastCall.args;
     expect(JSON.parse(value)).to.deep.equal({
       from: '',
@@ -156,7 +156,7 @@ describe('lookup', function () {
     await setComboboxValue(/select collection/i, 'test');
     await setComboboxValue(/select foreign field/i, 'street');
     await setComboboxValue(/select local field/i, 'address');
-    setInputElementValueByTestId('name-of-the-array-input', 'data');
+    setInputElementValueByRole('textbox', 'Name of the array', 'data');
     const [value, error] = onChange.lastCall.args;
     expect(JSON.parse(value)).to.deep.equal({
       from: 'test',

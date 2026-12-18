@@ -36,8 +36,6 @@ function renderSettings(
   );
 }
 
-const largeLimitOptionTestId = 'aggregation-settings-limit-input';
-
 describe('Settings [Component]', function () {
   let applySettingsSpy: sinon.SinonSpy;
   let toggleSettingsIsExpandedSpy: sinon.SinonSpy;
@@ -59,7 +57,7 @@ describe('Settings [Component]', function () {
       renderSettings({
         isExpanded: true,
       });
-      expect(screen.getByTestId(largeLimitOptionTestId)).to.be.visible;
+      expect(screen.getByRole('spinbutton', { name: 'Limit' })).to.be.visible;
     });
 
     describe('When opened', function () {
@@ -105,7 +103,7 @@ describe('Settings [Component]', function () {
     });
 
     it('hides the large limit option', function () {
-      expect(screen.queryByTestId(largeLimitOptionTestId)).to.not.exist;
+      expect(screen.queryByRole('spinbutton', { name: 'Limit' })).to.not.exist;
     });
   });
 });

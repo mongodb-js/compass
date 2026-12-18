@@ -111,11 +111,12 @@ export const setInputElementValue = (
   setInputValue(input, value);
 };
 
-export const setInputElementValueByTestId = (
-  testId: string,
+export const setInputElementValueByRole = (
+  role: 'textbox' | 'spinbutton',
+  name: string | RegExp,
   value: string,
   parentElement?: HTMLElement
 ) => {
-  const input = _getContainer(parentElement).getByTestId(testId);
+  const input = _getContainer(parentElement).getByRole(role, { name });
   setInputValue(input, value);
 };

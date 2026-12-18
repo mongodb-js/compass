@@ -92,8 +92,11 @@ describe('Base Search Index Modal', function () {
 
     describe('default behaviour', function () {
       it('uses the initial index name as the default index name', function () {
-        const inputText: HTMLInputElement = screen.getByTestId(
-          'name-of-search-index'
+        const inputText: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Name of Search Index',
+          }
         );
 
         expect(inputText).to.not.be.null;
@@ -120,9 +123,9 @@ describe('Base Search Index Modal', function () {
             getCodemirrorEditorValue('definition-of-search-index')
           ).to.equal('{}');
         });
-        const button = screen.getByTestId(
-          'search-index-type-vectorSearch-button'
-        ).parentElement;
+        const button = screen.getByRole('radio', {
+          name: 'Vector Search',
+        }).parentElement;
         if (!button) {
           throw new Error(
             'Could not find radio button for vector search option'
@@ -139,8 +142,11 @@ describe('Base Search Index Modal', function () {
 
     describe('form validation', function () {
       it('shows an error when the index name is empty', async function () {
-        const inputText: HTMLInputElement = screen.getByTestId(
-          'name-of-search-index'
+        const inputText: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Name of Search Index',
+          }
         );
 
         userEvent.clear(inputText);
@@ -187,7 +193,7 @@ describe('Base Search Index Modal', function () {
 
       it('submits the modal with the correct type on create search index', async function () {
         userEvent.click(
-          screen.getByTestId('search-index-type-vectorSearch-button'),
+          screen.getByRole('radio', { name: 'Vector Search' }),
           undefined,
           {
             // leafygreen adds pointer-events: none on actually clickable elements
@@ -223,7 +229,7 @@ describe('Base Search Index Modal', function () {
       // TODO(COMPASS-7557): super flaky even on mac
       it.skip('resets the template on type switch', async function () {
         userEvent.click(
-          screen.getByTestId('search-index-type-vectorSearch-button'),
+          screen.getByRole('radio', { name: 'Vector Search' }),
           undefined,
           {
             // leafygreen adds pointer-events: none on actually clickable elements
@@ -239,7 +245,7 @@ describe('Base Search Index Modal', function () {
         });
 
         userEvent.click(
-          screen.getByTestId('search-index-type-search-button'),
+          screen.getByRole('radio', { name: 'Search' }),
           undefined,
           {
             // leafygreen adds pointer-events: none on actually clickable elements
@@ -272,8 +278,11 @@ describe('Base Search Index Modal', function () {
       });
 
       it('changes index name from "default" to "vector_index" when switching to vector search', function () {
-        const inputText: HTMLInputElement = screen.getByTestId(
-          'name-of-search-index'
+        const inputText: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Name of Search Index',
+          }
         );
 
         // Initially the index name should be 'default'
@@ -281,7 +290,7 @@ describe('Base Search Index Modal', function () {
 
         // Switch to vector search
         userEvent.click(
-          screen.getByTestId('search-index-type-vectorSearch-button'),
+          screen.getByRole('radio', { name: 'Vector Search' }),
           undefined,
           {
             skipPointerEventsCheck: true,
@@ -293,13 +302,16 @@ describe('Base Search Index Modal', function () {
       });
 
       it.skip('changes index name from "vector_index" to "default" when switching back to search', async function () {
-        const inputText: HTMLInputElement = screen.getByTestId(
-          'name-of-search-index'
+        const inputText: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Name of Search Index',
+          }
         );
 
         // Switch to vector search first
         userEvent.click(
-          screen.getByTestId('search-index-type-vectorSearch-button'),
+          screen.getByRole('radio', { name: 'Vector Search' }),
           undefined,
           {
             skipPointerEventsCheck: true,
@@ -324,7 +336,7 @@ describe('Base Search Index Modal', function () {
 
         // Switch back to search
         userEvent.click(
-          screen.getByTestId('search-index-type-search-button'),
+          screen.getByRole('radio', { name: 'Search' }),
           undefined,
           {
             skipPointerEventsCheck: true,
@@ -338,8 +350,11 @@ describe('Base Search Index Modal', function () {
       });
 
       it('does not change index name when switching to vector search if name is not "default"', function () {
-        const inputText: HTMLInputElement = screen.getByTestId(
-          'name-of-search-index'
+        const inputText: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Name of Search Index',
+          }
         );
 
         // Change the index name to something custom
@@ -350,7 +365,7 @@ describe('Base Search Index Modal', function () {
 
         // Switch to vector search
         userEvent.click(
-          screen.getByTestId('search-index-type-vectorSearch-button'),
+          screen.getByRole('radio', { name: 'Vector Search' }),
           undefined,
           {
             skipPointerEventsCheck: true,
@@ -362,13 +377,16 @@ describe('Base Search Index Modal', function () {
       });
 
       it.skip('does not change index name when switching to search if name is not "vector_index"', async function () {
-        const inputText: HTMLInputElement = screen.getByTestId(
-          'name-of-search-index'
+        const inputText: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+          'textbox',
+          {
+            name: 'Name of Search Index',
+          }
         );
 
         // Switch to vector search first
         userEvent.click(
-          screen.getByTestId('search-index-type-vectorSearch-button'),
+          screen.getByRole('radio', { name: 'Vector Search' }),
           undefined,
           {
             skipPointerEventsCheck: true,
@@ -395,7 +413,7 @@ describe('Base Search Index Modal', function () {
 
         // Switch back to search
         userEvent.click(
-          screen.getByTestId('search-index-type-search-button'),
+          screen.getByRole('radio', { name: 'Search' }),
           undefined,
           {
             skipPointerEventsCheck: true,
@@ -480,9 +498,9 @@ describe('Base Search Index Modal', function () {
           '{}'
         );
       });
-      const button = screen.getByTestId(
-        'search-index-type-vectorSearch-button'
-      ).parentElement;
+      const button = screen.getByRole('radio', {
+        name: 'Vector Search',
+      }).parentElement;
       if (!button) {
         throw new Error('Could not find radio button for vector search option');
       }

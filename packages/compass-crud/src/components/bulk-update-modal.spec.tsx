@@ -225,7 +225,9 @@ describe('BulkUpdateModal Component', function () {
     });
 
     userEvent.click(screen.getByTestId('inline-save-query-modal-opener'));
-    const inputElement = screen.getByTestId('inline-save-query-modal-input');
+    const inputElement = screen.getByRole('textbox', {
+      name: 'Saved query name',
+    });
     await waitFor(() =>
       expect(window.getComputedStyle(inputElement).pointerEvents).to.not.equal(
         'none'

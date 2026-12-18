@@ -4,7 +4,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import {
   setComboboxValue,
-  setInputElementValueByTestId,
+  setInputElementValueByRole,
   setMultiSelectComboboxValues,
   setSelectValue,
 } from '../../../../../test/form-helper';
@@ -66,7 +66,7 @@ describe('TextSearch', function () {
         'a',
         'c',
       ]);
-      setInputElementValueByTestId('text-search-contains-input', 'abc');
+      setInputElementValueByRole('textbox', 'text', 'abc');
       await setComboboxValue(/select or type a search index/i, 'index1');
 
       expect(onChangeSpy.lastCall.firstArg).to.equal(
@@ -85,7 +85,7 @@ describe('TextSearch', function () {
       await setSelectValue(/select search type/i, 'text search');
       await setSelectValue(/select search path/i, 'any fields');
 
-      setInputElementValueByTestId('text-search-contains-input', 'abc');
+      setInputElementValueByRole('textbox', 'text', 'abc');
       await setComboboxValue(/select or type a search index/i, 'index1');
 
       expect(onChangeSpy.lastCall.firstArg).to.equal(
@@ -104,7 +104,7 @@ describe('TextSearch', function () {
 
     it('for fuzzy search with fields', async () => {
       await setSelectValue(/select search type/i, 'fuzzy search');
-      setInputElementValueByTestId('maxEdits-input', '1');
+      setInputElementValueByRole('spinbutton', 'maxEdits', '1');
 
       await setSelectValue(/select search path/i, 'field names');
       await setMultiSelectComboboxValues(new RegExp(MULTI_SELECT_LABEL, 'i'), [
@@ -112,7 +112,7 @@ describe('TextSearch', function () {
         'b',
       ]);
 
-      setInputElementValueByTestId('text-search-contains-input', 'def');
+      setInputElementValueByRole('textbox', 'text', 'def');
       await setComboboxValue(/select or type a search index/i, 'index2');
 
       expect(onChangeSpy.lastCall.firstArg).to.equal(
@@ -132,11 +132,11 @@ describe('TextSearch', function () {
 
     it('for fuzzy search with any fields', async () => {
       await setSelectValue(/select search type/i, 'fuzzy search');
-      setInputElementValueByTestId('maxEdits-input', '2');
+      setInputElementValueByRole('spinbutton', 'maxEdits', '2');
 
       await setSelectValue(/select search path/i, 'any fields');
 
-      setInputElementValueByTestId('text-search-contains-input', 'xyz');
+      setInputElementValueByRole('textbox', 'text', 'xyz');
       await setComboboxValue(/select or type a search index/i, 'index2');
 
       expect(onChangeSpy.lastCall.firstArg).to.equal(
@@ -161,11 +161,11 @@ describe('TextSearch', function () {
     it('should validate maxEdits', async function () {
       await setSelectValue(/select search type/i, 'fuzzy search');
       {
-        setInputElementValueByTestId('maxEdits-input', '0');
+        setInputElementValueByRole('spinbutton', 'maxEdits', '0');
         expect(onChangeSpy.lastCall.lastArg).to.be.an.instanceOf(Error);
       }
       {
-        setInputElementValueByTestId('maxEdits-input', '3');
+        setInputElementValueByRole('spinbutton', 'maxEdits', '3');
         expect(onChangeSpy.lastCall.lastArg).to.be.an.instanceOf(Error);
       }
     });
@@ -176,8 +176,8 @@ describe('TextSearch', function () {
     });
 
     it('should validate search term', function () {
-      setInputElementValueByTestId('text-search-contains-input', 'xyz');
-      setInputElementValueByTestId('text-search-contains-input', '');
+      setInputElementValueByRole('textbox', 'text', 'xyz');
+      setInputElementValueByRole('textbox', 'text', '');
       expect(onChangeSpy.lastCall.lastArg).to.be.an.instanceOf(Error);
     });
   });
