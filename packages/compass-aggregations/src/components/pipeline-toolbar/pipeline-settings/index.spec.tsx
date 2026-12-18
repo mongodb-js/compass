@@ -71,7 +71,6 @@ describe('PipelineSettings', function () {
 
     it('renders the export pipeline actions', function () {
       expect(screen.getByText('Export Data')).to.be.visible;
-      expect(screen.getByText('Export Code')).to.be.visible;
     });
   });
 });

@@ -8,7 +8,6 @@ import {
 } from '@mongodb-js/compass-components';
 import { usePreference } from '@mongodb-js/compass-preferences-model/provider';
 
-import { exportToLanguage } from '../../modules/export-to-language';
 import { exportAggregationResults } from '../../modules/aggregation';
 import type { RootState, PipelineBuilderThunkDispatch } from '../../modules';
 import {
@@ -21,7 +20,7 @@ const exportDataButtonStyles = css({
   whiteSpace: 'nowrap',
 });
 
-const exportCodeButtonTextStyles = css({
+const exportDataButtonTextStyles = css({
   [`@container ${WorkspaceContainer.toolbarContainerQueryName} (width < 900px)`]:
     {
       display: 'none',
@@ -29,22 +28,14 @@ const exportCodeButtonTextStyles = css({
 });
 
 type PipelineExportActionsProps = {
-  isExportToLanguageEnabled?: boolean;
   isExportDataEnabled?: boolean;
   isMergeOrOutPipeline?: boolean;
-  onExportToLanguage: () => void;
   onExportData: () => void;
 };
 
 export const PipelineExportActions: React.FunctionComponent<
   PipelineExportActionsProps
-> = ({
-  isExportToLanguageEnabled,
-  isExportDataEnabled,
-  isMergeOrOutPipeline,
-  onExportToLanguage,
-  onExportData,
-}) => {
+> = ({ isExportDataEnabled, isMergeOrOutPipeline, onExportData }) => {
   const enableImportExport = usePreference('enableImportExport');
 
   return (
@@ -59,20 +50,9 @@ export const PipelineExportActions: React.FunctionComponent<
           title="Export pipeline results"
           className={exportDataButtonStyles}
         >
-          <span className={exportCodeButtonTextStyles}>Export Data</span>
+          <span className={exportDataButtonTextStyles}>Export Data</span>
         </Button>
       )}
-      <Button
-        size="xsmall"
-        leftGlyph={<Icon glyph="Code" />}
-        onClick={onExportToLanguage}
-        data-testid="pipeline-toolbar-export-code-button"
-        disabled={!isExportToLanguageEnabled}
-        title="Export query to language"
-        className={exportDataButtonStyles}
-      >
-        <span className={exportCodeButtonTextStyles}>Export Code</span>
-      </Button>
     </>
   );
 };
@@ -85,14 +65,12 @@ export default connect(
     const hasSyntaxErrors = getIsPipelineInvalidFromBuilderState(state, false);
     const isAIFetching = state.pipelineBuilder.aiPipeline.status === 'fetching';
     return {
-      isExportToLanguageEnabled: !hasSyntaxErrors && !isAIFetching,
       isMergeOrOutPipeline: isMergeOrOutPipeline,
       isExportDataEnabled:
         !isMergeOrOutPipeline && !hasSyntaxErrors && !isAIFetching,
     };
   },
   {
-    onExportToLanguage: exportToLanguage,
     onExportData: () => {
       return (dispatch: PipelineBuilderThunkDispatch) => {
         void dispatch(exportAggregationResults());

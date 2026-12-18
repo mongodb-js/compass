@@ -412,54 +412,6 @@ describe('Collection documents tab', function () {
     await navigateToTab(browser, 'Documents');
   });
 
-  it('can export to language', async function () {
-    await navigateToTab(browser, 'Documents'); // just in case the previous test failed before it could clean up
-
-    await browser.runFindOperation('Documents', '{ i: 5 }');
-
-    await browser.clickVisible(
-      Selectors.queryBarExportToLanguageButton('Documents')
-    );
-
-    const text = await browser.exportToLanguage('Java', {
-      includeImportStatements: true,
-      includeDriverSyntax: true,
-      useBuilders: true,
-    });
-
-    // In logged in Atlas tests the connection string changes each run.
-    const onAtlasCloud = isTestingWebAtlasCloud();
-    const connectionString = onAtlasCloud
-      ? '<connectionString>'
-      : 'mongodb://127.0.0.1:27091/test';
-    const normalizedText = onAtlasCloud
-      ? text.replace(/"mongodb(?:\+srv)?:\/\/[^"]*"/, `"${connectionString}"`)
-      : text;
-
-    expect(normalizedText).to
-      .equal(`import static com.mongodb.client.model.Filters.eq;
-import com.mongodb.client.MongoClient;
-import com.mongodb.client.MongoClients;
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.MongoDatabase;
-import org.bson.conversions.Bson;
-import java.util.concurrent.TimeUnit;
-import org.bson.Document;
-import com.mongodb.client.FindIterable;
-/*
- * Requires the MongoDB Java Driver.
- * https://mongodb.github.io/mongo-java-driver
- */
-Bson filter = eq("i", 5L);
-MongoClient mongoClient = MongoClients.create(
-    "${connectionString}"
-);
-MongoDatabase database = mongoClient.getDatabase("test");
-MongoCollection<Document> collection = database.getCollection("numbers");
-FindIterable<Document> result = collection.find(filter)
-    .maxTime(60000L, TimeUnit.MILLISECONDS);`);
-  });
-
   it('supports view/edit via list view', async function () {
     await browser.runFindOperation('Documents', '{ i: 31 }');
     const document = browser.$(Selectors.DocumentListEntry);

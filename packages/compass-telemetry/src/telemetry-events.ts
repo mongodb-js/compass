@@ -595,66 +595,6 @@ type AggregationExplainedEvent = ConnectionScopedEvent<{
 }>;
 
 /**
- * This event is fired when user opens the export to language dialog.
- *
- * @category Aggregation Builder
- */
-type AggregationExportOpenedEvent = ConnectionScopedEvent<{
-  name: 'Aggregation Export Opened';
-  payload: {
-    /**
-     * The number of stages present in the aggregation at the moment when
-     * the even has been fired.
-     */
-    num_stages?: undefined | number;
-  };
-}>;
-
-/**
- * This event is fired when user copies to clipboard the aggregation to export.
- *
- * @category Aggregation Builder
- */
-type AggregationExportedEvent = ConnectionScopedEvent<{
-  name: 'Aggregation Exported';
-  payload: {
-    /**
-     * The number of stages present in the aggregation at the moment when
-     * the even has been fired.
-     */
-    num_stages?: undefined | number;
-
-    /**
-     * The language to which the query has been exported.
-     */
-    language?:
-      | 'java'
-      | 'javascript'
-      | 'csharp'
-      | 'python'
-      | 'ruby'
-      | 'go'
-      | 'rust'
-      | 'php';
-
-    /**
-     * Indicates that the query was exported including import statements.
-     */
-    with_import_statements?: boolean;
-
-    /**
-     * Indicates that the query was exported including driver syntax.
-     */
-    with_drivers_syntax?: boolean;
-
-    /**
-     * Indicates that the query was exported using builder syntax.
-     */
-    with_builders?: boolean;
-  };
-}>;
-
-/**
  * This event is fired when user copied the pipeline to clipboard.
  *
  * @category Aggregation Builder
@@ -1406,80 +1346,6 @@ type BulkUpdateFavoritedEvent = ConnectionScopedEvent<{
 }>;
 
 /**
- * NOTE: NOT IMPLEMENTED YET.
- * This event is fired when the export to language dialog is open for an update operation.
- * TODO: https://jira.mongodb.org/browse/COMPASS-7334
- *
- * @category Bulk Operations
- */
-type UpdateExportOpenedEvent = ConnectionScopedEvent<{
-  name: 'Update Export Opened';
-  payload: Record<string, never>;
-}>;
-
-/**
- * NOTE: NOT IMPLEMENTED YET.
- * This event is fired when the export to language dialog is open for a delete operation.
- * TODO: https://jira.mongodb.org/browse/COMPASS-7334
- *
- * @category Bulk Operations
- */
-type DeleteExportOpenedEvent = ConnectionScopedEvent<{
-  name: 'Delete Export Opened';
-  payload: Record<string, never>;
-}>;
-
-/**
- * NOTE: NOT IMPLEMENTED YET.
- * This event is fired when user copies to clipboard the update query to export
- * TODO: https://jira.mongodb.org/browse/COMPASS-7334
- *
- * @category Bulk Operations
- */
-type UpdateExportedEvent = ConnectionScopedEvent<{
-  name: 'Update Exported';
-  payload: {
-    language?:
-      | 'java'
-      | 'javascript'
-      | 'csharp'
-      | 'python'
-      | 'ruby'
-      | 'go'
-      | 'rust'
-      | 'php';
-    with_import_statements?: boolean;
-    with_drivers_syntax?: boolean;
-    with_builders?: boolean;
-  };
-}>;
-
-/**
- * NOTE: NOT IMPLEMENTED YET.
- * This event is fired when user copies to clipboard the delete query to export
- * TODO: https://jira.mongodb.org/browse/COMPASS-7334
- *
- * @category Bulk Operations
- */
-type DeleteExportedEvent = ConnectionScopedEvent<{
-  name: 'Delete Exported';
-  payload: {
-    language?:
-      | 'java'
-      | 'javascript'
-      | 'csharp'
-      | 'python'
-      | 'ruby'
-      | 'go'
-      | 'rust'
-      | 'php';
-    with_import_statements?: boolean;
-    with_drivers_syntax?: boolean;
-    with_builders?: boolean;
-  };
-}>;
-
-/**
  * This event is fired when user opens the export dialog.
  *
  * @category Import/Export
@@ -2227,54 +2093,6 @@ type MyQueriesSortEvent = CommonEvent<{
  */
 type MyQueriesSearchEvent = CommonEvent<{
   name: 'My Queries Search';
-  payload: Record<string, never>;
-}>;
-
-/**
- * This event is fired when user copies to clipboard the query to export.
- *
- * @category Find Queries
- */
-type QueryExportedEvent = ConnectionScopedEvent<{
-  name: 'Query Exported';
-  payload: {
-    /**
-     * The language to which the query has been exported.
-     */
-    language?:
-      | 'java'
-      | 'javascript'
-      | 'csharp'
-      | 'python'
-      | 'ruby'
-      | 'go'
-      | 'rust'
-      | 'php';
-
-    /**
-     * Indicates that the query was exported including import statements.
-     */
-    with_import_statements?: boolean;
-
-    /**
-     * Indicates that the query was exported including driver syntax.
-     */
-    with_drivers_syntax?: boolean;
-
-    /**
-     * Indicates that the query was exported using builder syntax.
-     */
-    with_builders?: boolean;
-  };
-}>;
-
-/**
- * This event is fired when user opens the export to language dialog.
- *
- * @category Find Queries
- */
-type QueryExportOpenedEvent = ConnectionScopedEvent<{
-  name: 'Query Export Opened';
   payload: Record<string, never>;
 }>;
 
@@ -3417,7 +3235,6 @@ type ScreenEvent = ConnectionScopedEvent<{
       | 'delete_pipeline_modal'
       | 'drop_index_modal'
       | 'export_modal'
-      | 'export_to_language_modal'
       | 'import_modal'
       | 'insert_document_modal'
       | 'non_genuine_mongodb_modal'
@@ -4433,8 +4250,6 @@ export type TelemetryEvent =
   | AggregationEditedEvent
   | AggregationExecutedEvent
   | AggregationExplainedEvent
-  | AggregationExportedEvent
-  | AggregationExportOpenedEvent
   | AggregationOpenedEvent
   | AggregationSavedAsViewEvent
   | AggregationSavedEvent
@@ -4517,8 +4332,6 @@ export type TelemetryEvent =
   | DataModelingDiagramRelationshipAdded
   | DataModelingDiagramRelationshipEdited
   | DataModelingDiagramRelationshipDeleted
-  | DeleteExportedEvent
-  | DeleteExportOpenedEvent
   | DetailViewHideOperationDetailsEvent
   | DetailViewKillOpEvent
   | DocumentClonedEvent
@@ -4567,8 +4380,6 @@ export type TelemetryEvent =
   | QueryEditedEvent
   | QueryResetClickedEvent
   | QueryExecutedEvent
-  | QueryExportedEvent
-  | QueryExportOpenedEvent
   | QueryHistoryClosedEvent
   | QueryHistoryFavoriteAddedEvent
   | QueryHistoryFavoriteCopiedEvent
@@ -4599,8 +4410,6 @@ export type TelemetryEvent =
   | SettingChangedEvent
   | SwitchViewTypeEvent
   | ThemeChangedEvent
-  | UpdateExportedEvent
-  | UpdateExportOpenedEvent
   | ViewUpdatedEvent
   | SecretStorageNotAvailableEvent
   | FirstContentfulPaintEvent

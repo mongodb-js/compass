@@ -15,31 +15,18 @@ import { PipelineExportActions } from './pipeline-export-actions';
 
 describe('PipelineExportActions', function () {
   describe('basic functionality', function () {
-    let onExportToLanguageSpy: SinonSpy;
     let onExportDataSpy: SinonSpy;
     beforeEach(async function () {
-      onExportToLanguageSpy = spy();
       onExportDataSpy = spy();
       await renderWithStore(
         <PipelineExportActions
-          isExportToLanguageEnabled={true}
           isExportDataEnabled={true}
-          onExportToLanguage={onExportToLanguageSpy}
           onExportData={onExportDataSpy}
         />
       );
     });
 
     afterEach(cleanup);
-
-    it('calls onExportToLanguage callback when export code button is clicked', function () {
-      const button = screen.getByText('Export Code');
-      expect(button).to.be.visible;
-
-      userEvent.click(button);
-
-      expect(onExportToLanguageSpy.calledOnce).to.be.true;
-    });
 
     it('calls onExportData callback when export data button is clicked', function () {
       const button = screen.getByText('Export Data');
@@ -63,9 +50,7 @@ describe('PipelineExportActions', function () {
       await renderWithStore(
         <PreferencesProvider value={preferences}>
           <PipelineExportActions
-            isExportToLanguageEnabled={true}
             isExportDataEnabled={true}
-            onExportToLanguage={() => {}}
             onExportData={() => {}}
           />
         </PreferencesProvider>
@@ -84,9 +69,7 @@ describe('PipelineExportActions', function () {
       await renderWithStore(
         <PreferencesProvider value={preferences}>
           <PipelineExportActions
-            isExportToLanguageEnabled={true}
             isExportDataEnabled={true}
-            onExportToLanguage={() => {}}
             onExportData={() => {}}
           />
         </PreferencesProvider>
@@ -109,10 +92,8 @@ describe('PipelineExportActions', function () {
       await renderWithStore(
         <PreferencesProvider value={preferences}>
           <PipelineExportActions
-            isExportToLanguageEnabled={true}
             isExportDataEnabled={false}
             isMergeOrOutPipeline
-            onExportToLanguage={() => {}}
             onExportData={() => {}}
           />
         </PreferencesProvider>
@@ -132,9 +113,7 @@ describe('PipelineExportActions', function () {
       await renderWithStore(
         <PreferencesProvider value={preferences}>
           <PipelineExportActions
-            isExportToLanguageEnabled={true}
             isExportDataEnabled={false}
-            onExportToLanguage={() => {}}
             onExportData={() => {}}
           />
         </PreferencesProvider>
@@ -142,57 +121,6 @@ describe('PipelineExportActions', function () {
 
       const button = screen.getByTestId('pipeline-toolbar-export-data-button');
       expect(button.getAttribute('aria-disabled')).to.equal('true');
-    });
-
-    it('should disable export code button when isExportToLanguageEnabled is false', async function () {
-      const preferences = await createSandboxFromDefaultPreferences();
-      await preferences.savePreferences({
-        enableImportExport: true,
-      });
-
-      await renderWithStore(
-        <PreferencesProvider value={preferences}>
-          <PipelineExportActions
-            isExportToLanguageEnabled={false}
-            isExportDataEnabled={true}
-            onExportToLanguage={() => {}}
-            onExportData={() => {}}
-          />
-        </PreferencesProvider>
-      );
-
-      const button = screen.getByTestId('pipeline-toolbar-export-code-button');
-      expect(button.getAttribute('aria-disabled')).to.equal('true');
-    });
-
-    it('should disable both export buttons when both are disabled', async function () {
-      const preferences = await createSandboxFromDefaultPreferences();
-      await preferences.savePreferences({
-        enableImportExport: true,
-      });
-
-      await renderWithStore(
-        <PreferencesProvider value={preferences}>
-          <PipelineExportActions
-            isExportToLanguageEnabled={false}
-            isExportDataEnabled={false}
-            onExportToLanguage={() => {}}
-            onExportData={() => {}}
-          />
-        </PreferencesProvider>
-      );
-
-      // Export data button should be disabled.
-      const dataButton = screen.getByTestId(
-        'pipeline-toolbar-export-data-button'
-      );
-      expect(dataButton.getAttribute('aria-disabled')).to.equal('true');
-
-      // Export code button should be disabled
-      const codeButton = screen.getByTestId(
-        'pipeline-toolbar-export-code-button'
-      );
-      expect(codeButton.getAttribute('aria-disabled')).to.equal('true');
     });
   });
 });

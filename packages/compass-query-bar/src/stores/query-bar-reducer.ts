@@ -328,20 +328,6 @@ export const applyFilterChange = (
   };
 };
 
-export const openExportToLanguage = (): QueryBarThunkAction<void> => {
-  return (dispatch, getState, { localAppRegistry }) => {
-    localAppRegistry?.emit(
-      'open-query-export-to-language',
-      Object.fromEntries(
-        Object.entries(getState().queryBar.fields).map(([key, field]) => {
-          return [key, field.string];
-        })
-      ),
-      'Query'
-    );
-  };
-};
-
 type ApplyFromHistoryStartedAction = {
   type: typeof QueryBarActions.ApplyFromHistoryStarted;
   requestId: string;

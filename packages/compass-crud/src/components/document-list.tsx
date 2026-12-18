@@ -386,10 +386,6 @@ const DocumentList: React.FunctionComponent<DocumentListProps> = (props) => {
     void store.runBulkDelete();
   }, [store]);
 
-  const onExportToLanguageDeleteQuery = useCallback(() => {
-    store.openDeleteQueryExportToLanguageDialog();
-  }, [store]);
-
   const query = useLastAppliedQuery('crud');
   const outdated = useIsLastAppliedQueryOutdated('crud');
 
@@ -598,9 +594,6 @@ const DocumentList: React.FunctionComponent<DocumentListProps> = (props) => {
             onExpandAllClicked={onExpandAllClicked}
             onCollapseAllClicked={onCollapseAllClicked}
             openExportFileDialog={openExportFileDialog}
-            onOpenExportToLanguage={store.openQueryExportToLanguageDialog.bind(
-              store
-            )}
             outdated={outdated}
             readonly={!isEditable}
             viewSwitchHandler={handleViewChanged}
@@ -665,7 +658,6 @@ const DocumentList: React.FunctionComponent<DocumentListProps> = (props) => {
             onCancel={onCancelBulkDeleteDialog}
             onConfirmDeletion={onConfirmBulkDeleteDialog}
             sampleDocuments={store.state.bulkDelete.previews}
-            onExportToLanguage={onExportToLanguageDeleteQuery}
           />
         </>
       )}
