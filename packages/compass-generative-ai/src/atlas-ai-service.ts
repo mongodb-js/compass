@@ -59,6 +59,9 @@ export type GenerativeAiInput = {
   // The user's current query/aggregation, in shell syntax.
   currentQuery?: string;
   currentAggregation?: string;
+  // Which tab the prompt was sent from, for analytics. Only queries can be
+  // sent from more than one tab (Documents or Schema).
+  tab?: 'documents' | 'schema';
   signal: AbortSignal;
   requestId: string;
   enableStorage: boolean;
@@ -527,7 +530,7 @@ export class AtlasAiService {
       type: 'find' | 'aggregate';
       input: Pick<
         GenerativeAiInput,
-        'connectionId' | 'databaseName' | 'collectionName'
+        'connectionId' | 'databaseName' | 'collectionName' | 'tab'
       >;
     }
   ): Promise<T> {
@@ -536,7 +539,11 @@ export class AtlasAiService {
       this.nlqAiModel,
       message,
       options.signal,
-      this.getThreadId(options.input)
+      this.getThreadId(options.input),
+      // The assistant server exports this as a Segment attribute so analytics
+      // can attribute NLQ requests to the tab they originated from.
+      options.input.tab ??
+        (options.type === 'find' ? 'documents' : 'aggregation')
     );
     if (isUnableToFulfillResponse(response)) {
       throw new AtlasAiServiceUnableToFulfillError(
