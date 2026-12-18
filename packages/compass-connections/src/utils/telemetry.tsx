@@ -8,26 +8,6 @@ export function trackConnectionDisconnectedEvent(
   track('Connection Disconnected', {}, connectionInfo);
 }
 
-export function trackConnectionCreatedEvent(
-  connectionInfo: ConnectionInfo | undefined,
-  track: TrackFunction
-): void {
-  track(
-    'Connection Created',
-    {
-      color: connectionInfo?.favorite?.color,
-    },
-    connectionInfo
-  );
-}
-
-export function trackConnectionRemovedEvent(
-  connectionInfo: ConnectionInfo | undefined,
-  track: TrackFunction
-): void {
-  track('Connection Removed', {}, connectionInfo);
-}
-
 export function getErrorCodeCauseChain(
   err: unknown
 ): (string | number)[] | undefined {
