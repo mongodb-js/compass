@@ -1,11 +1,37 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-# listings staged files only
-fileList=$(git diff --diff-filter=AM --cached --name-only)
+MERGE_HEAD="$(git rev-parse -q --verify MERGE_HEAD || true)"
+REBASE_HEAD="$(git rev-parse -q --verify REBASE_HEAD || true)"
+STAGED_FILES="$(git diff --diff-filter=AM --cached --name-only || true)"
 
-if [ -n "$fileList" ]; then
+# Skip when merging / rebasing: these don't play well with stashing so to allow
+# for partial file commits we will avoid running precommit in this case.
+# Assuming that merged commits all passed through the hook already this should
+# rarely cause any issues.
+if [ -n "$MERGE_HEAD" ] || [ -n "$REBASE_HEAD" ]; then
+  echo "Skipping pre-commit hook for merge / rebase"
+elif [ -n "$STAGED_FILES" ]; then
+  # Making sure that pre-commit hook preserves the partial file commits where
+  # only some chunks of changes are staged for commits
+
+  # 1. Stash only staged changes first (there's no option to stash only
+  #    uncommited changes, so we have to reverse the logic)
+  git stash --staged -m "pre-commit hook: staged" -q
+  STAGED_STASH_IDX=0
+
+  # 2. If there are any unstaged changes left, stash them, bump the staged stash
+  #    index, pop unstaged stash on exit
+  if [ -n "$(git diff --name-only)" ]; then
+    git stash -m "pre-commit hook: unstaged" -q
+    STAGED_STASH_IDX=1
+    trap "git stash pop -q" EXIT
+  fi
+
+  # 3. Restore staged stash
+  git stash pop "stash@{$STAGED_STASH_IDX}" -q
+
   echo "Prettifying staged files..."
-  npx prettier-compass --write --ignore-unknown $fileList
-  git add $fileList
+  npx prettier-compass --write --ignore-unknown $STAGED_FILES
+  git add $STAGED_FILES
 fi
