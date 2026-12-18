@@ -24,7 +24,6 @@ Is there anything else you’d like to see in Compass? Let us know by submitting
 - [**@mongodb-js/compass-crud**](packages/compass-crud): Compass Plugin for CRUD Operations
 - [**@mongodb-js/compass-databases-collections**](packages/databases-collections): Plugin for viewing the list of, creating, and dropping databases and collections
 - [**@mongodb-js/compass-explain-plan**](packages/compass-explain-plan): Evaluate the performance of your query
-- [**@mongodb-js/compass-export-to-language**](packages/compass-export-to-language): Export MongoDB queries and aggregations to various languages
 - [**@mongodb-js/compass-field-store**](packages/compass-field-store): FieldStore keeps track of available fields in a collection
 - [**@mongodb-js/compass-find-in-page**](packages/compass-find-in-page): cmd-f UI for Compass
 - [**@mongodb-js/compass-import-export**](packages/compass-import-export): Import/Export feature for Compass
@@ -69,7 +68,6 @@ Is there anything else you’d like to see in Compass? Let us know by submitting
 - [**@mongodb-js/explain-plan-helper**](packages/explain-plan-helper): Explain plan utility methods for MongoDB Compass
 - [**@mongodb-js/my-queries-storage**](packages/my-queries-storage): Saved aggregations and queries storage
 - [**@mongodb-js/reflux-state-mixin**](packages/reflux-state-mixin): Reflux stores mixin adding 'state' syntax similar to React components
-- [**bson-transpilers**](packages/bson-transpilers): Source to source compilers using ANTLR
 - [**compass-e2e-tests**](packages/compass-e2e-tests): E2E test suite for Compass app that follows smoke tests / feature testing matrix
 - [**compass-preferences-model**](packages/compass-preferences-model): Compass preferences model
 - [**hadron-build**](packages/hadron-build): Tooling for Hadron apps like Compass

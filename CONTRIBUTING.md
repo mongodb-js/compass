@@ -32,7 +32,6 @@ This repository includes a few recommended plugins for your convenience:
 - Prettier extension helps to format your code following this repository code style.
   > ⚠️&nbsp;&nbsp;If you install the [Prettier VSCode extension](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) please make sure to set the `prettier.requireConfig` option for the workspace! This will ensure only packages that have `prettier` enabled will get formatted.
 - ESLint extension highlights possible issues in your code following our common eslint configuration.
-- ANTLR4 grammar support extension helps to work with the `bson-transpilers` package that is implemented with the help of antlr (.g and .g4 files).
 
 ## Enabling Chrome DevTools
 

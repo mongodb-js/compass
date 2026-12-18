@@ -14,10 +14,6 @@ import {
 import type { Compass } from '../helpers/compass.ts';
 import * as Selectors from '../helpers/selectors.ts';
 import { createNumbersCollection } from '../helpers/mongo-clients.ts';
-import {
-  context,
-  isTestingWebAtlasCloud,
-} from '../helpers/test-runner-context.ts';
 
 describe('Bulk Delete', function () {
   let compass: Compass;
@@ -167,56 +163,5 @@ describe('Bulk Delete', function () {
     expect(
       await browser.$(Selectors.DocumentListActionBarMessage).getText()
     ).to.equal('1 – 1 of 1');
-  });
-
-  it('can export a delete query', async function () {
-    if (context.disableClipboardUsage) {
-      this.skip();
-    }
-
-    const telemetryEntry = await browser.listenForTelemetryEvents(telemetry);
-
-    // Set a query that we'll use.
-    await browser.runFindOperation('Documents', '{ i: 5 }');
-
-    // Open the modal.
-    await browser.clickVisible(Selectors.BulkActionsButton);
-    await browser.clickVisible(Selectors.OpenBulkDeleteButton);
-    await browser.waitForOpenModal(Selectors.BulkDeleteModal);
-
-    // Click the export button
-    await browser.clickVisible(Selectors.BulkDeleteModalExportButton);
-
-    // Check the telemetry
-    const openedEvent = await telemetryEntry('Delete Export Opened');
-
-    deleteCommonVariedProperties(openedEvent);
-
-    expect(openedEvent).to.deep.equal({});
-
-    const text = await browser.exportToLanguage('Python', {
-      includeImportStatements: true,
-      includeDriverSyntax: true,
-      useBuilders: false,
-    });
-
-    // In logged in Atlas tests the connection string changes each run.
-    const onAtlasCloud = isTestingWebAtlasCloud();
-    const connectionString = onAtlasCloud
-      ? '<connectionString>'
-      : 'mongodb://127.0.0.1:27091/test';
-    const normalizedText = onAtlasCloud
-      ? text.replace(/'mongodb(?:\+srv)?:\/\/[^']*'/, `'${connectionString}'`)
-      : text;
-    expect(normalizedText).to.equal(`from pymongo import MongoClient
-# Requires the PyMongo package.
-# https://api.mongodb.com/python/current
-client = MongoClient('${connectionString}')
-filter={
-    'i': 5
-}
-result = client['test']['numbers'].delete_many(
-  filter=filter
-)`);
   });
 });

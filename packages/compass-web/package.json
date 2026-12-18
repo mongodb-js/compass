@@ -92,7 +92,6 @@
     "@mongodb-js/compass-databases-collections": "^2.11.0",
     "@mongodb-js/compass-events": "^0.2.0",
     "@mongodb-js/compass-explain-plan": "^7.11.0",
-    "@mongodb-js/compass-export-to-language": "^10.11.0",
     "@mongodb-js/compass-field-store": "^10.11.0",
     "@mongodb-js/compass-generative-ai": "^1.10.0",
     "@mongodb-js/compass-global-writes": "^2.11.0",
@@ -154,7 +153,6 @@
     "sinon": "^22.1.0",
     "timers-browserify": "^2.0.12",
     "util": "^0.12.5",
-    "vm-browserify": "^1.1.2",
     "web-worker": "^1.5.0",
     "whatwg-url": "14.0.0",
     "ws": "^8.16.0"

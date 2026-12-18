@@ -5,7 +5,6 @@ import {
   ModalBody,
   ModalFooter,
   Button,
-  Icon,
   KeylineCard,
   css,
   cx,
@@ -43,23 +42,11 @@ const documentContainerStyles = css({
 });
 
 const modalBodySpacingStyles = css({
-  marginTop: spacing[400] - spacing[100], // see queryBarStyles below
+  marginTop: spacing[400],
   paddingLeft: spacing[800],
   display: 'flex',
   flexDirection: 'column',
   gap: spacing[400],
-});
-
-const queryBarStyles = css({
-  display: 'flex',
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: spacing[400],
-  marginTop: spacing[100], // don't cut off the focus/hover ring on the Export button
-});
-
-const exportToLanguageButtonStyles = css({
-  alignSelf: 'end',
 });
 
 type BulkDeleteModalProps = {
@@ -70,7 +57,6 @@ type BulkDeleteModalProps = {
   sampleDocuments: Document[];
   onCancel: () => void;
   onConfirmDeletion: () => void;
-  onExportToLanguage: () => void;
 };
 
 const BulkDeleteModal: React.FunctionComponent<BulkDeleteModalProps> = ({
@@ -81,7 +67,6 @@ const BulkDeleteModal: React.FunctionComponent<BulkDeleteModalProps> = ({
   sampleDocuments,
   onCancel,
   onConfirmDeletion,
-  onExportToLanguage,
 }) => {
   const preview = (
     <div className={documentListWrapper}>
@@ -95,13 +80,13 @@ const BulkDeleteModal: React.FunctionComponent<BulkDeleteModalProps> = ({
     </div>
   );
 
-  const exportButtonId = useId();
+  const cancelButtonId = useId();
   return (
     <Modal
       setOpen={onCancel}
       open={open}
       data-testid="bulk-delete-modal"
-      initialFocus={getIdSelector(exportButtonId)}
+      initialFocus={getIdSelector(cancelButtonId)}
     >
       <ModalHeader
         title={`Delete ${documentCount ?? ''} document${
@@ -111,22 +96,7 @@ const BulkDeleteModal: React.FunctionComponent<BulkDeleteModalProps> = ({
         variant={'danger'}
       />
       <ModalBody variant={'danger'} className={modalBodySpacingStyles}>
-        <div className={queryBarStyles}>
-          <ReadonlyFilter filterQuery={toJSString(filter) ?? ''} />
-          <Button
-            className={exportToLanguageButtonStyles}
-            variant="primaryOutline"
-            size="default"
-            leftGlyph={<Icon glyph="Code" />}
-            onClick={onExportToLanguage}
-            data-testid="export-button"
-            id={exportButtonId}
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
-          >
-            Export
-          </Button>
-        </div>
+        <ReadonlyFilter filterQuery={toJSString(filter) ?? ''} />
 
         <div>
           <b data-testid="preview-title">
@@ -141,6 +111,7 @@ const BulkDeleteModal: React.FunctionComponent<BulkDeleteModalProps> = ({
           variant="default"
           onClick={onCancel}
           data-testid="cancel-button"
+          id={cancelButtonId}
         >
           Cancel
         </Button>

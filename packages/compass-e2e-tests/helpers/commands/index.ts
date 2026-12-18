@@ -26,7 +26,6 @@ export * from './add-collection.ts';
 export * from './drop-namespace.ts';
 export * from './get-query-id.ts';
 export * from './run-find.ts';
-export * from './export-to-language.ts';
 export * from './click-parent.ts';
 export * from './navigate-to-connect-tab.ts';
 export * from './expand-accordion.ts';

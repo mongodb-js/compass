@@ -151,9 +151,9 @@ module.exports = (env, args) => {
         util: require.resolve('util/'),
         buffer: require.resolve('buffer/'),
         events: require.resolve('events/'),
-        // Used by export-to-language feature and there is no real way we can
-        // remove the usage at the moment
-        vm: require.resolve('vm-browserify'),
+        // asn1.js (via crypto-browserify) wraps require('vm') in a try/catch
+        // and falls back to a plain function
+        vm: false,
 
         // TODO(NODE-5408): requires a polyfill to be able to parse connection
         // string correctly at the moment

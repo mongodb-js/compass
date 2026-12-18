@@ -21,7 +21,6 @@ function renderBulkDeleteModal(
       sampleDocuments={[]}
       onCancel={() => {}}
       onConfirmDeletion={() => {}}
-      onExportToLanguage={() => {}}
       {...props}
     />
   );
@@ -97,17 +96,5 @@ describe('BulkDeleteModal Component', function () {
       screen.getAllByText('Delete 10 documents')[1].closest('button')!
     );
     expect(onConfirmDeletionSpy).to.have.been.calledOnce;
-  });
-
-  it('opens the export to language modal', function () {
-    const onExportToLanguageSpy = sinon.spy();
-    renderBulkDeleteModal({
-      documentCount: 10,
-      onExportToLanguage: onExportToLanguageSpy,
-    });
-
-    userEvent.click(screen.getByText('Export').closest('button')!);
-
-    expect(onExportToLanguageSpy).to.have.been.calledOnce;
   });
 });

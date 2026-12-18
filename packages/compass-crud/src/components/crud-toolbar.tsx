@@ -3,7 +3,6 @@ import { useTelemetry } from '@mongodb-js/compass-telemetry/provider';
 
 import {
   Body,
-  Button,
   DropdownMenuButton,
   Icon,
   IconButton,
@@ -17,7 +16,6 @@ import {
   SignalPopover,
   useContextMenuGroups,
   Tooltip,
-  WorkspaceContainer,
 } from '@mongodb-js/compass-components';
 import type { MenuAction, Signal } from '@mongodb-js/compass-components';
 import { usePreference } from '@mongodb-js/compass-preferences-model/provider';
@@ -68,13 +66,6 @@ const prevNextStyles = css({
 
 const exportCollectionButtonStyles = css({
   whiteSpace: 'nowrap',
-});
-
-const exportCodeButtonTextStyles = css({
-  [`@container ${WorkspaceContainer.toolbarContainerQueryName} (width < ${DOCUMENT_NARROW_ICON_BREAKPOINT})`]:
-    {
-      display: 'none',
-    },
 });
 
 const outputOptionsButtonStyles = css({
@@ -154,7 +145,6 @@ export type CrudToolbarProps = {
   onExpandAllClicked: () => void;
   onCollapseAllClicked: () => void;
   openExportFileDialog: (exportFullCollection?: boolean) => void;
-  onOpenExportToLanguage: () => void;
   outdated: boolean;
   page: number;
   readonly: boolean;
@@ -189,7 +179,6 @@ const CrudToolbar: React.FunctionComponent<CrudToolbarProps> = ({
   onExpandAllClicked,
   onCollapseAllClicked,
   openExportFileDialog,
-  onOpenExportToLanguage,
   outdated,
   page,
   readonly,
@@ -368,17 +357,6 @@ const CrudToolbar: React.FunctionComponent<CrudToolbarProps> = ({
               narrowBreakpoint={DOCUMENT_NARROW_ICON_BREAKPOINT}
             />
           )}
-          <Button
-            onClick={onOpenExportToLanguage}
-            title="Export query to language"
-            aria-label="Export query to language"
-            data-testid="crud-export-to-language-button"
-            className={exportCollectionButtonStyles}
-            size="xsmall"
-            leftGlyph={<Icon glyph="Code" />}
-          >
-            <span className={exportCodeButtonTextStyles}>Export Code</span>
-          </Button>
           {insights && <SignalPopover signals={insights} />}
         </div>
         <div className={toolbarRightActionStyles}>

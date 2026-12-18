@@ -41,7 +41,6 @@ import {
 } from '../constants/query-option-definition';
 import {
   applyQuery,
-  openExportToLanguage,
   resetQuery,
   explainQuery,
   explainQueryRawOutput,
@@ -126,7 +125,6 @@ type QueryBarProps = {
   buttonLabel?: string;
   onApply: () => Promise<void>;
   onReset: () => void;
-  onOpenExportToLanguage: () => void;
   queryOptionsLayout?: (QueryOption | QueryOption[])[];
   queryChanged: boolean;
   resultId?: string | number;
@@ -447,9 +445,6 @@ export default connect(
       },
       onExplainInterpret: () => {
         dispatch(explainQueryInterpret());
-      },
-      onOpenExportToLanguage: () => {
-        dispatch(openExportToLanguage());
       },
       onApply: async () => {
         const applied = await dispatch(applyQuery(ownProps.source));
