@@ -180,7 +180,44 @@ class DualConnection {
 }
 ```
 
-## 6. `using` and `await using` in Loops
+## 6. Clean Up Only on Failure with `move()`
+
+When a function acquires several resources and then runs operations that can fail, register each resource on a stack as you go and `move()` the stack out at the end. If any step throws, the stack disposes everything acquired so far. On success, `move()` empties the stack, so nothing is cleaned up and the caller takes ownership. Try this pattern whenever setup can fail partway through.
+
+```ts
+// BAD: one catch for every failure, written only to undo setup. If close()
+// or rm() throws, the original error is lost.
+async function startSession(url: string): Promise<Session> {
+  const dir = await fs.mkdtemp(join(tmpdir(), 'session-'));
+  let conn: Connection | undefined;
+  try {
+    conn = await connect(url);
+    await conn.authenticate();
+    await conn.send({ init: dir });
+    return new Session(conn, dir);
+  } catch (err) {
+    await conn?.close();
+    await fs.rm(dir, { recursive: true, force: true });
+    throw err;
+  }
+}
+
+// GOOD: cleanup sits next to each acquisition, no catch is needed, and a
+// failing disposer is reported through SuppressedError
+async function startSession(url: string): Promise<Session> {
+  await using stack = new AsyncDisposableStack();
+  const dir = stack.adopt(await fs.mkdtemp(join(tmpdir(), 'session-')), (dir) =>
+    fs.rm(dir, { recursive: true, force: true })
+  );
+  const conn = stack.use(await connect(url));
+  await conn.authenticate();
+  await conn.send({ init: dir });
+  // Session keeps the moved stack and disposes it when the session ends
+  return new Session(conn, dir, stack.move());
+}
+```
+
+## 7. `using` and `await using` in Loops
 
 Loop-scoped `using` / `await using` disposes each yielded resource at the end of **every iteration** (even on `break` or `continue`):
 
@@ -205,7 +242,7 @@ All four combinations are valid and distinct:
 - `for (await using x of y)` — sync iteration, awaited disposal per iteration
 - `for await (await using x of y)` — async iteration, awaited disposal per iteration
 
-## 7. Inspecting `SuppressedError`
+## 8. Inspecting `SuppressedError`
 
 When both the body and disposal throw (or multiple disposers throw), `SuppressedError` chains them without losing any error:
 
