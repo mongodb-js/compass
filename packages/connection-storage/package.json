@@ -61,7 +61,7 @@
     "@mongodb-js/compass-user-data": "^0.27.0",
     "@mongodb-js/connection-info": "^0.31.0",
     "@mongodb-js/hadron-ipc": "^3.6.11",
-    "bson": "^7.3.4",
+    "bson": "^7.4.0",
     "electron": "^45.8.1",
     "lodash": "^4.18.1",
     "mongodb-connection-string-url": "^7.0.3",
