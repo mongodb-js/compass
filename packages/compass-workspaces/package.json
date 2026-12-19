@@ -62,7 +62,7 @@
     "@mongodb-js/compass-user-data": "^0.27.0",
     "@mongodb-js/mongodb-collection-model": "^5.45.0",
     "@mongodb-js/mongodb-database-model": "^2.45.0",
-    "@mongodb-js/mongodb-ns": "^3.2.13",
+    "@mongodb-js/mongodb-ns": "^3.2.14",
     "@mongodb-js/workspace-info": "^1.16.0",
     "bson": "^7.3.4",
     "lodash": "^4.18.1",
