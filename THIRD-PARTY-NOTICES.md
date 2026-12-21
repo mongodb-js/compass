@@ -526,7 +526,7 @@ This document was automatically generated on Mon Dec 21 2026.
 | **[safer-buffer](#2fb14d3728e4ebf313be4634b146bd90cd3ad3559157baec03b64eec0878a0ba)**                                       | 2.1.2        | MIT                                 |
 | **[scheduler](#c37719b1d20720b1746f6a67302c724ccccefd9fe1e78baed2cf721d9bec48c0)**                                          | 0.23.2       | MIT                                 |
 | **[select](#12d30053a00882385c42a50004536696d477e8e694b047d6d39513947e5a39e9)**                                             | 1.1.2        | MIT                                 |
-| **[semver](#8b8f657069cf84b7ca932ab17eb24a0a55a8053ccd2a36c03185dadab64db3f8)**                                             | 6.3.1        | ISC                                 |
+| **[semver](#0a89d8ca4c7a992f65432986c7f17c011e31b5d8e1c172e6dcdfea11dd3b02b2)**                                             | 6.3.2        | ISC                                 |
 | **[semver](#302f8da5f167ba57bc8e154367582890e9e609cedacd938a6ae8cdaa6aaeec48)**                                             | 7.8.6        | ISC                                 |
 | **[send](#2519670ce9ac452c40f095ea0d317f224ac8cd684c920a1383a9b9d42f4c2d29)**                                               | 1.2.1        | MIT                                 |
 | **[serve-static](#aa686afa5272f44cbfeadf82857770f564b35953cf4f2a2d6d8a5802b312863b)**                                       | 2.2.1        | MIT                                 |
@@ -39623,9 +39623,9 @@ License files:
 
 License tags: MIT
 
-<a id="8b8f657069cf84b7ca932ab17eb24a0a55a8053ccd2a36c03185dadab64db3f8"></a>
+<a id="0a89d8ca4c7a992f65432986c7f17c011e31b5d8e1c172e6dcdfea11dd3b02b2"></a>
 
-### [semver](https://www.npmjs.com/package/semver) (version 6.3.1)
+### [semver](https://www.npmjs.com/package/semver) (version 6.3.2)
 
 License tags: ISC
 
