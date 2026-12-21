@@ -302,6 +302,33 @@ async function dragNode(
   return startPosition;
 }
 
+/**
+ * The diagram does not expose a "fit view" control, and the initial auto-fit
+ * can leave nodes placed outside the viewport. Zoom out until every selector
+ * is visible on screen so pointer-based drag coordinates land on real nodes.
+ */
+async function ensureNodesVisible(
+  browser: CompassBrowser,
+  selectors: string[]
+) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const allVisible = await Promise.all(
+      selectors.map((selector) =>
+        browser.$(selector).isDisplayed({ withinViewport: true })
+      )
+    );
+    if (allVisible.every(Boolean)) {
+      return;
+    }
+    await browser.clickVisible(Selectors.DataModelZoomOutButton);
+  }
+  throw new Error(
+    `Could not get all of ${JSON.stringify(
+      selectors
+    )} visible within the viewport`
+  );
+}
+
 describe('Data Modeling tab', function () {
   let compass: Compass;
   let browser: CompassBrowser;
@@ -862,22 +889,24 @@ describe('Data Modeling tab', function () {
         Selectors.DataModelRelationshipDrawingButton()
       );
 
-      const targetNode = browser.$(
-        Selectors.DataModelPreviewCollection('test.testCollection-nested')
+      const sourceSelector = Selectors.DataModelPreviewCollection(
+        'test.testCollection-flat'
       );
+      const targetSelector = Selectors.DataModelPreviewCollection(
+        'test.testCollection-nested'
+      );
+      await ensureNodesVisible(browser, [sourceSelector, targetSelector]);
+
+      const targetNode = browser.$(targetSelector);
 
       const targetPosition = await targetNode.getLocation();
       const targetSize = await targetNode.getSize();
 
-      await dragNode(
-        browser,
-        Selectors.DataModelPreviewCollection('test.testCollection-flat'),
-        {
-          x: Math.round(targetPosition.x + targetSize.width / 2),
-          y: Math.round(targetPosition.y + targetSize.height / 2),
-          origin: 'viewport',
-        }
-      );
+      await dragNode(browser, sourceSelector, {
+        x: Math.round(targetPosition.x + targetSize.width / 2),
+        y: Math.round(targetPosition.y + targetSize.height / 2),
+        origin: 'viewport',
+      });
 
       const edges = await getDiagramEdges(browser, 1);
       expect(edges).to.have.lengthOf(1);
