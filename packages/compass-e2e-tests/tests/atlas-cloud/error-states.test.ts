@@ -28,7 +28,9 @@ describe('Error states', function () {
         const mock = await browser.mock(
           `/explorer/v1/groups/${context.atlasCloudProjectId}/clusters/connectionInfo`
         );
-        mock.respondOnce('Failed to fetch', { statusCode: 500 });
+        // Not respondOnce: an earlier prefetch of the same URL can use up the
+        // mock before Compass's own request
+        mock.respond('Failed to fetch', { statusCode: 500 });
       },
     });
 
