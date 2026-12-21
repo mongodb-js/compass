@@ -10,6 +10,7 @@ import {
   copy3rdPartyNoticesFile,
   writeVersionFile,
   createApplicationAsar,
+  transformPackageJson,
 } from './release';
 
 async function copyCompassBuildAssetsToDir(tmpDir: string) {
@@ -103,5 +104,60 @@ describe('hadron-build::release', function () {
     await createApplicationAsar(target);
     const asar = path.resolve(path.dirname(target.resourcesAppDir), 'app.asar');
     await fs.access(asar);
+  });
+
+  describe('transformPackageJson', function () {
+    let monorepoDir: string;
+    let appTarget: Target;
+    const rootOverrides = { 'fake-transitive': '1.0.0' };
+
+    before(async function () {
+      monorepoDir = await fs.mkdtemp(
+        path.join(os.tmpdir(), 'hadron-build-transform-pkg-test')
+      );
+      await fs.writeFile(
+        path.join(monorepoDir, 'package.json'),
+        JSON.stringify({
+          name: 'monorepo-root',
+          private: true,
+          workspaces: ['packages/*'],
+          overrides: rootOverrides,
+        })
+      );
+      const appDir = path.join(monorepoDir, 'packages', 'compass');
+      await fs.mkdir(appDir, { recursive: true });
+      const appPkg = JSON.parse(
+        await fs.readFile(path.join(ROOT_DIR, 'package.json'), 'utf8')
+      );
+      appPkg.dependencies = { 'fake-dep': '^1.0.0' };
+      await fs.writeFile(
+        path.join(appDir, 'package.json'),
+        JSON.stringify(appPkg)
+      );
+      const fakeDepDir = path.join(monorepoDir, 'node_modules', 'fake-dep');
+      await fs.mkdir(fakeDepDir, { recursive: true });
+      await fs.writeFile(
+        path.join(fakeDepDir, 'package.json'),
+        JSON.stringify({ name: 'fake-dep', version: '1.2.3' })
+      );
+      appTarget = new Target(appDir, { distribution: 'compass' });
+      await fs.mkdir(appTarget.resourcesAppDir, { recursive: true });
+    });
+
+    after(async function () {
+      await fs.rm(monorepoDir, { recursive: true, force: true });
+    });
+
+    it('copies the monorepo root overrides into the app package.json', async function () {
+      await transformPackageJson(appTarget);
+      const pkg = JSON.parse(
+        await fs.readFile(
+          path.join(appTarget.resourcesAppDir, 'package.json'),
+          'utf8'
+        )
+      );
+      expect(pkg.overrides).to.deep.equal(rootOverrides);
+      expect(pkg.dependencies['fake-dep']).to.equal('1.2.3');
+    });
   });
 });

@@ -5,7 +5,7 @@ import { render, screen, cleanup } from '@mongodb-js/testing-library-compass';
 
 import {
   setComboboxValue,
-  setInputElementValueByTestId,
+  setInputElementValueByRole,
   setSelectValue,
 } from '../../../../../test/form-helper';
 import { SAMPLE_FIELDS } from '../../../../../test/sample-fields';
@@ -74,7 +74,7 @@ describe('condition', function () {
       expect(screen.getByLabelText(new RegExp(SINGLE_SELECT_LABEL, 'i'))).to
         .exist;
       expect(screen.getByTestId('match-condition-operator-select')).to.exist;
-      expect(screen.getByTestId('match-stage-expected-value-input')).to.exist;
+      expect(screen.getByRole('textbox', { name: LABELS.valueInput })).to.exist;
       expect(screen.getByTestId('match-condition-type-select')).to.exist;
     });
 
@@ -149,8 +149,9 @@ describe('condition', function () {
         TEST_IDS.condition(condition.id)
       );
 
-      setInputElementValueByTestId(
-        'match-stage-expected-value-input',
+      setInputElementValueByRole(
+        'textbox',
+        LABELS.valueInput,
         'Compass',
         conditionContainer
       );

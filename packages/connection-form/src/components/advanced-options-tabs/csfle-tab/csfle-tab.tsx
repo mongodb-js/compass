@@ -7,7 +7,6 @@ import {
   Body,
   Checkbox,
   FormFieldContainer,
-  Label,
   Link,
   Description,
   TextInput,
@@ -207,17 +206,8 @@ function CSFLETab({
           }}
           data-testid="csfle-store-credentials-input"
           id="csfle-store-credentials-input"
-          label={
-            <>
-              <Label htmlFor="csfle-store-credentials-input">
-                Store KMS provider secrets
-              </Label>
-              <Description>
-                Control whether KMS secrets are stored on disk (protected by the
-                OS keychain) or discarded after disconnecting.
-              </Description>
-            </>
-          }
+          label="Store KMS provider secrets"
+          description="Control whether KMS secrets are stored on disk (protected by the OS keychain) or discarded after disconnecting."
           checked={connectionOptions?.fleOptions?.storeCredentials}
         />
       </FormFieldContainer>

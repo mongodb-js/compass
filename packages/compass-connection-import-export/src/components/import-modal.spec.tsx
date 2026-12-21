@@ -60,8 +60,8 @@ describe('ImportConnectionsModal', function () {
     });
   }
 
-  function toggleConnection(id: string) {
-    userEvent.click(screen.getByTestId(`select-${id}`), undefined, {
+  function toggleConnection(name: string) {
+    userEvent.click(screen.getByRole('checkbox', { name }), undefined, {
       skipPointerEventsCheck: true,
     });
   }
@@ -92,7 +92,7 @@ describe('ImportConnectionsModal', function () {
     const { container } = renderModal();
 
     expect(screen.getByTestId('connection-import-modal')).to.exist;
-    expect(screen.getByTestId('conn-import-export-passphrase-input')).to.exist;
+    expect(screen.getByLabelText('Decryption Password')).to.exist;
     expect(container).to.contain.text(
       'Only import connection files from trusted sources.'
     );
@@ -104,9 +104,7 @@ describe('ImportConnectionsModal', function () {
     expect(container).to.not.contain.text(
       'Only import connection files from trusted sources.'
     );
-    expect(
-      screen.queryByTestId('conn-import-export-passphrase-input')
-    ).to.equal(null);
+    expect(screen.queryByLabelText('Decryption Password')).to.equal(null);
   });
 
   it('disables submit until a file is selected', async function () {
@@ -140,7 +138,10 @@ describe('ImportConnectionsModal', function () {
     expect(deserialize.lastCall.firstArg.content).to.equal(exampleFileContents);
     expect(screen.getByText('name1')).to.exist;
     expect(screen.getByText('name2')).to.exist;
-    expect(screen.getByTestId('select-id1')).to.have.property('checked', true);
+    expect(screen.getByRole('checkbox', { name: 'name1' })).to.have.property(
+      'checked',
+      true
+    );
   });
 
   it("groups connections by the file's folders", async function () {
@@ -161,14 +162,14 @@ describe('ImportConnectionsModal', function () {
     await selectFile();
 
     expect(
-      within(screen.getByTestId('select-list-group-f1')).getByTestId(
-        'select-id1'
-      )
+      within(screen.getByTestId('select-list-group-f1')).getByRole('checkbox', {
+        name: 'name1',
+      })
     ).to.exist;
     expect(
-      within(screen.getByTestId('select-list-no-group')).getByTestId(
-        'select-id2'
-      )
+      within(screen.getByTestId('select-list-no-group')).getByRole('checkbox', {
+        name: 'name2',
+      })
     ).to.exist;
   });
 
@@ -183,9 +184,9 @@ describe('ImportConnectionsModal', function () {
     await selectFile();
 
     expect(
-      within(screen.getByTestId('select-list-no-group')).getByTestId(
-        'select-id1'
-      )
+      within(screen.getByTestId('select-list-no-group')).getByRole('checkbox', {
+        name: 'name1',
+      })
     ).to.exist;
   });
 
@@ -199,14 +200,16 @@ describe('ImportConnectionsModal', function () {
     await selectFile();
 
     expect(screen.getByTestId('existing-favorite-badge-id1')).to.exist;
-    expect(screen.getByTestId('select-id1')).to.have.property('checked', false);
+    expect(
+      screen.getByRole('checkbox', { name: 'name1 Existing Connection' })
+    ).to.have.property('checked', false);
     expect(
       screen.queryByText(
         /Some selected connections already exist and will be overwritten during import./
       )
     ).to.equal(null);
 
-    toggleConnection('id1');
+    toggleConnection('name1 Existing Connection');
 
     expect(
       await screen.findByText(
@@ -225,7 +228,7 @@ describe('ImportConnectionsModal', function () {
       .resolves([]);
 
     await selectFile();
-    toggleConnection('id2');
+    toggleConnection('name2');
     userEvent.click(screen.getByRole('button', { name: 'Import' }));
 
     await waitFor(() => {
@@ -248,9 +251,7 @@ describe('ImportConnectionsModal', function () {
       .stub(connectionStorage, 'importConnections')
       .resolves([]);
 
-    const passphraseInput = screen.getByTestId(
-      'conn-import-export-passphrase-input'
-    );
+    const passphraseInput = screen.getByLabelText('Decryption Password');
     userEvent.type(passphraseInput, 's3cret');
     await selectFile();
 

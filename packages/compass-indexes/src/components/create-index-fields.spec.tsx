@@ -46,7 +46,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const select = screen.getByRole('button', { name: 'Select a type' });
+      const select = screen.getByRole('button', { name: /^Field type/ });
       fireEvent.click(select);
       expect(screen.queryByText('columnstore')).to.not.exist;
     });
@@ -140,7 +140,7 @@ describe('CreateIndexFields Component', function () {
           onRemoveFieldClick={noop}
         />
       );
-      const select = screen.getByRole('button', { name: 'Select a type' });
+      const select = screen.getByRole('button', { name: /^Field type/ });
       fireEvent.click(select);
       expect(screen.getByText('columnstore')).to.be.visible;
     });

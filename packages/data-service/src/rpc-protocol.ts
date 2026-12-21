@@ -4,6 +4,7 @@ import type { ConnectionOptions } from './connection-options';
 import type {
   CSFLEMode,
   DataService,
+  DataServiceEventMap,
   MongoClientConnectionOptions,
   TopologySummary,
 } from './data-service';
@@ -89,8 +90,16 @@ export const FORWARDED_METHODS = [
 ] as const satisfies readonly (keyof (DataService &
   DataServiceCursorBatches))[];
 
+export type DeviceFlowInformation = {
+  verificationUrl: string;
+  userCode: string;
+};
+
 export type DataServiceConnectParams = {
+  /** Without `oidc.notifyDeviceFlow`, a function the renderer keeps */
   connectionOptions: ConnectionOptions;
+  /** Whether to emit `notifyDeviceFlow` for the renderer's callback */
+  notifyDeviceFlow?: boolean;
   proxyOptions?: DevtoolsProxyOptions;
   productName?: string;
   productDocsLink?: string;
@@ -105,6 +114,34 @@ export type DataServiceRpcMethods = Pick<
     params: DataServiceConnectParams,
     signal?: AbortSignal
   ): Promise<DataServiceState>;
+  /**
+   * Settles the `reauthenticationRequested` with this id: the renderer's
+   * handlers ran, and threw `error` if it is set
+   */
+  finishReauthentication(id: number, error?: unknown): void;
+};
+
+/**
+ * The `DataService` events the utility forwards. `close` is left out: the
+ * stand-in emits it itself once `disconnect` settles.
+ */
+export const FORWARDED_EVENTS = [
+  'topologyDescriptionChanged',
+  'serverHeartbeatFailed',
+  'connectionInfoSecretsChanged',
+  'oidcAuthFailed',
+] as const satisfies readonly (keyof DataServiceEventMap)[];
+
+/** What the utility tells or asks the renderer while serving */
+export type DataServiceRpcEvents = Pick<
+  DataServiceEventMap,
+  (typeof FORWARDED_EVENTS)[number]
+> & {
+  /** Sent ahead of every forwarded event, so listeners see fresh getters */
+  stateChanged(state: DataServiceState): void;
+  notifyDeviceFlow(information: DeviceFlowInformation): void;
+  /** Answered with `finishReauthentication` */
+  reauthenticationRequested(id: number): void;
 };
 
 /** What the renderer's stand-in answers its sync getters from */

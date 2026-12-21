@@ -61,8 +61,7 @@ describe('CreateSearchIndexDrawerView', function () {
       expect(screen.getByTestId('create-search-index-drawer-view')).to.exist;
       expect(screen.getByTestId('create-search-index-drawer-view-title')).to
         .exist;
-      expect(screen.getByTestId('create-search-index-drawer-view-name-input'))
-        .to.exist;
+      expect(screen.getByRole('textbox', { name: 'Index Name' })).to.exist;
       expect(screen.getByTestId('create-search-index-drawer-view-editor')).to
         .exist;
       expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
@@ -73,8 +72,9 @@ describe('CreateSearchIndexDrawerView', function () {
     it('has default index name set to "default"', function () {
       renderCreateSearchIndexDrawerView();
 
-      const nameInput: HTMLInputElement = screen.getByTestId(
-        'create-search-index-drawer-view-name-input'
+      const nameInput: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+        'textbox',
+        { name: 'Index Name' }
       );
       expect(nameInput.value).to.equal('default');
     });
@@ -110,8 +110,9 @@ describe('CreateSearchIndexDrawerView', function () {
         currentIndexType: 'vectorSearch',
       });
 
-      const nameInput: HTMLInputElement = screen.getByTestId(
-        'create-search-index-drawer-view-name-input'
+      const nameInput: HTMLInputElement = screen.getByRole<HTMLInputElement>(
+        'textbox',
+        { name: 'Index Name' }
       );
       expect(nameInput.value).to.equal('vector_index');
     });
@@ -121,9 +122,7 @@ describe('CreateSearchIndexDrawerView', function () {
     it('shows error when index name is empty', function () {
       renderCreateSearchIndexDrawerView();
 
-      const nameInput = screen.getByTestId(
-        'create-search-index-drawer-view-name-input'
-      );
+      const nameInput = screen.getByRole('textbox', { name: 'Index Name' });
       userEvent.clear(nameInput);
 
       expect(screen.getByText('Please enter the name of the index.')).to.exist;

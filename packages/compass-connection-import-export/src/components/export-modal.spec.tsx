@@ -57,21 +57,22 @@ describe('ExportConnectionsModal', function () {
       'select-list-no-group',
     ]);
     expect(
-      within(screen.getByTestId('select-list-group-f-alpha')).getByTestId(
-        'select-id2'
+      within(screen.getByTestId('select-list-group-f-alpha')).getByRole(
+        'checkbox',
+        { name: 'name2' }
       )
     ).to.exist;
     expect(
-      within(screen.getByTestId('select-list-no-group')).getByTestId(
-        'select-id3'
-      )
+      within(screen.getByTestId('select-list-no-group')).getByRole('checkbox', {
+        name: 'name3',
+      })
     ).to.exist;
   });
 
   it('renders a flat list when folders are disabled', function () {
     renderModal({ enableFoldersForConnections: false });
 
-    expect(screen.getByTestId('select-id1')).to.exist;
+    expect(screen.getByRole('checkbox', { name: 'name1' })).to.exist;
     expect(screen.queryByTestId('select-list-no-group')).to.equal(null);
   });
 });

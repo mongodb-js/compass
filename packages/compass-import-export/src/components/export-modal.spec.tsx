@@ -207,23 +207,23 @@ describe('ExportModal Component', function () {
     store.dispatch(openExport(openExportOptions));
 
     await waitFor(() => {
-      expect(screen.getByTestId('select-file-type-json')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'JSON' })).to.have.attribute(
         'aria-checked',
         'true'
       );
-      expect(screen.getByTestId('select-file-type-csv')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'CSV' })).to.have.attribute(
         'aria-checked',
         'false'
       );
     });
 
-    userEvent.click(screen.getByTestId('select-file-type-csv', {}), undefined, {
+    userEvent.click(screen.getByRole('radio', { name: 'CSV' }), undefined, {
       // leafygreen adds pointer-events: none on actually clickable elements
       skipPointerEventsCheck: true,
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('select-file-type-csv')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'CSV' })).to.have.attribute(
         'aria-checked',
         'true'
       );
@@ -231,17 +231,17 @@ describe('ExportModal Component', function () {
 
     store.dispatch(closeExport());
     await waitFor(() => {
-      expect(screen.queryByTestId('select-file-type-json')).to.not.exist;
+      expect(screen.queryByRole('radio', { name: 'JSON' })).to.not.exist;
     });
 
     store.dispatch(openExport(openExportOptions));
 
     await waitFor(() => {
-      expect(screen.getByTestId('select-file-type-json')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'JSON' })).to.have.attribute(
         'aria-checked',
         'true'
       );
-      expect(screen.getByTestId('select-file-type-csv')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'CSV' })).to.have.attribute(
         'aria-checked',
         'false'
       );

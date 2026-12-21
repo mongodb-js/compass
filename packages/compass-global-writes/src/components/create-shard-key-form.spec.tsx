@@ -133,9 +133,15 @@ describe('CreateShardKeyForm', function () {
       setShardingKeyFieldValue('name');
 
       // Check pre-split data
-      userEvent.click(screen.getByTestId('presplit-data-checkbox'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', {
+          name: 'Pre-split data for even distribution.',
+        }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
 
       userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 
@@ -163,12 +169,21 @@ describe('CreateShardKeyForm', function () {
       setShardingKeyFieldValue('name');
 
       // Check pre-split data
-      userEvent.click(screen.getByTestId('presplit-data-checkbox'), undefined, {
-        skipPointerEventsCheck: true,
-      });
+      userEvent.click(
+        screen.getByRole('checkbox', {
+          name: 'Pre-split data for even distribution.',
+        }),
+        undefined,
+        {
+          skipPointerEventsCheck: true,
+        }
+      );
 
       // Enter number of chunks
-      userEvent.type(screen.getByTestId('chunks-per-shard-input'), '10');
+      userEvent.type(
+        screen.getByRole('spinbutton', { name: 'chunks per shard.' }),
+        '10'
+      );
 
       userEvent.click(screen.getByRole('button', { name: 'Shard Collection' }));
 

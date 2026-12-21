@@ -83,10 +83,16 @@ describe('GeneralSettings', function () {
 
   ['maxTimeMS'].forEach((option) => {
     it(`renders ${option}`, function () {
-      expect(within(container).getByTestId(option)).to.exist;
+      expect(
+        within(container).getByRole('spinbutton', {
+          name: 'Upper Limit for maxTimeMS for Database Operations',
+        })
+      ).to.exist;
     });
     it(`changes ${option} value when typing in the input`, function () {
-      const field = within(container).getByTestId(option);
+      const field = within(container).getByRole('spinbutton', {
+        name: 'Upper Limit for maxTimeMS for Database Operations',
+      });
       userEvent.type(field, '42');
       expect(getSettings()).to.have.property(option, 42);
       userEvent.clear(field);
