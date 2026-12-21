@@ -52,15 +52,16 @@ export async function scrollToVirtualItem(
   role: 'grid' | 'tree' | 'table'
 ): Promise<boolean> {
   if (role === 'table') {
-    const countStr = await browser
-      .$(`${containerSelector} table`)
-      .getAttribute('aria-rowcount');
+    const table = browser.$(`${containerSelector} table`);
+    const countStr = await table.getAttribute('aria-rowcount');
     // we disable virtual scrolling for tables for now
     if (!countStr) {
       throw new Error('Expected table to have an aria-rowcount attribute');
     }
     const expectedRowCount = parseInt(countStr, 10);
-    const rowCount = await browser.$$('tbody tr').length;
+    // scope to this table so a leftover table elsewhere on the page
+    // (e.g. mid-navigation) can't be counted instead
+    const rowCount = await table.$$('tbody tr').length;
 
     if (rowCount !== expectedRowCount) {
       throw new Error(
