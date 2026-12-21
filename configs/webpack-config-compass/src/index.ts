@@ -55,31 +55,49 @@ const sharedIgnoreWarnings: NonNullable<Configuration['ignoreWarnings']> = [
   /Failed to parse source map: 'umd:/,
 ];
 
+const nodeMainFields = ['compass:module', 'compass:main', 'module', 'main'];
+
+// The renderer is resolved like the web targets so that packages that pick
+// their browser build at runtime (e.g. `debug`) don't also bundle their
+// Node.js build
+const browserTargets = ['web', 'webworker', 'electron-renderer'];
+
 const sharedResolveOptions = (
   target: ConfigArgs['target']
 ): Pick<
   ResolveOptions,
-  'mainFields' | 'exportsFields' | 'extensions' | 'alias' | 'modules'
+  | 'mainFields'
+  | 'conditionNames'
+  | 'exportsFields'
+  | 'extensions'
+  | 'alias'
+  | 'modules'
 > => {
   if (typeof target === 'string') {
     target = [target];
   }
+  const isBrowserTarget =
+    target?.some((t) => browserTargets.includes(t)) ?? false;
   return {
     // This replicates webpack behavior with additional special `compass:` keys
     // taking priority over the default ones that webpack uses
     //
     // See https://webpack.js.org/configuration/resolve/#resolvemainfields
-    mainFields:
-      target?.includes('web') || target?.includes('webworker')
-        ? [
-            'compass:browser',
-            'compass:module',
-            'compass:main',
-            'browser',
-            'module',
-            'main',
-          ]
-        : ['compass:module', 'compass:main', 'module', 'main'],
+    mainFields: isBrowserTarget
+      ? [
+          'compass:browser',
+          'compass:module',
+          'compass:main',
+          'browser',
+          'module',
+          'main',
+        ]
+      : nodeMainFields,
+    // `...` keeps webpack's defaults for the target (e.g. `node` and
+    // `electron` for the renderer, which has Node.js integration)
+    //
+    // See https://webpack.js.org/configuration/resolve/#resolveconditionnames
+    conditionNames: isBrowserTarget ? ['browser', '...'] : ['node', '...'],
     exportsFields: ['compass:exports', 'exports'],
     extensions: ['.jsx', '.tsx', '.ts', '...'],
     alias: {
@@ -110,15 +128,6 @@ const sharedResolveOptions = (
       // This is an optional dependency of the AWS SDK that doesn't look like
       // an optional dependency to webpack because it's not wrapped in try/catch.
       '@aws-sdk/client-sso-oidc': false,
-
-      // The desktop renderer runs inside Electron with full Node.js access, so
-      // `@smithy/core/config` must resolve to its node build (which exports
-      // `parseKnownFiles`) rather than the browser build (which stubs
-      // `parseKnownFiles` to a non-callable sentinel), otherwise MONGODB-AWS
-      // credential resolution fails. We target only this module instead of
-      // removing the `browser` condition globally, because other packages rely
-      // on it (e.g. OIDC authentication). See COMPASS-11097.
-      '@smithy/core/config': require.resolve('@smithy/core/config'),
 
       // Some lg test helpers that are getting bundled due to re-exporting from
       // the actual component packages, never needed in the webpack bundles
@@ -269,6 +278,26 @@ export function createElectronRendererConfig(
         imageLoader(opts),
         sharedObjectLoader(opts),
         sourceLoader(opts),
+        // The renderer has full Node.js access, but it is resolved with the
+        // `browser` export condition and main field, which makes the AWS
+        // SDK pick browser builds that stub out or break node-only code paths
+        // (`parseKnownFiles`, `emitWarningIfUnsupportedVersion`, response
+        // streams) and fail MONGODB-AWS auth. Resolve requests made from the
+        // driver and the SDK without it; other packages (e.g. OIDC) still rely
+        // on the `browser` condition. See COMPASS-11097 and COMPASS-11164.
+        {
+          test: /[\\/]node_modules[\\/](mongodb|@aws-sdk|@smithy)[\\/]/,
+          resolve: {
+            mainFields: nodeMainFields,
+            conditionNames: ['webpack', 'node', 'import', 'require', 'module'],
+          },
+        },
+        // `cross-fetch/dist/node-ponyfill.js` requires `node-fetch`, whose
+        // `browser` field would otherwise swap it for the global `fetch`
+        {
+          test: /[\\/]node_modules[\\/]cross-fetch[\\/]/,
+          resolve: { mainFields: nodeMainFields },
+        },
       ],
       parser: {
         javascript: {
@@ -287,6 +316,15 @@ export function createElectronRendererConfig(
       // To avoid resolving the `browser` field
       aliasFields: [],
       ...sharedResolveOptions(opts.target),
+      alias: {
+        ...sharedResolveOptions(opts.target).alias,
+        // These ship a `browser` build that relies on `window.fetch` (subject
+        // to CORS) or the DOM `File` APIs, but the renderer needs the Node.js
+        // behavior: `cross-fetch` for requests from `mongodb-cloud-info` and
+        // `papaparse` for `Papa.NODE_STREAM_INPUT` in CSV import.
+        'cross-fetch$': 'cross-fetch/dist/node-ponyfill.js',
+        papaparse$: 'papaparse/papaparse.js',
+      },
     },
     ignoreWarnings: sharedIgnoreWarnings,
   };
@@ -303,9 +341,7 @@ export function createElectronRendererConfig(
       : {},
     opts.mode === 'production'
       ? {
-          plugins: [
-            new MiniCssExtractPlugin(),
-          ] as unknown as WebpackPluginInstance[],
+          plugins: [new MiniCssExtractPlugin()],
         }
       : {},
     isServe(opts)

@@ -58,9 +58,9 @@ describe('FeedbackPopover', function () {
 
     expect(screen.queryByRole('textbox')).to.not.exist;
 
-    userEvent.click(screen.getByTestId('open-feedback-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Feedback Button' }));
 
-    const textArea = screen.getByTestId('feedback-popover-textarea');
+    const textArea = screen.getByRole('textbox', { name: 'test' });
     expect(textArea).to.be.visible;
     userEvent.type(textArea, 'pineapple');
 

@@ -21,7 +21,7 @@ describe('AddStage', function () {
   context('add stage icon button', function () {
     it('renders icon button', function () {
       renderAddStage({ variant: 'icon' });
-      const button = screen.getByTestId('add-stage-icon-button');
+      const button = screen.getByRole('button', { name: 'Add stage' });
       expect(() => {
         within(button).getByText('Add stage');
       }).to.throw();
@@ -30,7 +30,7 @@ describe('AddStage', function () {
     it('calls onAddStage with index when clicked', function () {
       const onAddStage = sinon.spy();
       renderAddStage({ variant: 'icon', onAddStage });
-      const button = screen.getByTestId('add-stage-icon-button');
+      const button = screen.getByRole('button', { name: 'Add stage' });
       expect(onAddStage).not.to.have.been.called;
       button.click();
       expect(onAddStage).to.have.been.calledOnce;

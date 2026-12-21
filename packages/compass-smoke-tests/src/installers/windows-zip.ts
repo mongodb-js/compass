@@ -15,7 +15,14 @@ export function installWindowsZIP({
   const appName = buildInfo.installerOptions.name;
   const appPath = path.resolve(sandboxPath, `${appName}.exe`);
 
-  execute('unzip', [filepath, '-d', sandboxPath]);
+  // Absolute path to the bsdtar that ships with Windows: a bare `tar` can
+  // resolve to Git's GNU tar on PATH, which cannot extract zip archives.
+  const tar = path.join(
+    process.env.SystemRoot ?? 'C:\\Windows',
+    'System32',
+    'tar.exe'
+  );
+  execute(tar, ['-xf', filepath, '-C', sandboxPath]);
 
   // Check if the app executable exists after unzipping
   assert(fs.existsSync(appPath), `Expected ${appPath} to exist`);

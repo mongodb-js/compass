@@ -86,7 +86,7 @@
     "reflux": "^0.4.1"
   },
   "engines": {
-    "node": ">=24.23.0",
+    "node": ">=24.24.0",
     "npm": ">=11.16.0"
   },
   "bugs": {
@@ -101,14 +101,17 @@
   "overrides": {
     "autoevals": "^0.4.1",
     "@mongodb-js/mcp-tools-mongodb": {
-      "mongodb": "7.5.0"
+      "mongodb": "^7.10.0"
     },
     "mongodb-connection-string-url@^7.0.3": {
       "whatwg-url": "14.0.0"
     },
+    "proxy-agent-negotiate": {
+      "kerberos": "^7.0.0"
+    },
     "@mongodb-js/eslint-config-devtools": {
-      "@typescript-eslint/eslint-plugin": "^8.74.0",
-      "@typescript-eslint/parser": "^8.74.0",
+      "@typescript-eslint/eslint-plugin": "^8.76.0",
+      "@typescript-eslint/parser": "^8.76.0",
       "eslint": "^8.57.1",
       "eslint-plugin-jsx-a11y": "^6.10.2",
       "eslint-plugin-react": "^7.37.5",

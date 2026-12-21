@@ -7,11 +7,10 @@ import { DeviceId } from '@mongodb-js/mcp-tools-mongodb';
 import { ApiClient } from '@mongodb-js/mcp-atlas-api-client';
 import type { ITelemetry } from '@mongodb-js/mcp-types';
 import { NodeDriverServiceProvider } from '@mongosh/service-provider-node-driver';
+import { RpcClient } from '@mongodb-js/compass-events';
 import type { CompassMcpTelemetry } from '../../compass-mcp-telemetry';
-import { createRuntimeClient } from './runtime-client';
-import { encodeConnectParams } from './connect-params';
 import { ToolsHost } from './tools-host';
-import type { ToolDefinitionInfo } from './tools-host';
+import type { ToolsRpcMethods } from './protocol';
 
 describe('ToolsHost', function () {
   // The MCP server starts synchronously enough for the in-memory runner, but
@@ -43,10 +42,10 @@ describe('ToolsHost', function () {
   });
 
   it('lists read-only database tools as JSON Schema', async function () {
-    const client = createRuntimeClient(asRendererPort(channel.port1));
-    const tools = (await client.call(
-      'listDatabaseTools'
-    )) as ToolDefinitionInfo[];
+    const client = RpcClient.create<ToolsRpcMethods>(
+      asRendererPort(channel.port1)
+    );
+    const tools = await client.call('listDatabaseTools');
 
     const names = tools.map((t) => t.name).sort();
     expect(names).to.include('find');
@@ -59,10 +58,10 @@ describe('ToolsHost', function () {
   });
 
   it('does not expose the connection handle to the model', async function () {
-    const client = createRuntimeClient(asRendererPort(channel.port1));
-    const tools = (await client.call(
-      'listDatabaseTools'
-    )) as ToolDefinitionInfo[];
+    const client = RpcClient.create<ToolsRpcMethods>(
+      asRendererPort(channel.port1)
+    );
+    const tools = await client.call('listDatabaseTools');
 
     for (const tool of tools) {
       const properties = (tool.inputSchema as any).properties ?? {};
@@ -71,13 +70,15 @@ describe('ToolsHost', function () {
   });
 
   it('returns an error result when the connection fails', async function () {
-    const client = createRuntimeClient(asRendererPort(channel.port1));
+    const client = RpcClient.create<ToolsRpcMethods>(
+      asRendererPort(channel.port1)
+    );
     // nothing is listening on this port, so connecting fails and the MCP
     // server surfaces that as an error result, not a rejection
     const result = (await client.call('performToolCall', {
       toolName: 'find',
       toolArgs: { database: 'test', collection: 'coll' },
-      connectParams: encodeConnectParams({
+      connectParams: {
         connectionId: 'c1',
         connectionString: 'mongodb://localhost:27019',
         connectOptions: {
@@ -87,7 +88,7 @@ describe('ToolsHost', function () {
           // selection timeout (30s) would outlive this suite's timeout.
           serverSelectionTimeoutMS: 500,
         },
-      }),
+      },
     })) as { content: unknown[]; isError?: boolean };
 
     expect(result).to.be.an('object');
@@ -95,7 +96,9 @@ describe('ToolsHost', function () {
   });
 
   it('applies setUserConfig to the server config', async function () {
-    const client = createRuntimeClient(asRendererPort(channel.port1));
+    const client = RpcClient.create<ToolsRpcMethods>(
+      asRendererPort(channel.port1)
+    );
     await client.call('setUserConfig', {
       enableMCPTelemetry: true,
       maxTimeMS: 1000,
@@ -108,7 +111,9 @@ describe('ToolsHost', function () {
   });
 
   it('uses the Atlas base URL passed by the renderer for telemetry', async function () {
-    const client = createRuntimeClient(asRendererPort(channel.port1));
+    const client = RpcClient.create<ToolsRpcMethods>(
+      asRendererPort(channel.port1)
+    );
     await client.call('setUserConfig', {
       enableMCPTelemetry: false,
       atlasBaseUrl: 'https://cloud-dev.mongodb.com',
@@ -121,7 +126,9 @@ describe('ToolsHost', function () {
   });
 
   it('defaults the telemetry base URL to production', async function () {
-    const client = createRuntimeClient(asRendererPort(channel.port1));
+    const client = RpcClient.create<ToolsRpcMethods>(
+      asRendererPort(channel.port1)
+    );
     await client.call('listDatabaseTools');
 
     expect((host as any).telemetry.apiClient.options.baseUrl).to.equal(
@@ -130,7 +137,9 @@ describe('ToolsHost', function () {
   });
 
   it('releases the server and the connection when stopped', async function () {
-    const client = createRuntimeClient(asRendererPort(channel.port1));
+    const client = RpcClient.create<ToolsRpcMethods>(
+      asRendererPort(channel.port1)
+    );
     await client.call('listDatabaseTools');
     const connectionManager = (host as any).connectionManager;
     const disconnect = sinon.spy(connectionManager, 'disconnect');
@@ -138,14 +147,12 @@ describe('ToolsHost', function () {
     await host.stop();
 
     expect(disconnect).to.have.been.called;
-    const settled = await Promise.race([
-      client
-        .call('listDatabaseTools')
-        .then(() => 'answered')
-        .catch(() => 'rejected'),
-      new Promise((resolve) => setTimeout(() => resolve('pending'), 100)),
-    ]);
-    expect(settled).to.equal('pending');
+    const error = await client
+      .call('listDatabaseTools')
+      .catch((err: Error) => err);
+    expect(error)
+      .to.be.instanceOf(Error)
+      .with.property('message', 'The RPC server closed');
   });
 
   describe('telemetry', function () {
@@ -170,9 +177,7 @@ describe('ToolsHost', function () {
       }
     };
 
-    const startTelemetry = async (
-      client: ReturnType<typeof createRuntimeClient>
-    ) => {
+    const startTelemetry = async (client: RpcClient<ToolsRpcMethods>) => {
       await client.call('listDatabaseTools');
       await client.call('setUserConfig', { enableMCPTelemetry: true });
     };
@@ -186,7 +191,9 @@ describe('ToolsHost', function () {
     });
 
     it('stamps the Compass hosting mode on every event', async function () {
-      const client = createRuntimeClient(asRendererPort(channel.port1));
+      const client = RpcClient.create<ToolsRpcMethods>(
+        asRendererPort(channel.port1)
+      );
       await startTelemetry(client);
 
       expect(
@@ -195,7 +202,9 @@ describe('ToolsHost', function () {
     });
 
     it('resolves no device id while telemetry is disabled', async function () {
-      const client = createRuntimeClient(asRendererPort(channel.port1));
+      const client = RpcClient.create<ToolsRpcMethods>(
+        asRendererPort(channel.port1)
+      );
       await client.call('listDatabaseTools');
 
       emitEvent();
@@ -204,7 +213,9 @@ describe('ToolsHost', function () {
     });
 
     it('starts the pipeline on the first event once enabled', async function () {
-      const client = createRuntimeClient(asRendererPort(channel.port1));
+      const client = RpcClient.create<ToolsRpcMethods>(
+        asRendererPort(channel.port1)
+      );
       await startTelemetry(client);
 
       emitEvent();
@@ -220,17 +231,19 @@ describe('ToolsHost', function () {
           databases: [{ name: 'admin', sizeOnDisk: 1024 }],
         }),
       } as any);
-      const client = createRuntimeClient(asRendererPort(channel.port1));
+      const client = RpcClient.create<ToolsRpcMethods>(
+        asRendererPort(channel.port1)
+      );
       await startTelemetry(client);
 
       await client.call('performToolCall', {
         toolName: 'list-databases',
         toolArgs: {},
-        connectParams: encodeConnectParams({
+        connectParams: {
           connectionId: 'c1',
           connectionString: 'mongodb://localhost:27017',
           connectOptions: {} as any,
-        }),
+        },
       });
 
       await host.stop();
@@ -255,17 +268,19 @@ describe('ToolsHost', function () {
           databases: [{ name: 'admin', sizeOnDisk: 1024 }],
         }),
       } as any);
-      const client = createRuntimeClient(asRendererPort(channel.port1));
+      const client = RpcClient.create<ToolsRpcMethods>(
+        asRendererPort(channel.port1)
+      );
       await client.call('listDatabaseTools');
 
       await client.call('performToolCall', {
         toolName: 'list-databases',
         toolArgs: {},
-        connectParams: encodeConnectParams({
+        connectParams: {
           connectionId: 'c1',
           connectionString: 'mongodb://localhost:27017',
           connectOptions: {} as any,
-        }),
+        },
       });
 
       await host.stop();

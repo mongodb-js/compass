@@ -47,49 +47,31 @@ async function expectSidebarTree(browser: CompassBrowser, expected: string[]) {
   expect(tree).to.deep.equal(expected);
 }
 
-async function expandFolder(browser: CompassBrowser, folderName: string) {
-  const treeItem = browser.$(
-    `[role="treeitem"]:has([data-folder-name="${folderName}"])`
-  );
-  if ((await treeItem.getAttribute('aria-expanded')) !== 'true') {
-    await browser.clickVisible(Selectors.sidebarFolder(folderName));
-    await browser.waitUntil(async () => {
-      return (await treeItem.getAttribute('aria-expanded')) === 'true';
-    });
-  }
-}
-
-async function selectFolderMenuItem(
+// Pointer actions in two steps: dnd-kit listens to mouse events and only
+// starts a drag after the pointer has moved past its activation distance.
+async function dragConnection(
   browser: CompassBrowser,
-  folderName: string,
-  itemLabel: string
+  connectionName: string,
+  targetSelector: string,
+  // Offset from the target's center; the drop area wraps the whole tree, so
+  // aim below the rows.
+  y = 0
 ) {
-  const menuButton = `${Selectors.sidebarFolder(
-    folderName
-  )} button[title="Show actions"]`;
-  // Same hover workaround as selectConnectionMenuItem()
-  await browser.waitUntil(async () => {
-    if (await browser.$(menuButton).isDisplayed()) {
-      return true;
-    }
-    await browser.hover(Selectors.ConnectionsTitle);
-    await browser.hover(Selectors.sidebarFolder(folderName));
-    return false;
-  });
-  await browser.clickVisible(menuButton);
-  await browser.clickVisible(
-    browser.$(Selectors.ConnectionMenu).$(`aria/${itemLabel}`)
-  );
-}
-
-async function submitFolderModal(
-  browser: CompassBrowser,
-  folderName: string,
-  submitLabel: 'Create' | 'Create and add connections' | 'Rename'
-) {
-  await browser.setValueVisible('aria/Folder name', folderName);
-  await browser.clickVisible(`aria/${submitLabel}`);
-  await browser.$('aria/Folder name').waitForDisplayed({ reverse: true });
+  const source = browser.$(Selectors.sidebarConnection(connectionName));
+  await source.waitForDisplayed();
+  await browser
+    .action('pointer')
+    .move({ origin: await source.getElement() })
+    .down({ button: 0 })
+    .move({ origin: 'pointer', y: 20, duration: 100 })
+    .perform(true);
+  const target = browser.$(targetSelector);
+  await target.waitForDisplayed();
+  await browser
+    .action('pointer')
+    .move({ origin: await target.getElement(), y, duration: 300 })
+    .up({ button: 0 })
+    .perform();
 }
 
 async function dismissToast(browser: CompassBrowser, toast: string) {
@@ -147,19 +129,19 @@ describe('Connection folders', function () {
 
   it('organizes connections into folders', async function () {
     // Existing connections stay uncategorized
-    await browser.setFeature('enableConnectionFolders', true);
+    await browser.setFeature('enableFoldersForConnections', true);
     await browser.$(Selectors.SidebarCreateFolderButton).waitForDisplayed();
     await expectSidebarTree(browser, [first, second]);
 
     // Move a connection into a new folder from its menu
     await browser.selectConnectionMenuItem(first, 'aria/Move to folder');
-    await browser.clickVisible('aria/New folder');
-    await submitFolderModal(browser, 'Work', 'Create');
+    await browser.clickVisible('aria/Create new folder');
+    await browser.submitFolderModal('Work', 'Create');
 
     // Create a folder from the sidebar and file a new connection into it
     // from the connection form
     await browser.clickVisible(Selectors.SidebarCreateFolderButton);
-    await submitFolderModal(browser, 'Personal', 'Create and add connections');
+    await browser.submitFolderModal('Personal', 'Create and add connections');
     await browser.clickVisible('aria/Skip');
     await browser.$('aria/Skip').waitForDisplayed({ reverse: true });
 
@@ -182,11 +164,11 @@ describe('Connection folders', function () {
       reverse: true,
     });
 
-    await selectFolderMenuItem(browser, 'Personal', 'Rename folder');
-    await submitFolderModal(browser, 'Side projects', 'Rename');
+    await browser.selectFolderMenuItem('Personal', 'Rename folder');
+    await browser.submitFolderModal('Side projects', 'Rename');
 
-    await expandFolder(browser, 'Work');
-    await expandFolder(browser, 'Side projects');
+    await browser.expandFolder('Work');
+    await browser.expandFolder('Side projects');
     await expectSidebarTree(browser, organizedTree);
 
     // A connection in a folder still connects
@@ -217,12 +199,7 @@ describe('Connection folders', function () {
     await dismissToast(browser, Selectors.ExportConnectionsSucceededToast);
 
     // Deleting a folder keeps its (connected) connection, uncategorized
-    await selectFolderMenuItem(browser, 'Work', 'Delete folder');
-    await browser.waitForOpenModal(Selectors.ConfirmationModal);
-    await browser.clickVisible(Selectors.confirmationModalConfirmButton());
-    await browser.waitForOpenModal(Selectors.ConfirmationModal, {
-      reverse: true,
-    });
+    await browser.deleteFolder('Work');
     await expectSidebarTree(browser, [
       'Side projects',
       `  ${personal}`,
@@ -249,17 +226,120 @@ describe('Connection folders', function () {
     await browser.clickVisible(Selectors.ImportConnectionsSubmit);
     await dismissToast(browser, Selectors.ImportConnectionsSucceededToast);
 
-    await expandFolder(browser, 'Work');
+    await browser.expandFolder('Work');
     await expectSidebarTree(browser, organizedTree);
 
     // Folders survive a restart
     await cleanup(compass);
     compass = await init(this.test?.fullTitle(), { firstRun: false });
     browser = compass.browser;
-    await browser.setFeature('enableConnectionFolders', true);
+    await browser.setFeature('enableFoldersForConnections', true);
 
-    await expandFolder(browser, 'Work');
-    await expandFolder(browser, 'Side projects');
+    await browser.expandFolder('Work');
+    await browser.expandFolder('Side projects');
     await expectSidebarTree(browser, organizedTree);
+  });
+
+  it('moves connections into and out of folders by dragging', async function () {
+    const secondInWork = [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${first}`,
+      `  ${second}`,
+    ];
+
+    // Any row inside a folder moves the connection into that folder
+    await dragConnection(browser, second, Selectors.sidebarConnection(first));
+    await expectSidebarTree(browser, secondInWork);
+
+    // No uncategorized rows are left, so the empty space is the only target
+    const dropArea = browser.$(Selectors.SidebarUncategorizedDropArea);
+    await dragConnection(
+      browser,
+      second,
+      Selectors.SidebarUncategorizedDropArea,
+      Math.floor((await dropArea.getSize('height')) / 2) - 10
+    );
+    await expectSidebarTree(browser, organizedTree);
+
+    // Same for an uncategorized row
+    await dragConnection(browser, first, Selectors.sidebarConnection(second));
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      first,
+      second,
+    ]);
+
+    await dragConnection(browser, second, Selectors.sidebarFolder('Work'));
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${second}`,
+      first,
+    ]);
+  });
+
+  it('hides folders and disables dragging when folders are disabled', async function () {
+    await browser.setFeature('enableFoldersForConnections', false);
+    await browser
+      .$(Selectors.SidebarCreateFolderButton)
+      .waitForDisplayed({ reverse: true });
+    const flatTree = [first, second, personal].sort();
+    await browser.waitUntil(async () => {
+      const tree = (await getSidebarTree(browser)).sort();
+      return JSON.stringify(tree) === JSON.stringify(flatTree);
+    });
+
+    // Would take the connection out of Work if dragging were enabled
+    await dragConnection(browser, second, Selectors.sidebarConnection(first));
+
+    await browser.setFeature('enableFoldersForConnections', true);
+    await browser.expandFolder('Work');
+    await browser.expandFolder('Side projects');
+    await expectSidebarTree(browser, [
+      'Side projects',
+      `  ${personal}`,
+      'Work',
+      `  ${second}`,
+      first,
+    ]);
+  });
+
+  it('assigns a color to a folder and its connections', async function () {
+    const firstColor = await browser.getConnectionColor(first);
+
+    await browser.selectFolderMenuItem('Work', 'Assign color');
+    await browser.waitForOpenModal(Selectors.FolderColorModal);
+    await browser.clickVisible(Selectors.folderColorSwatch('color3'));
+    await browser.clickParent(Selectors.FolderColorApplyToConnectionsCheckbox);
+    await browser.clickVisible(Selectors.FolderColorModalSubmitButton);
+    await browser.waitForOpenModal(Selectors.FolderColorModal, {
+      reverse: true,
+    });
+
+    // The modal closes before the connection saves finish
+    await browser.waitUntil(
+      async () => (await browser.getConnectionColor(second)) === 'color3'
+    );
+    expect(await browser.getConnectionColor(first)).to.equal(firstColor);
+
+    // The folder keeps its color
+    await browser.selectFolderMenuItem('Work', 'Assign color');
+    await browser.waitForOpenModal(Selectors.FolderColorModal);
+    expect(
+      await browser
+        .$(Selectors.FolderColorSelectedSwatch)
+        .getAttribute('data-testid')
+    ).to.equal('color-swatch-color3');
+    await browser.clickVisible(
+      browser.$(Selectors.FolderColorModal).$('aria/Cancel')
+    );
+    await browser.waitForOpenModal(Selectors.FolderColorModal, {
+      reverse: true,
+    });
   });
 });

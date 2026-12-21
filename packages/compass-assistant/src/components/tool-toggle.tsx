@@ -186,7 +186,9 @@ export const ToolToggle: React.FunctionComponent = () => {
           >
             <div className={headerSectionStyles}>
               <div className={readOnlyToolsStyles}>
-                <Body weight="medium">Read-only tools</Body>
+                <Body weight="medium" id="enable-tool-calling-label">
+                  Read-only tools
+                </Body>
                 <Toggle
                   id="enable-tool-calling-toggle"
                   aria-labelledby="enable-tool-calling-label"

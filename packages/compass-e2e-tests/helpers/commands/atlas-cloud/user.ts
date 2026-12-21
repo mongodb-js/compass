@@ -311,21 +311,3 @@ export async function createAtlasLoginUser(
     projectId,
   };
 }
-
-export async function deleteAtlasUser(
-  _browser: CompassBrowser,
-  username: string,
-  env: AtlasEnvironment
-) {
-  const { cloudUrl } = getCloudUrlsForEnvironment(env);
-  // Using fetch directly so that we can clean-up even after tests are done
-  await fetch(
-    new URL(
-      template(ATLAS_CLOUD_TEST_UTILS.deleteUser)({
-        username,
-      }),
-      cloudUrl
-    ),
-    { method: 'DELETE' }
-  );
-}

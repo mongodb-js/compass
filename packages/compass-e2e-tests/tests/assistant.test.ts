@@ -99,6 +99,8 @@ describe('MongoDB Assistant (with real backend)', function () {
   });
 
   beforeEach(async function () {
+    // All assistant tests are expecting the new UI that only renders when this FF is on
+    await browser.setFeature('enableSkillsInAssistant', true);
     await browser.openAssistantDrawer();
   });
 
@@ -247,7 +249,7 @@ describe('MongoDB Assistant (with real backend)', function () {
     expect(
       await browser
         .$(Selectors.AssistantChat)
-        .$('*=An error occurred')
+        .$('.//*[contains(text(), "An error occurred")]')
         .isExisting()
     ).to.equal(false);
   });

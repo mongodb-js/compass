@@ -11,6 +11,7 @@ import type { TrackFunction } from '@mongodb-js/compass-telemetry';
 import type { ConnectionInfo } from '@mongodb-js/compass-connections/provider';
 import { DEFAULT_FIELD_VALUES } from '../constants/query-bar-store';
 import type { QueryFormFields } from '../constants/query-properties';
+import { QUERY_PROPERTIES } from '../constants/query-properties';
 import {
   isQueryValid,
   mapQueryToFormFields,
@@ -37,6 +38,27 @@ export type AIQueryState = {
  */
 export const AI_INPUT_VISIBLE_STORAGE_KEY =
   'compass_query_bar_ai_input_visible';
+
+// Field values that mean "not set": an empty filter/project/sort/collation or
+// a zero skip/limit. The AI response fills every field, so without this the
+// context would carry `filter: {}` and `skip: 0` noise after any generation.
+const UNSET_FIELD_VALUES = new Set(['{}', '0']);
+
+// Field strings hold the shell-syntax text as the user typed it, which is
+// what we pass along so the AI can iterate on the existing query.
+// Exported for testing purposes.
+export function getCurrentQueryContext(
+  fields: QueryFormFields
+): string | undefined {
+  const context = QUERY_PROPERTIES.map((name) => ({
+    name,
+    value: fields[name].string.trim(),
+  }))
+    .filter(({ value }) => value !== '' && !UNSET_FIELD_VALUES.has(value))
+    .map(({ name, value }) => `${name}: ${value}`)
+    .join('\n');
+  return context || undefined;
+}
 
 function getInitialState(): AIQueryState {
   return {
@@ -200,7 +222,7 @@ export const runAIQuery = (
 
     const {
       aiQuery: { aiQueryRequestId: existingRequestId },
-      queryBar: { namespace },
+      queryBar: { namespace, fields },
     } = getState();
 
     if (existingRequestId !== null) {
@@ -241,6 +263,7 @@ export const runAIQuery = (
         collectionName,
         databaseName,
         schema,
+        currentQuery: getCurrentQueryContext(fields),
         // Provide sample documents when the user has opted in in their settings.
         ...(provideSampleDocuments
           ? {

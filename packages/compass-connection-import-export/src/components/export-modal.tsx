@@ -99,14 +99,16 @@ export function ExportConnectionsModal({
     trackingProps,
   });
 
-  const enableConnectionFolders = usePreference('enableConnectionFolders');
+  const enableFoldersForConnections = usePreference(
+    'enableFoldersForConnections'
+  );
   const { folders, folderAssignments } = useFolders();
   const groups = useMemo(
     () =>
-      enableConnectionFolders
+      enableFoldersForConnections
         ? groupByFolder(connectionList, folders, folderAssignments)
         : null,
-    [enableConnectionFolders, folders, folderAssignments, connectionList]
+    [enableFoldersForConnections, folders, folderAssignments, connectionList]
   );
 
   const listProps = {

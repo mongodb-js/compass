@@ -69,7 +69,7 @@ describe('PipelineActions', function () {
     });
 
     it('calls onRunAggregation callback on click', function () {
-      const button = screen.getByTestId('pipeline-toolbar-run-button');
+      const button = screen.getByRole('button', { name: 'Run aggregation' });
       expect(button).to.exist;
 
       userEvent.click(button);
@@ -89,7 +89,7 @@ describe('PipelineActions', function () {
     });
 
     it('calls onToggleOptions on click', function () {
-      const button = screen.getByTestId('pipeline-toolbar-options-button');
+      const button = screen.getByRole('button', { name: 'Fewer Options' });
       expect(button).to.exist;
       expect(button?.textContent?.toLowerCase().trim()).to.equal('options');
       expect(within(button).getByLabelText('Caret Down Icon')).to.exist;
@@ -124,7 +124,7 @@ describe('PipelineActions', function () {
     });
 
     it('toggle options action button', function () {
-      const button = screen.getByTestId('pipeline-toolbar-options-button');
+      const button = screen.getByRole('button', { name: 'More Options' });
       expect(button).to.exist;
       expect(button?.textContent?.toLowerCase().trim()).to.equal('options');
       expect(within(button).getByLabelText('Caret Right Icon')).to.exist;
@@ -161,7 +161,7 @@ describe('PipelineActions', function () {
     });
 
     it('hides the extra options button when in Cloud mode', function () {
-      expect(screen.queryByTestId('pipeline-toolbar-options-button')).to.not
+      expect(screen.queryByRole('button', { name: 'More Options' })).to.not
         .exist;
     });
   });
@@ -195,9 +195,9 @@ describe('PipelineActions', function () {
     });
 
     it('calls onExplainAggregation on click', function () {
-      const button = screen.getByTestId(
-        'pipeline-toolbar-explain-aggregation-button'
-      );
+      const button = screen.getByRole('button', {
+        name: 'Explain aggregation',
+      });
       expect(button).to.exist;
       userEvent.click(button);
       expect(onExplainAggregationSpy.calledOnce).to.be.true;
@@ -269,7 +269,7 @@ describe('PipelineActions', function () {
     });
 
     it('run action disabled', function () {
-      const button = screen.getByTestId('pipeline-toolbar-run-button');
+      const button = screen.getByRole('button', { name: 'Run aggregation' });
       expect(button.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.click(button, undefined, {
@@ -384,7 +384,7 @@ describe('PipelineActions', function () {
 
       expect(
         screen
-          .getByTestId('pipeline-toolbar-run-button')
+          .getByRole('button', { name: 'Run aggregation' })
           .getAttribute('aria-disabled')
       ).to.equal('true');
     });
@@ -410,7 +410,7 @@ describe('PipelineActions', function () {
 
         expect(
           screen
-            .getByTestId('pipeline-toolbar-run-button')
+            .getByRole('button', { name: 'Run aggregation' })
             .getAttribute('aria-disabled')
         ).to.equal('true');
       });

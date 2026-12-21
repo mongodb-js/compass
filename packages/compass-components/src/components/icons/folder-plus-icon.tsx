@@ -7,7 +7,7 @@ const iconStyles = css({
 
 const FolderPlusIcon = ({
   color,
-  size = 24,
+  size = 16,
 }: {
   size?: number;
   color?: string;
@@ -18,7 +18,7 @@ const FolderPlusIcon = ({
       className={iconStyles}
       width={size}
       height={size}
-      viewBox="0 0 28 28"
+      viewBox="5.1 5.2 18.1 18.1"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
@@ -26,7 +26,7 @@ const FolderPlusIcon = ({
       <path
         d="M7 9.78307C7 8.80238 7.80625 8 8.79167 8H11.6583C12.1063 8 12.5542 8.17831 12.9125 8.53492L14.1667 9.78307H19.5417C20.5271 9.78307 21.3334 10.5854 21.3334 11.5661V18.6984C21.3334 19.6791 20.5271 20.4815 19.5417 20.4815H8.79167C7.80625 20.4815 7 19.6791 7 18.6984V9.78307Z"
         stroke={stroke}
-        strokeWidth="1.5"
+        strokeWidth="1.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

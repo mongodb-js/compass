@@ -18,6 +18,7 @@ const FolderSchema = z
       .optional()
       .catch(undefined)
       .transform((x) => (x !== undefined ? new Date(x) : x)),
+    color: z.string().optional(),
   })
   .loose();
 

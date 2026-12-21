@@ -14,10 +14,7 @@ import {
 import { InMemoryFolderStorage } from './in-memory-folder-storage';
 
 export { InMemoryConnectionStorage, InMemoryFolderStorage };
-export {
-  deserializeFolders,
-  mergeImportedFolders,
-} from './import-export-folders';
+export { deserializeFolders, importFolders } from './import-export-folders';
 export type { ExportedFolders } from './import-export-folders';
 
 export type { ConnectionStorage, ConnectionInfo, AtlasClusterMetadata };

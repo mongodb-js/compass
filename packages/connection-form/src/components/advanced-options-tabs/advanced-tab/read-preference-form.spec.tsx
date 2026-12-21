@@ -29,11 +29,14 @@ function renderForm(
 }
 
 function getConnectionString(): string {
-  return screen.getByTestId<HTMLTextAreaElement>('connectionString').value;
+  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'URI' })
+    .value;
 }
 
 function getTagSetInputs(): HTMLInputElement[] {
-  return screen.getAllByTestId<HTMLInputElement>('read-preference-tags-input');
+  return screen.getAllByRole<HTMLInputElement>('textbox', {
+    name: 'Read Preference Tags',
+  });
 }
 
 function selectMode(name: string) {
@@ -46,15 +49,19 @@ function selectMode(name: string) {
 describe('ReadPreferenceForm', function () {
   it('hides tag sets and max staleness when the mode is default or primary', function () {
     renderForm('mongodb://localhost:27017/');
-    expect(screen.queryByTestId('read-preference-tags-input')).to.not.exist;
-    expect(screen.queryByTestId('max-staleness-seconds-input')).to.not.exist;
+    expect(screen.queryByRole('textbox', { name: 'Read Preference Tags' })).to
+      .not.exist;
+    expect(screen.queryByRole('spinbutton', { name: 'Max Staleness Seconds' }))
+      .to.not.exist;
 
     selectMode('Primary');
     expect(getConnectionString()).to.equal(
       'mongodb://localhost:27017/?readPreference=primary'
     );
-    expect(screen.queryByTestId('read-preference-tags-input')).to.not.exist;
-    expect(screen.queryByTestId('max-staleness-seconds-input')).to.not.exist;
+    expect(screen.queryByRole('textbox', { name: 'Read Preference Tags' })).to
+      .not.exist;
+    expect(screen.queryByRole('spinbutton', { name: 'Max Staleness Seconds' }))
+      .to.not.exist;
   });
 
   it('removes the read preference when default is selected', function () {
@@ -68,11 +75,9 @@ describe('ReadPreferenceForm', function () {
     selectMode('Secondary');
 
     userEvent.type(getTagSetInputs()[0], 'region:South,datacenter:A');
-    userEvent.click(screen.getByTestId('read-preference-tags-add-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Add' }));
     userEvent.type(getTagSetInputs()[1], 'rack:rack-1');
-    userEvent.click(
-      screen.getAllByTestId('read-preference-tags-add-button')[1]
-    );
+    userEvent.click(screen.getAllByRole('button', { name: 'Add' })[1]);
 
     expect(getTagSetInputs()).to.have.lengthOf(3);
     expect(getConnectionString()).to.equal(
@@ -102,9 +107,7 @@ describe('ReadPreferenceForm', function () {
       'c:d',
     ]);
 
-    userEvent.click(
-      screen.getAllByTestId('read-preference-tags-remove-button')[0]
-    );
+    userEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]);
     expect(getTagSetInputs().map((input) => input.value)).to.deep.equal([
       'c:d',
     ]);
@@ -115,9 +118,12 @@ describe('ReadPreferenceForm', function () {
 
   it('writes max staleness seconds to the connection string', function () {
     renderForm('mongodb://localhost:27017/?readPreference=secondaryPreferred');
-    fireEvent.change(screen.getByTestId('max-staleness-seconds-input'), {
-      target: { value: '120' },
-    });
+    fireEvent.change(
+      screen.getByRole('spinbutton', { name: 'Max Staleness Seconds' }),
+      {
+        target: { value: '120' },
+      }
+    );
     expect(getConnectionString()).to.equal(
       'mongodb://localhost:27017/?readPreference=secondaryPreferred&maxStalenessSeconds=120'
     );

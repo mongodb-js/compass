@@ -297,7 +297,9 @@ describe('MockDataGeneratorModal', () => {
       });
 
       expect(
-        screen.getByTestId('next-step-button').getAttribute('aria-disabled')
+        screen
+          .getByRole('button', { name: 'Confirm' })
+          .getAttribute('aria-disabled')
       ).to.equal('true');
     });
 
@@ -329,8 +331,7 @@ describe('MockDataGeneratorModal', () => {
 
       expect(screen.getByTestId('sample-values-banner')).to.exist;
       expect(screen.getByText('Enable Sending Sample Field Values')).to.exist;
-      expect(screen.getByTestId('sample-values-banner-settings-button')).to
-        .exist;
+      expect(screen.getByRole('button', { name: 'Project Settings' })).to.exist;
     });
 
     it('hides sample values banner when sample document passing is enabled', async () => {
@@ -450,9 +451,9 @@ describe('MockDataGeneratorModal', () => {
         });
 
         // Click the settings button
-        const settingsButton = screen.getByTestId(
-          'sample-values-banner-settings-button'
-        );
+        const settingsButton = screen.getByRole('button', {
+          name: 'Project Settings',
+        });
         userEvent.click(settingsButton);
 
         expect(windowOpenStub).to.have.been.calledWith(
@@ -489,9 +490,7 @@ describe('MockDataGeneratorModal', () => {
         ).to.exist;
         expect(screen.queryByText(/Project Owners/)).to.not.exist;
 
-        userEvent.click(
-          screen.getByTestId('sample-values-banner-settings-button')
-        );
+        userEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
 
         expect(emitSpy).to.have.been.calledOnceWith(
           'open-compass-settings',
@@ -614,7 +613,7 @@ describe('MockDataGeneratorModal', () => {
 
       const banner = screen.getByTestId('schema-analysis-error-banner');
       expect(banner.textContent).to.include('Sampling failed');
-      userEvent.click(screen.getByTestId('retry-analysis-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Retry' }));
       await waitFor(() => {
         expect(sampleCursorStub).to.have.been.calledOnce;
         expect(screen.getByTestId('raw-schema-confirmation-loader')).to.exist;
@@ -634,7 +633,7 @@ describe('MockDataGeneratorModal', () => {
 
       const banner = screen.getByTestId('schema-analysis-error-banner');
       expect(banner.textContent).to.include('No documents found');
-      expect(screen.getByTestId('retry-analysis-button')).to.exist;
+      expect(screen.getByRole('button', { name: 'Retry' })).to.exist;
       expect(screen.getByText(/Insert or import some documents/)).to.exist;
     });
   });
@@ -653,7 +652,9 @@ describe('MockDataGeneratorModal', () => {
         }),
       });
 
-      const input = screen.getByTestId('document-count-input');
+      const input = screen.getByRole('spinbutton', {
+        name: 'Documents to generate in current collection',
+      });
       expect(input).to.exist;
       expect(input).to.have.value(DEFAULT_DOCUMENT_COUNT.toString());
     });
@@ -781,7 +782,9 @@ describe('MockDataGeneratorModal', () => {
         documentCount: '500',
       });
 
-      const input = screen.getByTestId('document-count-input');
+      const input = screen.getByRole('spinbutton', {
+        name: 'Documents to generate in current collection',
+      });
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: '600' } });
       fireEvent.blur(input);
@@ -810,7 +813,9 @@ describe('MockDataGeneratorModal', () => {
         documentCount: '500',
       });
 
-      const input = screen.getByTestId('document-count-input');
+      const input = screen.getByRole('spinbutton', {
+        name: 'Documents to generate in current collection',
+      });
       fireEvent.focus(input);
       fireEvent.blur(input);
 
@@ -1075,7 +1080,7 @@ describe('MockDataGeneratorModal', () => {
         }),
       });
 
-      const codeCopyButtons = screen.getAllByTestId('lg-code-copy_button');
+      const codeCopyButtons = screen.getAllByRole('button', { name: 'Copy' });
       const mongoshCopyButton = codeCopyButtons[1];
 
       expect(codeCopyButtons).to.have.length(2);
@@ -1269,7 +1274,9 @@ describe('MockDataGeneratorModal', () => {
           expect(section.textContent).to.include(
             'If you have trouble connecting, see the mongosh connection guide.'
           );
-          userEvent.click(within(section).getByTestId('lg-code-copy_button'));
+          userEvent.click(
+            within(section).getByRole('button', { name: 'Copy' })
+          );
           await waitFor(() =>
             expect(copiedText).to.have.been.calledWith(expected)
           );
@@ -1293,9 +1300,9 @@ describe('MockDataGeneratorModal', () => {
     steps.forEach((currentStep) => {
       it(`renders the button with the correct label when the user is in step "${currentStep}"`, async () => {
         await renderModal({ currentStep });
-        expect(screen.getByTestId('next-step-button')).to.have.text(
-          StepButtonLabelMap[currentStep]
-        );
+        expect(
+          screen.getByRole('button', { name: StepButtonLabelMap[currentStep] })
+        ).to.have.text(StepButtonLabelMap[currentStep]);
       });
 
       it('fires a track event when the user is viewing a mock data generator step', async () => {

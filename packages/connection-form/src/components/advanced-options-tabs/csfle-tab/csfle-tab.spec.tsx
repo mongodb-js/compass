@@ -34,6 +34,16 @@ const openAdvancedTab = async (
   fireEvent.click(screen.getAllByTestId(tabTestId)[0]);
 };
 
+// <details> fires `toggle` asynchronously, so wait for onOpenToggle to add
+// the initial KMS provider before interacting with its fields.
+const expandKMSProvider = async (type: string) => {
+  const summary = screen.getByTestId(`csfle-kms-provider-${type}`);
+  fireEvent.click(summary);
+  const details = summary.closest('details') as HTMLElement;
+  await waitFor(() => within(details).getAllByTestId(/-kms-card-item$/));
+  return details;
+};
+
 const setInputValue = (testId: string, value: string) =>
   fireEvent.change(screen.getByTestId(testId), {
     target: { value },
@@ -65,7 +75,7 @@ describe('In-Use Encryption', function () {
       expected: ConnectionOptions | ((opts: ConnectionOptions) => void)
     ): Promise<void> => {
       connectSpy.resetHistory();
-      userEvent.click(screen.getByTestId('connect-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
       // Connecting parses the encryption settings first, which is async
       await waitFor(() => {
         expect(connectSpy).to.have.been.calledOnce;
@@ -79,7 +89,7 @@ describe('In-Use Encryption', function () {
     };
 
     expectConnectionError = async (expectedErrorText: string) => {
-      userEvent.click(screen.getByTestId('connect-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
       await waitFor(() => {
         expect(
           screen.getByTestId('connection-error-summary').textContent
@@ -127,7 +137,9 @@ describe('In-Use Encryption', function () {
   });
 
   it('sets storeCredentials', async function () {
-    fireEvent.click(screen.getByTestId('csfle-store-credentials-input'));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Store KMS provider secrets' })
+    );
 
     await expectToConnectWith({
       connectionString: 'mongodb://localhost:27017',
@@ -201,7 +213,7 @@ describe('In-Use Encryption', function () {
       screen.getByTestId('encrypted-fields-map-editor'),
       '{ "db.coll": { fields: [] } }'
     );
-    userEvent.click(screen.getByTestId('connect-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
 
     await waitFor(() => {
       expect(connectSpy).to.have.been.calledOnce;
@@ -218,7 +230,7 @@ describe('In-Use Encryption', function () {
     const editor = screen.getByTestId('encrypted-fields-map-editor');
     await setCodemirrorEditorValue(editor, '{ "db.coll": { fields: [] } }');
     await setCodemirrorEditorValue(editor, '{');
-    userEvent.click(screen.getByTestId('connect-button'));
+    userEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
 
     await waitFor(() => {
       expect(
@@ -229,13 +241,15 @@ describe('In-Use Encryption', function () {
   });
 
   it('generates and uses a valid local random key', async function () {
-    fireEvent.click(screen.getByText('Local KMS'));
+    await expandKMSProvider('local');
 
     expect(
       screen.getByTestId('csfle-kms-local-key').closest('input')?.value
     ).to.equal('');
 
-    fireEvent.click(screen.getByTestId('generate-local-key-button'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Generate Random Key' })
+    );
 
     const generatedLocalKey = screen
       .getByTestId('csfle-kms-local-key')
@@ -264,7 +278,7 @@ describe('In-Use Encryption', function () {
   });
 
   it('allows to setup an AWS key store', async function () {
-    fireEvent.click(screen.getByText('AWS'));
+    await expandKMSProvider('aws');
 
     setInputValue('csfle-kms-aws-accessKeyId', 'accessKeyId');
     setInputValue('csfle-kms-aws-secretAccessKey', 'secretAccessKey');
@@ -299,7 +313,7 @@ describe('In-Use Encryption', function () {
   });
 
   it('allows to setup a GCP key store', async function () {
-    fireEvent.click(screen.getByText('GCP'));
+    await expandKMSProvider('gcp');
 
     setInputValue('csfle-kms-gcp-email', 'email');
     setInputValue('csfle-kms-gcp-privateKey', 'privateKey');
@@ -334,7 +348,7 @@ describe('In-Use Encryption', function () {
   });
 
   it('allows to setup an Azure key store', async function () {
-    fireEvent.click(screen.getByText('Azure'));
+    await expandKMSProvider('azure');
 
     setInputValue('csfle-kms-azure-tenantId', 'tenantId');
     setInputValue('csfle-kms-azure-clientId', 'clientId');
@@ -374,7 +388,7 @@ describe('In-Use Encryption', function () {
   });
 
   it('allows to setup a KMIP key store', async function () {
-    fireEvent.click(screen.getByText('KMIP'));
+    await expandKMSProvider('kmip');
 
     setInputValue('csfle-kms-kmip-endpoint', 'endpoint:1000');
     setFileInputValue('tlsCAFile-input', 'my/ca/file.pem');
@@ -436,8 +450,8 @@ describe('In-Use Encryption', function () {
     }
 
     it('allows to have multiple KMS providers from same type', async function () {
-      fireEvent.click(screen.getByText('Local KMS'));
-      fireEvent.click(screen.getByText('Add item'));
+      const details = await expandKMSProvider('local');
+      fireEvent.click(within(details).getByText('Add item'));
 
       const kmsProviders: Record<string, any> = Object.create(null);
 
@@ -450,7 +464,7 @@ describe('In-Use Encryption', function () {
         ).to.equal('');
 
         fireEvent.click(
-          within(kmsCard).getByTestId('generate-local-key-button')
+          within(kmsCard).getByRole('button', { name: 'Generate Random Key' })
         );
 
         const generatedLocalKey = within(kmsCard)
@@ -481,8 +495,8 @@ describe('In-Use Encryption', function () {
     });
 
     it('allows rename of KMS provider', async function () {
-      fireEvent.click(screen.getByText('Local KMS'));
-      fireEvent.click(screen.getByText('Add item'));
+      const details = await expandKMSProvider('local');
+      fireEvent.click(within(details).getByText('Add item'));
 
       renameKMSProvider('local', 'new_name_1');
       renameKMSProvider('local:1', 'new_name_2');
@@ -506,7 +520,7 @@ describe('In-Use Encryption', function () {
         ).to.equal('');
 
         fireEvent.click(
-          within(kmsCard).getByTestId('generate-local-key-button')
+          within(kmsCard).getByRole('button', { name: 'Generate Random Key' })
         );
 
         const generatedLocalKey = within(kmsCard)
@@ -536,9 +550,9 @@ describe('In-Use Encryption', function () {
       });
     });
 
-    it('shows name validation errors', function () {
-      fireEvent.click(screen.getByText('Local KMS'));
-      fireEvent.click(screen.getByText('Add item'));
+    it('shows name validation errors', async function () {
+      const details = await expandKMSProvider('local');
+      fireEvent.click(within(details).getByText('Add item'));
 
       // By default the first name is local
 
@@ -558,8 +572,8 @@ describe('In-Use Encryption', function () {
       expect(screen.getByText('Name already exists')).to.exist;
     });
 
-    it('allows user to remove a kms provider', function () {
-      fireEvent.click(screen.getByText('Local KMS'));
+    it('allows user to remove a kms provider', async function () {
+      const details = await expandKMSProvider('local');
 
       const card1 = screen.getByTestId('local-kms-card-item');
       userEvent.hover(card1);
@@ -570,7 +584,7 @@ describe('In-Use Encryption', function () {
         })
       ).to.throw();
 
-      fireEvent.click(screen.getByText('Add item'));
+      fireEvent.click(within(details).getByText('Add item'));
 
       expect(within(card1).findByTestId('kms-card-header')).to.exist;
       expect(

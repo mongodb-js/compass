@@ -281,6 +281,29 @@ describe('createIndexDefinition', function () {
       .include('unique');
   });
 
+  it('should recognize prepareUnique indexes', function () {
+    expect(
+      createIndexDefinition('db.coll', null, {
+        ...SIMPLE_INDEX,
+        prepareUnique: true,
+      })
+    )
+      .to.have.property('properties')
+      .deep.equal(['prepareUnique']);
+  });
+
+  it('should not mark unique indexes as prepareUnique', function () {
+    expect(
+      createIndexDefinition('db.coll', null, {
+        ...SIMPLE_INDEX,
+        unique: true,
+        prepareUnique: true,
+      })
+    )
+      .to.have.property('properties')
+      .deep.equal(['unique']);
+  });
+
   it('should recognize partial indexes', function () {
     expect(definitionsMap.get('seniors'))
       .to.have.property('properties')

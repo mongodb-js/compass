@@ -10,9 +10,10 @@ import type { MongoClientOptions } from 'mongodb';
 import { UUID } from 'mongodb';
 
 import { MongoLogWriter } from 'mongodb-log-writer';
-import connect from './connect';
+import { connect } from './connect';
 import type { ConnectionOptions } from './connection-options';
-import type { DataServiceImpl, default as DataService } from './data-service';
+import type { default as DataService } from './data-service';
+import type { DataServiceImpl } from './data-service-impl';
 import { redactConnectionOptions } from './redact';
 import { runCommand } from './run-command';
 

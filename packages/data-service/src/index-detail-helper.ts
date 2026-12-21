@@ -77,7 +77,13 @@ export type IndexDefinition = {
     | 'columnstore';
   cardinality: 'single' | 'compound';
   properties: (
-    'unique' | 'sparse' | 'partial' | 'ttl' | 'collation' | 'shardKey'
+    | 'unique'
+    | 'prepareUnique'
+    | 'sparse'
+    | 'partial'
+    | 'ttl'
+    | 'collation'
+    | 'shardKey'
   )[];
   extra: Record<string, string | number | boolean | Record<string, any>>;
   size: IndexSize;
@@ -108,6 +114,8 @@ export function getIndexProperties(
 
   if (index.name === '_id_' || !!index.extra.unique) {
     properties.push('unique');
+  } else if (index.extra.prepareUnique) {
+    properties.push('prepareUnique');
   }
 
   if (index.extra.sparse) {

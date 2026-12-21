@@ -1,62 +1,58 @@
-export type ToolsRpcMethod =
+import type { ToolsConnectParams } from '../../tools-connection-manager';
+
+export type ToolDefinitionInfo = {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+};
+
+export type ToolsUserConfig = {
+  enableMCPTelemetry: boolean;
+  maxTimeMS?: number;
+  telemetryAnonymousId?: string;
+  atlasBaseUrl?: string;
+};
+
+export type PerformToolCallParams = {
+  toolName: string;
+  toolArgs: unknown;
+  connectParams: ToolsConnectParams;
+};
+
+/**
+ * What the assistant tools utility serves over its port. Each method's
+ * `signal` only bounds how long the renderer waits, except for
+ * `performToolCall`, which also aborts the tool.
+ */
+export type ToolsRpcMethods = {
   /**
    * Keeps the MCP server's runtime config in sync with Compass preferences.
    * Sent by the renderer every time the assistant context changes. It replaces
    * the direct `runner.userConfig` mutation `ToolsController.setContext` used
    * to do when the server lived in the renderer.
    */
-  | 'setUserConfig'
+  setUserConfig(config: ToolsUserConfig, signal?: AbortSignal): void;
   /**
    * Fetches the read-only database tool definitions: name, description and
    * input schema as JSON Schema. Sent once when the connection is established,
    * doubling as the handshake; the result is cached renderer-side so
    * `getActiveTools()` can stay synchronous.
    */
-  | 'listDatabaseTools'
+  listDatabaseTools(signal?: AbortSignal): ToolDefinitionInfo[];
   /**
    * Executes one database tool. Sent by the renderer per AI tool call.
    * The utility connects the driver to the given connection, invokes the tool
-   * with the request's abort signal (identified via the abort-for-id pattern,
-   * see `rpc-client.ts`), disconnects in `finally`, and resolves with the
-   * tool result, which is plain data.
+   * with the request's abort signal, disconnects in `finally`, and resolves
+   * with the tool result, which is plain data.
    */
-  | 'performToolCall'
+  performToolCall(
+    params: PerformToolCallParams,
+    signal?: AbortSignal
+  ): Promise<unknown>;
   /**
    * Closes the MCP server. Sent on provider unmount / window close. The
    * utility additionally tears down a host when its port closes, which covers
    * a renderer crash that can never deliver this message.
    */
-  | 'stopServer';
-
-export type ToolsRpcRequest = {
-  kind: 'request';
-  id: number;
-  method: ToolsRpcMethod;
-  params: unknown;
+  stopServer(signal?: AbortSignal): Promise<void>;
 };
-
-export type ToolsRpcResponse = { kind: 'response'; id: number } & (
-  { ok: true; result: unknown } | { ok: false; error: string }
-);
-
-export type ToolsRpcAbort = { kind: 'abort'; id: number };
-
-export type ToolsRpcMessage =
-  ToolsRpcRequest | ToolsRpcResponse | ToolsRpcAbort;
-
-export function isToolsRpcMessage(value: unknown): value is ToolsRpcMessage {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'kind' in value &&
-    ['request', 'response', 'abort'].includes(value.kind as string)
-  );
-}
-
-export function isResponse(value: unknown): value is ToolsRpcResponse {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    (value as { kind: unknown }).kind === 'response'
-  );
-}

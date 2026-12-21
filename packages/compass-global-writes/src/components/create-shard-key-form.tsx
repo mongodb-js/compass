@@ -123,7 +123,6 @@ export function CreateShardKeyForm({
   isCancellingSharding,
   onCreateShardKey,
 }: CreateShardKeyFormProps) {
-  const [isAdvancedOptionsOpen, setIsAdvancedOptionsOpen] = useState(false);
   const [selectedAdvancedOption, setSelectedAdvancedOption] =
     useState<ShardingAdvancedOption>('default');
   const fields = useAutocompleteFields(namespace);
@@ -167,7 +166,7 @@ export function CreateShardKeyForm({
       <div className={containerStyles} data-testid="shard-collection-form">
         <div className={shardKeyFormFieldsStyles}>
           <div>
-            <Label htmlFor="first-shard-key">
+            <Label id="first-shard-key-label" htmlFor="first-shard-key">
               First shard key field
               <InlineInfoLink
                 aria-label="Connection String Documentation"
@@ -177,7 +176,7 @@ export function CreateShardKeyForm({
             </Label>
             <TextInput
               id="first-shard-key"
-              aria-labelledby="First shard key field"
+              aria-labelledby="first-shard-key-label"
               placeholder="location"
               disabled
             />
@@ -221,8 +220,6 @@ export function CreateShardKeyForm({
         <Accordion
           data-testid="advanced-shard-key-configuration"
           text="Advanced Shard Key Configuration"
-          open={isAdvancedOptionsOpen}
-          setOpen={setIsAdvancedOptionsOpen}
           className={accordionStyles}
         >
           <RadioGroup
@@ -290,7 +287,7 @@ export function CreateShardKeyForm({
                 <TextInput
                   data-testid="chunks-per-shard-input"
                   id="chunks-per-shard"
-                  aria-labelledby="Chunks per shard"
+                  aria-labelledby="chunks-per-shard-label"
                   disabled={!isPreSplitData}
                   type="number"
                   placeholder="Chunks"
@@ -298,7 +295,7 @@ export function CreateShardKeyForm({
                   value={numInitialChunks}
                   onChange={(event) => setNumInitialChunks(event.target.value)}
                 />
-                <Body>chunks per shard.</Body>
+                <Body id="chunks-per-shard-label">chunks per shard.</Body>
               </div>
             </div>
           )}

@@ -57,9 +57,9 @@ describe('ExportModal Component', function () {
         isOpen: true,
         query: { filter: {} },
       });
-      expect(screen.getByTestId('export-next-step-button')).to.be.visible;
+      expect(screen.getByRole('button', { name: 'Next' })).to.be.visible;
       expect(screen.queryByTestId('export-projection-banner')).to.not.exist;
-      expect(screen.queryByTestId('export-button')).to.not.exist;
+      expect(screen.queryByRole('button', { name: 'Export…' })).to.not.exist;
     });
   });
 
@@ -70,9 +70,9 @@ describe('ExportModal Component', function () {
         isOpen: true,
         query: { filter: {}, projection: { _id: 0 } },
       });
-      expect(screen.getByTestId('export-button')).to.be.visible;
-      expect(screen.queryByTestId('export-next-step-button')).to.not.exist;
-      expect(screen.getByTestId('export-close-export-button')).be.visible;
+      expect(screen.getByRole('button', { name: 'Export…' })).to.be.visible;
+      expect(screen.queryByRole('button', { name: 'Next' })).to.not.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).be.visible;
       expect(screen.getByTestId('export-projection-banner')).to.be.visible;
     });
   });
@@ -86,10 +86,10 @@ describe('ExportModal Component', function () {
         isOpen: true,
         query: { filter: {}, projection: { _id: 0 } },
       });
-      expect(screen.getByTestId('export-button')).to.be.visible;
-      expect(screen.queryByTestId('export-next-step-button')).to.not.exist;
+      expect(screen.getByRole('button', { name: 'Export…' })).to.be.visible;
+      expect(screen.queryByRole('button', { name: 'Next' })).to.not.exist;
       expect(screen.getByText('Collection orange.pineapple')).to.be.visible;
-      expect(screen.getByTestId('export-close-export-button')).be.visible;
+      expect(screen.getByRole('button', { name: 'Cancel' })).be.visible;
       expect(screen.queryByTestId('export-projection-banner')).to.not.exist;
     });
   });
@@ -109,10 +109,10 @@ describe('ExportModal Component', function () {
         },
         status: 'ready-to-export',
       });
-      expect(screen.queryByTestId('export-next-step-button')).to.not.exist;
-      expect(screen.getByTestId('export-close-export-button')).be.visible;
+      expect(screen.queryByRole('button', { name: 'Next' })).to.not.exist;
+      expect(screen.getByRole('button', { name: 'Cancel' })).be.visible;
       expect(screen.getByText('Aggregation on orange.pineapple')).to.be.visible;
-      expect(screen.getByTestId('export-button')).be.visible;
+      expect(screen.getByRole('button', { name: 'Export…' })).be.visible;
       expect(screen.queryByTestId('export-projection-banner')).to.not.exist;
     });
   });
@@ -145,7 +145,7 @@ describe('ExportModal Component', function () {
       const createWritable = sinon.spy(file.handle, 'createWritable');
       showSaveFilePicker.resolves(file.handle);
 
-      userEvent.click(screen.getByTestId('export-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
 
       await waitFor(() => {
         expect(createWritable).to.have.been.calledOnce;
@@ -160,7 +160,7 @@ describe('ExportModal Component', function () {
         new DOMException('Not allowed in this context', 'SecurityError')
       );
 
-      userEvent.click(screen.getByTestId('export-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
 
       expect(
         await screen.findByText(
@@ -172,7 +172,7 @@ describe('ExportModal Component', function () {
     it('show a fallback error when the file picker fails without a message', async function () {
       showSaveFilePicker.rejects(new DOMException('', 'SecurityError'));
 
-      userEvent.click(screen.getByTestId('export-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
 
       expect(
         await screen.findByText('Error creating output file: Unknown error')
@@ -184,7 +184,7 @@ describe('ExportModal Component', function () {
         new DOMException('The user aborted a request.', 'AbortError')
       );
 
-      userEvent.click(screen.getByTestId('export-button'));
+      userEvent.click(screen.getByRole('button', { name: 'Export…' }));
       await waitFor(() => {
         expect(showSaveFilePicker).to.have.been.calledOnce;
       });
@@ -207,23 +207,23 @@ describe('ExportModal Component', function () {
     store.dispatch(openExport(openExportOptions));
 
     await waitFor(() => {
-      expect(screen.getByTestId('select-file-type-json')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'JSON' })).to.have.attribute(
         'aria-checked',
         'true'
       );
-      expect(screen.getByTestId('select-file-type-csv')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'CSV' })).to.have.attribute(
         'aria-checked',
         'false'
       );
     });
 
-    userEvent.click(screen.getByTestId('select-file-type-csv', {}), undefined, {
+    userEvent.click(screen.getByRole('radio', { name: 'CSV' }), undefined, {
       // leafygreen adds pointer-events: none on actually clickable elements
       skipPointerEventsCheck: true,
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('select-file-type-csv')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'CSV' })).to.have.attribute(
         'aria-checked',
         'true'
       );
@@ -231,17 +231,17 @@ describe('ExportModal Component', function () {
 
     store.dispatch(closeExport());
     await waitFor(() => {
-      expect(screen.queryByTestId('select-file-type-json')).to.not.exist;
+      expect(screen.queryByRole('radio', { name: 'JSON' })).to.not.exist;
     });
 
     store.dispatch(openExport(openExportOptions));
 
     await waitFor(() => {
-      expect(screen.getByTestId('select-file-type-json')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'JSON' })).to.have.attribute(
         'aria-checked',
         'true'
       );
-      expect(screen.getByTestId('select-file-type-csv')).to.have.attribute(
+      expect(screen.getByRole('radio', { name: 'CSV' })).to.have.attribute(
         'aria-checked',
         'false'
       );

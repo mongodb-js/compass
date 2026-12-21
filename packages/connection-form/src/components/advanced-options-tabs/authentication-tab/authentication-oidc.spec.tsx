@@ -75,7 +75,7 @@ describe('Authentication OIDC Connection Form', function () {
       expected: ConnectionOptions | ((expected: ConnectionOptions) => void)
     ): Promise<void> => {
       connectSpy.resetHistory();
-      fireEvent.click(screen.getByTestId('connect-button'));
+      fireEvent.click(screen.getByRole('button', { name: 'Save & Connect' }));
       try {
         await waitFor(() => expect(connectSpy).to.have.been.calledOnce);
       } catch {
@@ -104,7 +104,7 @@ describe('Authentication OIDC Connection Form', function () {
     });
 
     it('handles principal (username) changes', async function () {
-      fireEvent.change(screen.getByTestId('connection-oidc-username-input'), {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Username' }), {
         target: { value: 'goodSandwich' },
       });
 
@@ -116,7 +116,7 @@ describe('Authentication OIDC Connection Form', function () {
 
     it('handles the auth redirect flow uri changes', async function () {
       fireEvent.change(
-        screen.getByTestId('connection-oidc-auth-code-flow-redirect-uri-input'),
+        screen.getByRole('textbox', { name: 'Auth Code Flow Redirect URI' }),
         {
           target: { value: 'goodSandwiches' },
         }

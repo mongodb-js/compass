@@ -73,13 +73,17 @@ describe('CreateNamespaceModal [Component]', function () {
     });
 
     it('renders the correct text on the submit button', () => {
-      const submitButton = screen.getByTestId('submit-button');
+      const submitButton = screen.getByRole('button', {
+        name: 'Create Collection',
+      });
       expect(submitButton.textContent).to.equal('Create Collection');
     });
 
     it('button is disabled when the input is empty', () => {
-      const submitButton = screen.getByTestId('submit-button');
-      const input = screen.getByTestId('collection-name');
+      const submitButton = screen.getByRole('button', {
+        name: 'Create Collection',
+      });
+      const input = screen.getByRole('textbox', { name: 'Collection Name' });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(input);
@@ -95,9 +99,9 @@ describe('CreateNamespaceModal [Component]', function () {
           name: 'Create Collection',
         });
         const input = screen.getByRole('textbox', { name: 'Collection Name' });
-        const additionalPreferences = screen.getByRole('button', {
-          name: /Additional preferences/,
-        });
+        const additionalPreferences = screen.getByText(
+          'Additional preferences'
+        );
         userEvent.clear(input);
         userEvent.type(input, 'bar');
         userEvent.click(additionalPreferences);
@@ -217,14 +221,20 @@ describe('CreateNamespaceModal [Component]', function () {
     });
 
     it('renders the correct text on the submit button', () => {
-      const submitButton = screen.getByTestId('submit-button');
+      const submitButton = screen.getByRole('button', {
+        name: 'Create Database',
+      });
       expect(submitButton.textContent).to.equal('Create Database');
     });
 
     it('button is disabled when the input is empty', () => {
-      const submitButton = screen.getByTestId('submit-button');
-      const dbInput = screen.getByTestId('database-name');
-      const collInput = screen.getByTestId('collection-name');
+      const submitButton = screen.getByRole('button', {
+        name: 'Create Database',
+      });
+      const dbInput = screen.getByRole('textbox', { name: 'Database Name' });
+      const collInput = screen.getByRole('textbox', {
+        name: 'Collection Name',
+      });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(dbInput);
@@ -245,9 +255,9 @@ describe('CreateNamespaceModal [Component]', function () {
         const collInput = screen.getByRole('textbox', {
           name: 'Collection Name',
         });
-        const additionalPreferences = screen.getByRole('button', {
-          name: /Additional preferences/,
-        });
+        const additionalPreferences = screen.getByText(
+          'Additional preferences'
+        );
         userEvent.clear(dbInput);
         userEvent.type(dbInput, 'db1');
         userEvent.clear(collInput);

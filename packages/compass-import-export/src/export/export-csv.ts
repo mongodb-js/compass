@@ -1,4 +1,4 @@
-import stream, { type Readable, type Writable, Transform } from 'node:stream';
+import stream, { Readable, type Writable, Transform } from 'node:stream';
 import { EJSON } from 'bson';
 import type { Document } from 'bson';
 import toNS from '@mongodb-js/mongodb-ns';
@@ -7,7 +7,6 @@ import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model/pr
 import Parser from 'stream-json/Parser';
 import StreamValues from 'stream-json/streamers/StreamValues';
 
-import type { AggregationCursor, FindCursor } from 'mongodb';
 import {
   stringifyCSVValue,
   formatCSVLine,
@@ -255,27 +254,23 @@ async function loadEJSONFileAndColumns({
   progressCallback,
   tempFile,
 }: {
-  cursor: AggregationCursor | FindCursor;
+  cursor: AsyncIterable<Document>;
   abortSignal?: AbortSignal;
   progressCallback?: (index: number, phase: CSVExportPhase) => void;
   tempFile: Awaited<ReturnType<typeof createTempFile>>;
 }): Promise<{ input: Readable; columns: PathPart[][] }> {
-  // Write the cursor to a temp file containing one ejson doc per line
+  // Write the documents to a temp file containing one ejson doc per line
   // while simultaneously determining the unique set of columns in the order
   // we'll have to write to the file.
-  const inputStream = cursor.stream();
+  const inputStream = Readable.from(cursor);
   const output = writableFromWeb(await tempFile.fileHandle.createWritable());
 
   const columnStream = new ColumnStream(progressCallback);
 
-  try {
-    await stream.promises.pipeline(
-      [inputStream, columnStream, output],
-      ...(abortSignal ? [{ signal: abortSignal }] : [])
-    );
-  } finally {
-    void cursor.close();
-  }
+  await stream.promises.pipeline(
+    [inputStream, columnStream, output],
+    ...(abortSignal ? [{ signal: abortSignal }] : [])
+  );
 
   const columns = columnStream.getColumns();
 
@@ -330,10 +325,6 @@ export async function exportCSVFromAggregation({
         };
       }
       throw err;
-    } finally {
-      // at this point we don't need the cursor anymore, because we've
-      // downloaded all the rows to a temporary file
-      void aggregationCursor.close();
     }
 
     return await _exportCSV({
@@ -385,10 +376,6 @@ export async function exportCSVFromQuery({
         };
       }
       throw err;
-    } finally {
-      // at this point we don't need the cursor anymore, because we've
-      // downloaded all the rows to a temporary file
-      void findCursor.close();
     }
 
     return await _exportCSV({

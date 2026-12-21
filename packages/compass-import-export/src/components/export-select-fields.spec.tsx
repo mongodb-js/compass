@@ -7,7 +7,6 @@ import type { FieldsToExport } from '../modules/export';
 import { UnconnectedExportSelectFields as ExportSelectFields } from './export-select-fields';
 
 const retryButtonText = 'Retry';
-const addNewFieldButtonId = 'export-add-new-field-button';
 const testAddFieldsNumber = 100;
 
 const noop = () => {
@@ -42,7 +41,9 @@ describe('ExportSelectFields [Component]', function () {
       const addNewField = screen.getByText('Add new field');
       expect(addNewField).to.be.visible;
       expect(
-        screen.getByTestId(addNewFieldButtonId).getAttribute('aria-disabled')
+        screen
+          .getByRole('button', { name: 'Add new field' })
+          .getAttribute('aria-disabled')
       ).to.equal('true');
     });
   });
@@ -98,7 +99,9 @@ describe('ExportSelectFields [Component]', function () {
       const addNewField = screen.getByText('Add new field');
       expect(addNewField).to.be.visible;
       expect(
-        screen.getByTestId(addNewFieldButtonId).getAttribute('aria-disabled')
+        screen
+          .getByRole('button', { name: 'Add new field' })
+          .getAttribute('aria-disabled')
       ).to.equal('false');
     });
 
@@ -149,14 +152,22 @@ describe('ExportSelectFields [Component]', function () {
           .textContent?.match(/field-/g)?.length
       ).to.equal(100);
 
-      userEvent.click(screen.getByTestId('show-more-fields-export-button'));
+      userEvent.click(
+        screen.getByRole('button', {
+          name: `Show ${testAddFieldsNumber} more fields`,
+        })
+      );
       expect(
         screen
           .getByTestId('export-fields-table-container')
           .textContent?.match(/field-/g)?.length
       ).to.equal(200);
 
-      userEvent.click(screen.getByTestId('show-more-fields-export-button'));
+      userEvent.click(
+        screen.getByRole('button', {
+          name: `Show ${testAddFieldsNumber} more fields`,
+        })
+      );
       expect(
         screen
           .getByTestId('export-fields-table-container')
@@ -165,8 +176,11 @@ describe('ExportSelectFields [Component]', function () {
 
       expect(screen.queryByText(`Show ${testAddFieldsNumber} more fields`)).to
         .not.exist;
-      expect(screen.queryByTestId('show-more-fields-export-button')).to.not
-        .exist;
+      expect(
+        screen.queryByRole('button', {
+          name: `Show ${testAddFieldsNumber} more fields`,
+        })
+      ).to.not.exist;
     });
   });
 });

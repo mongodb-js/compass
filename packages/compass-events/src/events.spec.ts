@@ -51,6 +51,43 @@ describe('events', function () {
       listening[Symbol.dispose]();
       expect(emitter.listenerCount('ping')).to.equal(0);
     });
+
+    it('pass listener options through to an EventTarget', function () {
+      const target = new EventTarget();
+      const add = sinon.spy(target, 'addEventListener');
+      const listener = () => undefined;
+      const options = { capture: true, passive: true };
+      listen(target, 'ping', listener, options);
+      expect(add).to.have.been.calledOnceWithExactly('ping', listener, options);
+    });
+
+    it('remove a capture listener from an EventTarget on dispose', function () {
+      const target = new EventTarget();
+      const remove = sinon.spy(target, 'removeEventListener');
+      let calls = 0;
+      const listener = () => calls++;
+      const listening = listen(target, 'ping', listener, { capture: true });
+      listening[Symbol.dispose]();
+      target.dispatchEvent(new Event('ping'));
+      expect(calls).to.equal(0);
+      expect(remove).to.have.been.calledOnceWithExactly('ping', listener, {
+        capture: true,
+      });
+    });
+
+    it('ignore EventTarget-only options on an EventEmitter', function () {
+      const emitter = new EventEmitter();
+      let calls = 0;
+      const listening = listen(emitter, 'ping', () => calls++, {
+        capture: true,
+        passive: true,
+      });
+      emitter.emit('ping');
+      emitter.emit('ping');
+      listening[Symbol.dispose]();
+      emitter.emit('ping');
+      expect(calls).to.equal(2);
+    });
   });
 
   describe('once', function () {
@@ -174,6 +211,14 @@ describe('events', function () {
       const listening = addAbortListener(controller.signal, () => calls++);
       listening[Symbol.dispose]();
       controller.abort();
+      expect(calls).to.equal(0);
+    });
+
+    it('does not call the listener for an already aborted signal', async function () {
+      const signal = AbortSignal.abort();
+      let calls = 0;
+      addAbortListener(signal, () => calls++);
+      await new Promise((resolve) => setTimeout(resolve, 0));
       expect(calls).to.equal(0);
     });
 

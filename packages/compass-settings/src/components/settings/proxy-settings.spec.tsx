@@ -37,16 +37,20 @@ describe('ProxyOptions', function () {
     cleanup();
   });
 
-  for (const [option, expected] of [
-    ['no-proxy', { useEnvironmentVariableProxies: false }],
-    ['env', { useEnvironmentVariableProxies: true }],
-    ['custom', { proxy: '', useEnvironmentVariableProxies: true }],
+  for (const [option, label, expected] of [
+    ['no-proxy', 'No Proxy', { useEnvironmentVariableProxies: false }],
+    ['env', 'System Proxy', { useEnvironmentVariableProxies: true }],
+    [
+      'custom',
+      'Manual Configuration',
+      { proxy: '', useEnvironmentVariableProxies: true },
+    ],
   ] as const) {
     it(`renders ${option}`, function () {
-      expect(within(container).getByTestId(option + '-radio')).to.exist;
+      expect(within(container).getByRole('radio', { name: label })).to.exist;
     });
     it(`changed ${option} value when option is clicked`, function () {
-      const button = within(container).getByTestId(option + '-radio');
+      const button = within(container).getByRole('radio', { name: label });
       userEvent.click(button, undefined, {
         skipPointerEventsCheck: true,
       });
@@ -56,7 +60,9 @@ describe('ProxyOptions', function () {
   }
 
   it('allows setting a no-proxy host list', function () {
-    const textbox = within(container).getByTestId('proxy-no-proxy-hosts');
+    const textbox = within(container).getByRole('textbox', {
+      name: 'Excluded hosts',
+    });
     userEvent.type(textbox, 'localhost,example.com');
     const proxyOptions = proxyPreferenceToProxyOptions(getSettings().proxy);
     expect(proxyOptions).to.deep.equal({

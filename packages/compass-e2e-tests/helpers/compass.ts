@@ -1,5 +1,5 @@
 import { inspect, promisify } from 'node:util';
-import { promises as fs, closeSync, rmdirSync } from 'node:fs';
+import { promises as fs, closeSync, readdirSync, rmdirSync } from 'node:fs';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import type { ExecFileOptions, ExecFileException } from 'node:child_process';
@@ -306,10 +306,10 @@ export class Compass {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const { ipcRenderer } = require('electron');
         return Promise.all([
-          ipcRenderer.invoke('compass:logPath'),
-          ipcRenderer.invoke('compass:userDataPath'),
-          ipcRenderer.invoke('compass:appName'),
-          ipcRenderer.invoke('compass:mainProcessPid'),
+          ipcRenderer.invoke('compass:logPath') as Promise<string>,
+          ipcRenderer.invoke('compass:userDataPath') as Promise<string>,
+          ipcRenderer.invoke('compass:appName') as Promise<string>,
+          ipcRenderer.invoke('compass:mainProcessPid') as Promise<number>,
         ] as const);
       });
   }
@@ -725,6 +725,9 @@ async function processCommonOpts({
   const wdioOptions = {
     waitforTimeout: context.webdriverWaitforTimeout,
     waitforInterval: context.webdriverWaitforInterval,
+    // webdriverio 10 throws when a selector matches more than one element. We
+    // rely on getting the first match.
+    strictSelectors: false,
   };
 
   process.env.DEBUG = `${process.env.DEBUG ?? ''},mongodb-compass:main:logging`;
@@ -1149,8 +1152,15 @@ export function getCompassBinPath({
   const { name } = packagerOptions;
 
   switch (process.platform) {
-    case 'win32':
-      return path.join(appPath, `${name}.exe`);
+    case 'win32': {
+      // Squirrel installs a stub exe that starts app-<version>/<name>.exe and
+      // exits, which chromedriver treats as a crash. Launch the newest version
+      // directly like the stub does, so auto-update restarts pick it up.
+      const [squirrelAppDir] = readdirSync(appPath)
+        .filter((dir) => dir.startsWith('app-'))
+        .sort((a, b) => semver.rcompare(a.slice(4), b.slice(4)));
+      return path.join(appPath, squirrelAppDir ?? '', `${name}.exe`);
+    }
     case 'linux':
       return path.join(appPath, name);
     case 'darwin':

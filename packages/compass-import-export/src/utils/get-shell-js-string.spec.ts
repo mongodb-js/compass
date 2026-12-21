@@ -99,6 +99,19 @@ describe('#queryAsShellJSString', function () {
 
     expect(ret).to.equal(expected);
   });
+
+  it('escapes special characters in the collection name', function () {
+    const ret = queryAsShellJSString({
+      ns: 'lucas.a");b;\\c\nd',
+      query: {
+        filter: { name: 'Arlo' },
+      },
+    });
+    const expected = `db.getCollection('a");b;\\\\c\\nd').find({
+  name: 'Arlo'
+});`;
+    expect(ret).to.equal(expected);
+  });
 });
 
 // eslint-disable-next-line mocha/max-top-level-suites
@@ -589,6 +602,19 @@ describe('#aggregationAsShellJSString', function () {
   ],
   { maxTimeMS: 2000, allowDiskUse: true }
 );`;
+    expect(ret).to.equal(expected);
+  });
+
+  it('escapes special characters in the collection name', function () {
+    const ret = aggregationAsShellJSString({
+      ns: 'best.a");b;\\c\nd',
+      aggregation: {
+        stages: [{ $match: { name: 'Pineapple' } }],
+      },
+    });
+    const expected = `db.getCollection('a");b;\\\\c\\nd').aggregate([
+  { $match: { name: 'Pineapple' } }
+]);`;
     expect(ret).to.equal(expected);
   });
 });

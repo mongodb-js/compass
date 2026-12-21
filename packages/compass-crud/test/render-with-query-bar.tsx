@@ -3,11 +3,6 @@ import { render } from '@mongodb-js/testing-library-compass';
 import type { PreferencesAccess } from '@mongodb-js/compass-preferences-model';
 import { PreferencesProvider } from '@mongodb-js/compass-preferences-model/provider';
 import QueryBarPlugin from '@mongodb-js/compass-query-bar';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import {
-  compassFavoriteQueryStorageAccess,
-  compassRecentQueryStorageAccess,
-} from '@mongodb-js/my-queries-storage';
 
 export const MockQueryBarPlugin: typeof QueryBarPlugin =
   QueryBarPlugin.withMockServices({
@@ -20,8 +15,6 @@ export const MockQueryBarPlugin: typeof QueryBarPlugin =
       },
     } as any,
     instance: { on() {}, removeListener() {} } as any,
-    favoriteQueryStorageAccess: compassFavoriteQueryStorageAccess,
-    recentQueryStorageAccess: compassRecentQueryStorageAccess,
     atlasAiService: {} as any,
     collection: {
       fetchMetadata: () => Promise.resolve({} as any),

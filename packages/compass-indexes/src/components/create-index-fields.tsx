@@ -152,7 +152,7 @@ function CreateIndexFields({
               allowDeselect={false}
               value={field.type}
               popoverZIndex={999999}
-              aria-labelledby="Field type"
+              aria-label="Field type"
               style={{ width: selectorWidth }}
             >
               {indexTypes.map((type) => (

@@ -26,11 +26,13 @@ import { optIntoGenAIWithModalPrompt } from './store/atlas-optin-reducer';
 import {
   AtlasAiServiceInvalidInputError,
   AtlasAiServiceApiResponseParseError,
+  AtlasAiServiceUnableToFulfillError,
 } from './atlas-ai-errors';
 import type { AiQueryPrompt } from './utils/gen-ai-prompt';
 import {
   buildAggregateQueryPrompt,
   buildFindQueryPrompt,
+  isUnableToFulfillResponse,
 } from './utils/gen-ai-prompt';
 import { parseXmlToJsonResponse } from './utils/parse-xml-response';
 import { getAiQueryResponse } from './utils/gen-ai-response';
@@ -54,6 +56,9 @@ export type GenerativeAiInput = {
   databaseName: string;
   schema?: SimplifiedSchema;
   sampleDocuments?: Document[];
+  // The user's current query/aggregation, in shell syntax.
+  currentQuery?: string;
+  currentAggregation?: string;
   signal: AbortSignal;
   requestId: string;
   enableStorage: boolean;
@@ -533,6 +538,11 @@ export class AtlasAiService {
       options.signal,
       this.getThreadId(options.input)
     );
+    if (isUnableToFulfillResponse(response)) {
+      throw new AtlasAiServiceUnableToFulfillError(
+        'Compass can only generate read-only queries. Try rewording your prompt to only read data.'
+      );
+    }
     const parsedResponse = await parseXmlToJsonResponse(response, {
       logger: this.logger,
       type: options.type,

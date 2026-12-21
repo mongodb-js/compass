@@ -66,7 +66,9 @@ describe('SettingsModal', function () {
 
     await waitFor(() => {
       const container = screen.getByTestId('settings-modal');
-      const saveButton = within(container).getByTestId('submit-button');
+      const saveButton = within(container).getByRole('button', {
+        name: 'Save',
+      });
       expect(saveButton).to.exist;
 
       userEvent.click(saveButton);
@@ -81,8 +83,9 @@ describe('SettingsModal', function () {
       isSaving: true,
     });
 
-    const saveButton = within(screen.getByTestId('settings-modal')).getByTestId(
-      'submit-button'
+    const saveButton = within(screen.getByTestId('settings-modal')).getByRole(
+      'button',
+      { name: /save/i }
     );
 
     expect(within(saveButton).getByTitle('Saving settings')).to.exist;

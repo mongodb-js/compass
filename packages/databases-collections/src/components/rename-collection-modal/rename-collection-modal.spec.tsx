@@ -101,20 +101,26 @@ describe('RenameCollectionModal [Component]', function () {
     });
 
     it('renders the correct text on the submit button', () => {
-      const submitButton = screen.getByTestId('submit-button');
+      const submitButton = screen.getByRole('button', {
+        name: 'Proceed to Rename',
+      });
       expect(submitButton.textContent).to.equal('Proceed to Rename');
     });
 
     it('opens with the collection name in the input', () => {
-      const input: HTMLInputElement = screen.getByTestId(
-        'rename-collection-name-input'
-      );
+      const input: HTMLInputElement = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
       expect(input.value).to.equal('bar');
     });
 
     it('disables the submit button when the value is equal to the initial collection name', () => {
-      const submitButton = screen.getByTestId('submit-button');
-      const input = screen.getByTestId('rename-collection-name-input');
+      const submitButton = screen.getByRole('button', {
+        name: 'Proceed to Rename',
+      });
+      const input = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
 
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
@@ -127,8 +133,12 @@ describe('RenameCollectionModal [Component]', function () {
     });
 
     it('disables the submit button when the value is empty', () => {
-      const submitButton = screen.getByTestId('submit-button');
-      const input = screen.getByTestId('rename-collection-name-input');
+      const submitButton = screen.getByRole('button', {
+        name: 'Proceed to Rename',
+      });
+      const input = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(input);
@@ -136,8 +146,12 @@ describe('RenameCollectionModal [Component]', function () {
     });
 
     it('disables the submit button when the value exists as a collection in the current database', () => {
-      const submitButton = screen.getByTestId('submit-button');
-      const input = screen.getByTestId('rename-collection-name-input');
+      const submitButton = screen.getByRole('button', {
+        name: 'Proceed to Rename',
+      });
+      const input = screen.getByRole('textbox', {
+        name: 'New collection name',
+      });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(input);
@@ -147,8 +161,12 @@ describe('RenameCollectionModal [Component]', function () {
 
     context('when the user has submitted the form', () => {
       beforeEach(() => {
-        const submitButton = screen.getByTestId('submit-button');
-        const input = screen.getByTestId('rename-collection-name-input');
+        const submitButton = screen.getByRole('button', {
+          name: 'Proceed to Rename',
+        });
+        const input = screen.getByRole('textbox', {
+          name: 'New collection name',
+        });
         userEvent.clear(input);
         userEvent.type(input, 'baz');
         userEvent.click(submitButton);
@@ -167,7 +185,9 @@ describe('RenameCollectionModal [Component]', function () {
       });
 
       it('renders the correct text on the submit button', () => {
-        const submitButton = screen.getByTestId('submit-button');
+        const submitButton = screen.getByRole('button', {
+          name: 'Yes, rename collection',
+        });
         expect(submitButton.textContent).to.equal('Yes, rename collection');
       });
 
@@ -196,15 +216,21 @@ describe('RenameCollectionModal [Component]', function () {
       'when the user has submitted the form with extra whitespaces',
       () => {
         beforeEach(() => {
-          const submitButton = screen.getByTestId('submit-button');
-          const input = screen.getByTestId('rename-collection-name-input');
+          const submitButton = screen.getByRole('button', {
+            name: 'Proceed to Rename',
+          });
+          const input = screen.getByRole('textbox', {
+            name: 'New collection name',
+          });
           userEvent.clear(input);
           userEvent.type(input, '  baz  ');
           userEvent.click(submitButton);
 
           expect(screen.getByTestId('rename-collection-modal')).to.exist;
 
-          const confirmationButton = screen.getByTestId('submit-button');
+          const confirmationButton = screen.getByRole('button', {
+            name: 'Yes, rename collection',
+          });
           expect(confirmationButton.textContent).to.equal(
             'Yes, rename collection'
           );
@@ -283,8 +309,12 @@ describe('RenameCollectionModal [Component]', function () {
           screen.getByRole('heading', { name: 'Rename collection' })
         );
 
-        const submitButton = screen.getByTestId('submit-button');
-        const input = screen.getByTestId('rename-collection-name-input');
+        const submitButton = screen.getByRole('button', {
+          name: 'Proceed to Rename',
+        });
+        const input = screen.getByRole('textbox', {
+          name: 'New collection name',
+        });
         userEvent.clear(input);
         userEvent.type(input, 'baz');
         userEvent.click(submitButton);

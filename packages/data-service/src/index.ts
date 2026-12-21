@@ -1,4 +1,4 @@
-import connect from './connect';
+import type { connect } from './connect';
 import type {
   ConnectionOptions,
   ConnectionSshOptions,
@@ -8,7 +8,7 @@ import type {
   UpdatePreview,
   UpdatePreviewChange,
 } from './data-service';
-import { configuredKMSProviders } from './instance-detail-helper';
+import { configuredKMSProviders } from './kms-providers';
 import { createConnectionAttempt } from './connection-attempt';
 import type { ConnectionAttempt } from './connection-attempt';
 
@@ -20,10 +20,18 @@ export type {
   UpdatePreview,
   UpdatePreviewChange,
 };
-export { connect, configuredKMSProviders, createConnectionAttempt };
+export type { connect };
+export { configuredKMSProviders, createConnectionAttempt };
+export { connectInUtility } from './data-service-renderer';
 
 export type { ReauthenticationHandler } from './connect-mongo-client';
-export type { ExplainExecuteOptions } from './data-service';
+export type {
+  BulkWriteSummary,
+  ExplainExecuteOptions,
+  ServerHeartbeatFailure,
+  TopologySummary,
+  TopologySummaryChangedEvent,
+} from './data-service';
 export type {
   IndexDefinition,
   IndexBuildProgress,

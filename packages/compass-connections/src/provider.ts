@@ -1,9 +1,12 @@
 import { createServiceLocator } from '@mongodb-js/compass-app-registry';
-import type { DataService } from '@mongodb-js/mongodb-data-service';
+import type {
+  DataService,
+  TopologySummaryChangedEvent,
+} from '@mongodb-js/mongodb-data-service';
 import { useConnectionInfo } from './connection-info-provider';
 import { getDataServiceForConnection } from './stores/connections-store-redux';
 
-export type { DataService };
+export type { DataService, TopologySummaryChangedEvent };
 export { useConnectionsWithStatus } from './hooks/use-connections-with-status';
 export { useActiveConnections } from './hooks/use-active-connections';
 

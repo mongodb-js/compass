@@ -41,6 +41,8 @@ describe('ai-assistant utility', function () {
       id: 1_001_000_442,
       ctx: 'Utility',
       msg: 'Started',
+      utility: 'ai-assistant',
+      pid: process.pid,
     });
     expect(entry.attr).to.include({ pid: process.pid, ppid: process.ppid });
     expect(entry.attr.startupMs).to.be.a('number');
@@ -51,12 +53,18 @@ describe('ai-assistant utility', function () {
     const port = createFakePort();
     parentPort.emit('message', { ports: [port] });
 
+    // The wire format RpcClient sends, as prepared by
+    // @mongodb-js/structured-transfer: the signal is a stand-in until revived
+    const args = [{ abortSignalId: 0 }];
     port.emit('message', {
       data: {
         kind: 'request',
         id: 1,
         method: 'listDatabaseTools',
-        params: null,
+        args,
+        bsonValues: new Map(),
+        decryptedKeys: new Map(),
+        signalParents: [[args, 0]],
       },
     });
 
@@ -86,6 +94,6 @@ describe('ai-assistant utility', function () {
     // The host releases its listener as the port closes, so nothing can
     // answer requests for this renderer any more
     expect(port.listenerCount('message')).to.equal(0);
-    expect(port.sent).to.have.lengthOf(0);
+    expect(port.sent).to.deep.equal([{ kind: 'close' }]);
   });
 });

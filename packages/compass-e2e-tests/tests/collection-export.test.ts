@@ -20,6 +20,7 @@ import {
   createNumbersStringCollection,
 } from '../helpers/mongo-clients.ts';
 import { allowServerWarnings } from '../helpers/test-runner-global-fixtures.ts';
+import { isTestingWebAtlasCloud } from '../helpers/test-runner-context.ts';
 
 async function selectExportFileTypeCSV(browser: CompassBrowser) {
   await browser.clickParent(Selectors.FileTypeCSV);
@@ -568,6 +569,10 @@ describe('Collection export', function () {
       let unsubscribeAllowWarningsFilter: () => void | undefined;
 
       before(function () {
+        if (isTestingWebAtlasCloud()) {
+          return this.skip(); // no $where on free tier
+        }
+
         unsubscribeAllowWarningsFilter = allowServerWarnings(
           8996500, // allow "$where is deprecated" warnings
           (l: LogEntry) => {

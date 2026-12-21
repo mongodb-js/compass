@@ -61,10 +61,10 @@ describe('ConnectionForm with an Atlas connection', function () {
 
   it('hides personalization, favorite and help cards', function () {
     renderForm(atlasConnectionInfo);
-    expect(screen.queryByTestId('personalization-name-input')).to.not.exist;
+    expect(screen.queryByRole('textbox', { name: 'Name' })).to.not.exist;
     expect(screen.queryByTestId('personalization-color-input')).to.not.exist;
-    expect(screen.queryByTestId('personalization-favorite-checkbox')).to.not
-      .exist;
+    expect(screen.queryByRole('checkbox', { name: 'Favorite this connection' }))
+      .to.not.exist;
     expect(screen.queryByText('How do I find my connection string in Atlas?'))
       .to.not.exist;
   });
@@ -73,10 +73,13 @@ describe('ConnectionForm with an Atlas connection', function () {
     const onSaveAndConnectClicked = sinon.spy();
     renderForm(atlasConnectionInfo, { onSaveAndConnectClicked });
 
-    expect(screen.getByTestId('cancel-button')).to.exist;
-    expect(screen.getByTestId('connect-button')).to.have.text('Connect');
-    expect(screen.queryByTestId('save-button')).to.not.exist;
-    expect(screen.queryByTestId('save-and-connect-button')).to.not.exist;
+    expect(screen.getByRole('button', { name: 'Cancel' })).to.exist;
+    expect(screen.getByRole('button', { name: 'Connect' })).to.have.text(
+      'Connect'
+    );
+    expect(screen.queryByRole('button', { name: 'Save' })).to.not.exist;
+    expect(screen.queryByRole('button', { name: 'Save & Connect' })).to.not
+      .exist;
 
     userEvent.click(screen.getByRole('button', { name: 'Connect' }));
     await waitFor(
@@ -87,7 +90,7 @@ describe('ConnectionForm with an Atlas connection', function () {
   it('only shows the read preference options', function () {
     renderForm(atlasConnectionInfo);
     expect(screen.getByTestId('read-preferences')).to.be.visible;
-    expect(screen.queryByTestId('connectionString')).to.not.exist;
+    expect(screen.queryByRole('textbox', { name: 'URI' })).to.not.exist;
     expect(screen.queryByTestId('advanced-connection-options')).to.not.exist;
     expect(screen.queryByRole('tab')).to.not.exist;
   });
@@ -129,7 +132,7 @@ describe('ConnectionForm with an Atlas connection', function () {
       'To change the read preference, you must first disconnect. Beware that disconnecting might cause work in progress to be lost.Disconnect'
     );
     expect(screen.queryByTestId('read-preferences')).to.not.exist;
-    expect(screen.queryByTestId('connect-button')).to.not.exist;
+    expect(screen.queryByRole('button', { name: 'Connect' })).to.not.exist;
   });
 
   it('connects with X.509 and no client certificate', async function () {
@@ -147,7 +150,7 @@ describe('ConnectionForm without Atlas metadata', function () {
   it('keeps the regular header, personalization and buttons', function () {
     renderForm(localConnectionInfo);
     expect(screen.getByRole('heading', { name: 'New Connection' })).to.exist;
-    expect(screen.getByTestId('personalization-name-input')).to.exist;
+    expect(screen.getByRole('textbox', { name: 'Name' })).to.exist;
     expect(screen.getByRole('button', { name: 'Save' })).to.exist;
     expect(screen.getByRole('button', { name: 'Connect' })).to.exist;
     expect(screen.getByRole('button', { name: 'Save & Connect' })).to.exist;
@@ -155,7 +158,7 @@ describe('ConnectionForm without Atlas metadata', function () {
 
   it('keeps the connection string and advanced options', function () {
     renderForm(localConnectionInfo);
-    expect(screen.getByTestId('connectionString')).to.exist;
+    expect(screen.getByRole('textbox', { name: 'URI' })).to.exist;
     expect(screen.getByTestId('advanced-connection-options')).to.exist;
     expect(screen.queryByTestId('read-preferences')).to.not.exist;
   });

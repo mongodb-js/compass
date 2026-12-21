@@ -1,5 +1,13 @@
+import lodash from 'lodash';
 import type { CompassBrowser } from '../../compass-browser.ts';
-import { CLOUD_URLS } from '../../test-runner-context.ts';
+import {
+  ATLAS_CLOUD_TEST_UTILS,
+  CLOUD_URLS,
+  getCloudUrlsForEnvironment,
+} from '../../test-runner-context.ts';
+import type { AtlasEnvironment } from '../../test-runner-context.ts';
+
+const { template } = lodash;
 
 export async function isAtlasCloudPage(
   browser: CompassBrowser,
@@ -107,4 +115,20 @@ export function doAccountFetch<T = any>(
   ...[browser, url, init, body]: Parameters<typeof doCloudFetch>
 ): Promise<T> {
   return doCloudFetch<T>(browser, url, init, body, 'account');
+}
+
+/**
+ * Atlas revokes the user's sessions on delete, so close every browser signed in
+ * as them first: an open Atlas page would log back in through OIDC and fail
+ * with CANNOT_REGISTER_ACCOUNT_BEING_DELETED.
+ */
+export async function deleteAtlasUser(username: string, env: AtlasEnvironment) {
+  const { cloudUrl } = getCloudUrlsForEnvironment(env);
+  await fetch(
+    new URL(
+      template(ATLAS_CLOUD_TEST_UTILS.deleteUser)({ username }),
+      cloudUrl
+    ),
+    { method: 'DELETE' }
+  );
 }

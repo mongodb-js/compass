@@ -23,39 +23,42 @@ describe('PipelineCollation', function () {
 
   it('updates the store when a new collation value is typed', async function () {
     userEvent.tab();
-    expect(screen.getByTestId('collation-string')).to.eq(
+    expect(screen.getByRole('textbox', { name: 'Collation' })).to.eq(
       document.activeElement
     );
     userEvent.keyboard('8');
     const storeState = store.getState();
     expect(storeState.collationString.value).to.equal(null);
     await waitFor(() => {
-      expect(screen.getByTestId('collation-string')).to.have.attribute(
-        'aria-invalid',
-        'true'
-      );
+      expect(
+        screen.getByRole('textbox', { name: 'Collation' })
+      ).to.have.attribute('aria-invalid', 'true');
     });
   });
 
   it('keeps every typed character of the collation', async function () {
     // `{{` is user-event's escape for a literal `{`
-    userEvent.type(screen.getByTestId('collation-string'), "{{locale: 'fr'}");
+    userEvent.type(
+      screen.getByRole('textbox', { name: 'Collation' }),
+      "{{locale: 'fr'}"
+    );
     await waitFor(() => {
-      expect(screen.getByTestId('collation-string')).to.have.value(
+      expect(screen.getByRole('textbox', { name: 'Collation' })).to.have.value(
         "{locale: 'fr'}"
       );
-      expect(screen.getByTestId('collation-string')).to.have.attribute(
-        'aria-invalid',
-        'false'
-      );
+      expect(
+        screen.getByRole('textbox', { name: 'Collation' })
+      ).to.have.attribute('aria-invalid', 'false');
     });
   });
 
   it('updates the store when a new max time ms value is typed', function () {
     userEvent.tab();
     userEvent.tab();
-    expect(screen.getByTestId('max-time-ms')).to.eq(document.activeElement);
-    userEvent.clear(screen.getByTestId('max-time-ms'));
+    expect(screen.getByRole('spinbutton', { name: 'Max Time MS' })).to.eq(
+      document.activeElement
+    );
+    userEvent.clear(screen.getByRole('spinbutton', { name: 'Max Time MS' }));
     userEvent.keyboard('5');
     const storeState = store.getState();
     expect(storeState.maxTimeMS).to.equal(5);

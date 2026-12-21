@@ -143,6 +143,20 @@ export function getConnectionId(item: SidebarTreeItem): string | null {
   }
 }
 
+export function getDropFolderIds(
+  items: SidebarTreeItem[]
+): Record<string, string | null> {
+  const dropFolderIds: Record<string, string | null> = Object.create(null);
+  let folderId: string | null = null;
+  for (const item of items) {
+    if (item.level === 1) {
+      folderId = item.type === 'folder' ? item.folderId : null;
+    }
+    dropFolderIds[item.id] = folderId;
+  }
+  return dropFolderIds;
+}
+
 const notConnectedConnectionToItems = ({
   connection: { name, connectionInfo, connectionStatus },
   level,
@@ -521,6 +535,7 @@ export function getVirtualTreeItems({
       name: entry.folder.name,
       type: 'folder',
       folderId: entry.folder.id,
+      colorCode: entry.folder.color,
       setSize,
       posInSet,
       isExpandable: true,
