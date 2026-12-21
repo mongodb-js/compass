@@ -53,17 +53,25 @@ export async function scrollToVirtualItem(
 ): Promise<boolean> {
   if (role === 'table') {
     const table = browser.$(`${containerSelector} table`);
-    const countStr = await table.getAttribute('aria-rowcount');
-    // we disable virtual scrolling for tables for now
-    if (!countStr) {
-      throw new Error('Expected table to have an aria-rowcount attribute');
-    }
-    const expectedRowCount = parseInt(countStr, 10);
-    // scope to this table so a leftover table elsewhere on the page
-    // (e.g. mid-navigation) can't be counted instead
-    const rowCount = await table.$$('tbody tr').length;
 
-    if (rowCount !== expectedRowCount) {
+    // we disable virtual scrolling for tables for now, but right after a
+    // navigation the row count can briefly lag the aria-rowcount attribute
+    // (or vice versa), so poll until they agree instead of comparing once.
+    let rowCount = 0;
+    let expectedRowCount = 0;
+    try {
+      await browser.waitUntil(async () => {
+        const countStr = await table.getAttribute('aria-rowcount');
+        if (!countStr) {
+          throw new Error('Expected table to have an aria-rowcount attribute');
+        }
+        expectedRowCount = parseInt(countStr, 10);
+        // scope to this table so a leftover table elsewhere on the page
+        // can't be counted instead
+        rowCount = await table.$$('tbody tr').length;
+        return rowCount === expectedRowCount;
+      });
+    } catch {
       throw new Error(
         `${rowCount} rows found, but expected ${expectedRowCount}. Is virtual rendering of the table disabled as expected?`
       );
