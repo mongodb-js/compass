@@ -50,7 +50,7 @@
   },
   "dependencies": {
     "@mongodb-js/structured-transfer": "^0.2.0",
-    "bson": "^7.3.4"
+    "bson": "^7.4.0"
   },
   "devDependencies": {
     "@mongodb-js/eslint-config-compass": "^1.4.34",
