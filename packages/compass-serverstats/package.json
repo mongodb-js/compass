@@ -35,7 +35,7 @@
     "@mongodb-js/compass-components": "^1.72.0",
     "@mongodb-js/compass-connections": "^2.11.0",
     "@mongodb-js/compass-telemetry": "^1.38.0",
-    "@mongodb-js/mongodb-ns": "^3.2.13",
+    "@mongodb-js/mongodb-ns": "^3.2.15",
     "@mongodb-js/workspace-info": "^1.16.0",
     "d3": "^3.5.17",
     "d3-timer": "^1.0.3",
