@@ -15,21 +15,6 @@
 - store is global state instantiated via `configureStore()`
 - All tests are local to their module e.g. `src/*/<module>.spec.js`
 
-### Note: Cross-plugin Communication
-
-> How does clicking on export to language button in aggregation builder show the modal that has code in it?
-
-The aggregation builder in Compass actually involves 2 Compass plugins:
-
-- [`<Aggregation />`](https://github.com/mongodb-js/compass-aggregations) Plugin for primary UI
-- [`<ExportToLanguage />`](https://github.com/mongodb-js/compass-export-to-language) Modal plugin that connects `<Aggregation />` to `bson-transpilers` [for actual compiling to another language](https://github.com/mongodb-js/bson-transpilers)
-
-Here's how these 2 plugins come together:
-
-- `./src/modules/export-to-language.js` `appRegistry.emit('open-aggregation-export-to-language', generatePipelineAsString())`
-- [`compass-export-to-language/src/stores/store.js`](https://github.com/mongodb-js/compass-export-to-language/blob/master/src/stores/store.js#L16) Listener for 'export to lang' event via appRegistry and renders its modal.
-- [`compass-export-to-language/src/modules/export-query.js`](https://github.com/mongodb-js/compass-export-to-language/blob/master/src/modules/export-query.js#L56) has reducer for calling `bson-transpilers.compile()` which populates the code in the modal dialog.
-
 ### Usage with a `mongodb-data-service` Provider
 
 See `./examples-data-service-provider.js` for details on what `data-service` functions are used and the applicable options for each.
@@ -46,9 +31,7 @@ If you're interested in helping with the Aggregation Builder plugin, we'd be ove
 
 ## Related
 
-- [`<ExportToLanguage />`](https://github.com/mongodb-js/compass-export-to-language) Modal plugin that connects `<Aggregation />` to `bson-transpilers` [for actual compiling to another language](https://github.com/mongodb-js/bson-transpilers)
 - [`mongodb-js/stage-validator`](https://github.com/mongodb-js/stage-validator) Aggregation Pipeline Stage grammar.
-- [`bson-transpilers`](https://github.com/mongodb-js/bson-transpilers) Read the amazing: [Compiler in JavaScript using ANTLR](https://medium.com/dailyjs/compiler-in-javascript-using-antlr-9ec53fd2780f)
 - [`@mongodb-js/compass-editor`](https://github.com/mongodb-js/compass/tree/main/packages/compass-editor) Reusable Compass editor component based on ace-editor with MongoDB-specific ace modes, themes, and autocompleters.
 
 ## Usage
@@ -61,7 +44,6 @@ conveniently set any values it uses.
 This is for:
 
 - `@mongodb-js/compass-aggregations 4.0.0-beta.11`
-- `@mongodb-js/compass-export-to-language 4.0.2`
 
 ### Browser
 
@@ -70,18 +52,11 @@ Setting values via configure:
 ```js
 import AppRegistry from '@mongodb-js/compass-app-registry';
 import AggregationsPlugin, {
-  configureStore as configureAggregationsStore
+  configureStore as configureAggregationsStore,
 } from '@mongodb-js/compass-aggregations';
-import ExportToLanguagePlugin, {
-  configureStore as configureExportToLanguageStore
-} from '@mongodb-js/compass-export-to-language';
 
 const handleOut = (namespace) => {
   window.open(`https://cloud.mongodb.com/${namespace}`, '_new');
-};
-
-const handleCopy = (query) => {
-  alert(query);
 };
 
 const appRegistry = new AppRegistry();
@@ -89,23 +64,17 @@ const appRegistry = new AppRegistry();
 const aggregationsStore = configureAggregationsStore({
   dataProvider: {
     error: null,
-    dataProvider: dataProvider
+    dataProvider: dataProvider,
   },
   namespace: 'db.coll',
   serverVersion: '4.2.0',
   fields: [],
   outResultsFn: handleOut,
   env: 'atlas',
-  localAppRegistry: appRegistry
-});
-
-const exportToLanguageStore = configureExportToLanguageStore({
   localAppRegistry: appRegistry,
-  copyToClipboardFn: handleCopy
 });
 
-<AggregationsPlugin store={aggregationsStore} />
-<ExportToLanguagePlugin store={exportToLanguageStore} />
+<AggregationsPlugin store={aggregationsStore} />;
 ```
 
 ### Compass/Electron
@@ -174,9 +143,6 @@ application can be listened to via [compass-app-registry][compass-app-registry].
 #### Global
 
 - **'open-create-view'**: Indicated `Create View` is to be opened.
-- **'compass:export-to-language:opened', source**: Indicates
-  `export-to-language` was opened. `source` refers to the module it is opened
-  from, in this case `Aggregations`.
 - **'open-namespace-in-new-tab'**: Indicates current pipeline's namespace is to
   be opened in a new tab. Called when `Create View` is successful, when
   `$merge` are to be shown, when `$out` results are to be shown.
@@ -195,9 +161,6 @@ application can be listened to via [compass-app-registry][compass-app-registry].
 
 #### Local
 
-- **'open-aggregation-export-to-language', pipeline**: Indicates
-  `export-to-language` plugin is to opened. `pipeline` refers to the pipeline to
-  be exported.
 - **'open-create-view', { meta: { source, pipeline }}**: Indicates `Create View` is being opened.
 
 ### App Registry Events Received

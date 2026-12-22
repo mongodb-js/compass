@@ -211,7 +211,6 @@
     "@mongodb-js/compass-electron-menu": "^0.3.11",
     "@mongodb-js/compass-events": "^0.2.0",
     "@mongodb-js/compass-explain-plan": "^7.11.0",
-    "@mongodb-js/compass-export-to-language": "^10.11.0",
     "@mongodb-js/compass-field-store": "^10.11.0",
     "@mongodb-js/compass-find-in-page": "^4.73.0",
     "@mongodb-js/compass-generative-ai": "^1.10.0",

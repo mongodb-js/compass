@@ -25,6 +25,5 @@ describe('PipelineResultsHeader', function () {
     await renderPipelineResultsHeader();
 
     expect(screen.getByText('Export Data')).to.be.visible;
-    expect(screen.getByText('Export Code')).to.be.visible;
   });
 });

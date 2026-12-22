@@ -759,7 +759,6 @@ export const BulkUpdateSuccessToastDismissButton = `[data-testid="toast-bulk-upd
 export const BulkDeleteModal = '[data-testid="bulk-delete-modal"]';
 export const BulkDeleteModalReadonlyFilter = `${BulkDeleteModal} [data-testid="readonly-filter"]`;
 export const BulkDeleteModalTitle = `${BulkDeleteModal} [data-testid="modal-title"]`;
-export const BulkDeleteModalExportButton = `${BulkDeleteModal} [data-testid="export-button"]`;
 export const BulkDeleteModalPreviewTitle = `${BulkDeleteModal} [data-testid="preview-title"]`;
 export const BulkDeleteModalDeleteButton = `${BulkDeleteModal} [data-testid="delete-button"]`;
 export const BulkDeleteModalCancelButton = `${BulkDeleteModal} [data-testid="cancel-button"]`;
@@ -917,8 +916,6 @@ export const AggregationSampleSizeInput = '#aggregation-sample-size';
 export const AggregationSettingsApplyButton =
   '[data-testid="aggregation-settings-apply"]';
 export const AddStageButton = '[data-testid="add-stage"]';
-export const ExportAggregationToLanguage =
-  '[data-testid="pipeline-toolbar-export-code-button"]';
 export const CreateNewPipelineButton =
   '[data-testid="pipeline-toolbar-create-new-button"]';
 export const NewPipelineActions = '#new-pipeline-actions';
@@ -1321,10 +1318,6 @@ export const queryBarResetFilterButton = (tabName: string): string => {
   const tabSelector = collectionContent(tabName);
   return `${tabSelector} [data-testid="query-bar-reset-filter-button"]`;
 };
-export const queryBarExportToLanguageButton = (tabName: string): string => {
-  const tabSelector = collectionContent(tabName);
-  return `${tabSelector} [data-testid="crud-export-to-language-button"]`;
-};
 export const GenAIEntryButton = '[data-testid="open-ai-query-entry-button"]';
 export const GenAITextInput = '[data-testid="ai-user-text-input"]';
 export const GenAIGenerateQueryButton = '[data-testid="ai-generate-button"]';
@@ -1391,24 +1384,6 @@ export const ExportToastAbort =
 export const exportModalExportField = (fieldName: string): string => {
   return `[data-testid="export-modal"] input[type="checkbox"][name="${fieldName}"]`;
 };
-
-// Export to language modal
-export const ExportToLanguageModal = '[data-testid="export-to-language-modal"]';
-export const ExportToLanguageLanguageField =
-  '[data-testid="export-to-language-output-field"] button[aria-labelledby="Language Picker"]';
-export const ExportToLanguageLanguageListbox =
-  'ul[aria-labelledby="Language Picker"]';
-export const ExportToLanguageImportsCheckbox =
-  '[data-testid="export-to-language-include-imports"]';
-export const ExportToLanguageDriverCheckbox =
-  '[data-testid="export-to-language-include-drivers"]';
-export const ExportToLanguageBuildersCheckbox =
-  '[data-testid="export-to-language-use-builders"]';
-export const ExportToLanguageCopyOutputButton =
-  '[data-testid="export-to-language-output-field"] [aria-label="Copy"]';
-export const ExportToLanguageCloseButton = `${ExportToLanguageModal} [data-testid=close-button]`;
-export const ExportToLanguageQueryOutput =
-  '[data-testid="export-to-language-output"]';
 
 // Confirmation modal
 export const ConfirmationModal = '[data-testid="confirmation-modal"]';

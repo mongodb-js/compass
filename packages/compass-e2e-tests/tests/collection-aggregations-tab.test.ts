@@ -396,19 +396,6 @@ describe('Collection aggregations tab', function () {
       { timeoutMsg: 'Expected stage toggle to be turned off' }
     );
 
-    // export to language
-    await browser.clickVisible(Selectors.ExportAggregationToLanguage);
-    const text = await browser.exportToLanguage('Ruby');
-    expect(text).to.equal(`[
-  {
-    '$match' => {
-      'i' => {
-        '$gt' => 5
-      }
-    }
-  }
-]`);
-
     // check that the preview is using 100 docs
     await browser.waitUntil(async function () {
       const textElement = browser.$(Selectors.stagePreviewToolbarTooltip(0));

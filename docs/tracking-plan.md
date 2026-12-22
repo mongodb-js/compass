@@ -13,8 +13,6 @@
   - [Aggregation Edited](#aggregation-edited)
   - [Aggregation Executed](#aggregation-executed)
   - [Aggregation Explained](#aggregation-explained)
-  - [Aggregation Exported](#aggregation-exported)
-  - [Aggregation Export Opened](#aggregation-export-opened)
   - [Aggregation Opened](#aggregation-opened)
   - [Aggregation Saved As View](#aggregation-saved-as-view)
   - [Aggregation Saved](#aggregation-saved)
@@ -72,10 +70,6 @@
   - [Bulk Update Executed](#bulk-update-executed)
   - [Bulk Update Favorited](#bulk-update-favorited)
   - [Bulk Update Opened](#bulk-update-opened)
-  - [Delete Exported](#delete-exported)
-  - [Delete Export Opened](#delete-export-opened)
-  - [Update Exported](#update-exported)
-  - [Update Export Opened](#update-export-opened)
 - [Connection](#connection)
   - [Connection Attempt](#connection-attempt)
   - [Connection Created](#connection-created)
@@ -149,8 +143,6 @@
   - [Query Edited](#query-edited)
   - [Query Reset Clicked](#query-reset-clicked)
   - [Query Executed](#query-executed)
-  - [Query Exported](#query-exported)
-  - [Query Export Opened](#query-export-opened)
   - [Query History Closed](#query-history-closed)
   - [Query History Favorite Added](#query-history-favorite-added)
   - [Query History Favorite Copied](#query-history-favorite-copied)
@@ -347,30 +339,6 @@ This event is fired when user runs the explain plan for an aggregation.
 | ---------------- | --------------------- | -------- | ------------------------------------------------------------------------------------------- |
 | `num_stages`     | `number`              | Yes      | The number of stages present in the aggregation at the moment when the even has been fired. |
 | `index_used`     | `boolean`             | Yes      | Wether the explain reports that an index was used by the query.                             |
-| `is_compass_web` | `true \| undefined`   | No       |                                                                                             |
-| `connection_id`  | `string \| undefined` | No       | The id of the connection associated to this event.                                          |
-
-### Aggregation Exported
-
-This event is fired when user copies to clipboard the aggregation to export.
-
-| Property                 | Type                                                                                               | Required | Description                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------- |
-| `num_stages`             | `number \| undefined`                                                                              | No       | The number of stages present in the aggregation at the moment when the even has been fired. |
-| `language`               | `"java" \| "javascript" \| "csharp" \| "python" \| "ruby" \| "go" \| "rust" \| "php" \| undefined` | No       | The language to which the query has been exported.                                          |
-| `with_import_statements` | `boolean \| undefined`                                                                             | No       | Indicates that the query was exported including import statements.                          |
-| `with_drivers_syntax`    | `boolean \| undefined`                                                                             | No       | Indicates that the query was exported including driver syntax.                              |
-| `with_builders`          | `boolean \| undefined`                                                                             | No       | Indicates that the query was exported using builder syntax.                                 |
-| `is_compass_web`         | `true \| undefined`                                                                                | No       |                                                                                             |
-| `connection_id`          | `string \| undefined`                                                                              | No       | The id of the connection associated to this event.                                          |
-
-### Aggregation Export Opened
-
-This event is fired when user opens the export to language dialog.
-
-| Property         | Type                  | Required | Description                                                                                 |
-| ---------------- | --------------------- | -------- | ------------------------------------------------------------------------------------------- |
-| `num_stages`     | `number \| undefined` | No       | The number of stages present in the aggregation at the moment when the even has been fired. |
 | `is_compass_web` | `true \| undefined`   | No       |                                                                                             |
 | `connection_id`  | `string \| undefined` | No       | The id of the connection associated to this event.                                          |
 
@@ -922,52 +890,6 @@ This event is fired when a user opens the bulk update modal.
 | `isUpdatePreviewSupported` | `boolean`             | Yes      | Specifies if update preview was supported (the update preview runs inside a transaction.) |
 | `is_compass_web`           | `true \| undefined`   | No       |                                                                                           |
 | `connection_id`            | `string \| undefined` | No       | The id of the connection associated to this event.                                        |
-
-### Delete Exported
-
-NOTE: NOT IMPLEMENTED YET.
-This event is fired when user copies to clipboard the delete query to export
-TODO: https://jira.mongodb.org/browse/COMPASS-7334
-
-| Property                 | Type                                                                                               | Required | Description                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
-| `language`               | `"java" \| "javascript" \| "csharp" \| "python" \| "ruby" \| "go" \| "rust" \| "php" \| undefined` | No       |                                                    |
-| `with_import_statements` | `boolean \| undefined`                                                                             | No       |                                                    |
-| `with_drivers_syntax`    | `boolean \| undefined`                                                                             | No       |                                                    |
-| `with_builders`          | `boolean \| undefined`                                                                             | No       |                                                    |
-| `is_compass_web`         | `true \| undefined`                                                                                | No       |                                                    |
-| `connection_id`          | `string \| undefined`                                                                              | No       | The id of the connection associated to this event. |
-
-### Delete Export Opened
-
-NOTE: NOT IMPLEMENTED YET.
-This event is fired when the export to language dialog is open for a delete operation.
-TODO: https://jira.mongodb.org/browse/COMPASS-7334
-
-_No additional properties._
-
-### Update Exported
-
-NOTE: NOT IMPLEMENTED YET.
-This event is fired when user copies to clipboard the update query to export
-TODO: https://jira.mongodb.org/browse/COMPASS-7334
-
-| Property                 | Type                                                                                               | Required | Description                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
-| `language`               | `"java" \| "javascript" \| "csharp" \| "python" \| "ruby" \| "go" \| "rust" \| "php" \| undefined` | No       |                                                    |
-| `with_import_statements` | `boolean \| undefined`                                                                             | No       |                                                    |
-| `with_drivers_syntax`    | `boolean \| undefined`                                                                             | No       |                                                    |
-| `with_builders`          | `boolean \| undefined`                                                                             | No       |                                                    |
-| `is_compass_web`         | `true \| undefined`                                                                                | No       |                                                    |
-| `connection_id`          | `string \| undefined`                                                                              | No       | The id of the connection associated to this event. |
-
-### Update Export Opened
-
-NOTE: NOT IMPLEMENTED YET.
-This event is fired when the export to language dialog is open for an update operation.
-TODO: https://jira.mongodb.org/browse/COMPASS-7334
-
-_No additional properties._
 
 ## Connection
 
@@ -1691,25 +1613,6 @@ This event is fired when user executes a query
 | `is_compass_web`    | `true \| undefined`            | No       |                                                                    |
 | `connection_id`     | `string \| undefined`          | No       | The id of the connection associated to this event.                 |
 
-### Query Exported
-
-This event is fired when user copies to clipboard the query to export.
-
-| Property                 | Type                                                                                               | Required | Description                                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------ |
-| `language`               | `"java" \| "javascript" \| "csharp" \| "python" \| "ruby" \| "go" \| "rust" \| "php" \| undefined` | No       | The language to which the query has been exported.                 |
-| `with_import_statements` | `boolean \| undefined`                                                                             | No       | Indicates that the query was exported including import statements. |
-| `with_drivers_syntax`    | `boolean \| undefined`                                                                             | No       | Indicates that the query was exported including driver syntax.     |
-| `with_builders`          | `boolean \| undefined`                                                                             | No       | Indicates that the query was exported using builder syntax.        |
-| `is_compass_web`         | `true \| undefined`                                                                                | No       |                                                                    |
-| `connection_id`          | `string \| undefined`                                                                              | No       | The id of the connection associated to this event.                 |
-
-### Query Export Opened
-
-This event is fired when user opens the export to language dialog.
-
-_No additional properties._
-
 ### Query History Closed
 
 This event is fired when user closes query history panel
@@ -2334,11 +2237,11 @@ _No additional properties._
 
 This event is fired when a user activates (i.e., navigates to) a screen.
 
-| Property         | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Required | Description                                        |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
-| `name`           | `"my_queries" \| "aggregations" \| "documents" \| "collections" \| "databases" \| "indexes" \| "globalwrites" \| "performance" \| "schema" \| "validation" \| "confirm_new_pipeline_modal" \| "create_collection_modal" \| "create_database_modal" \| "drop_collection_modal" \| "drop_database_modal" \| "create_index_modal" \| "create_search_index_modal" \| "create_view_modal" \| "csfle_connection_modal" \| "delete_pipeline_modal" \| "drop_index_modal" \| "export_modal" \| "export_to_language_modal" \| "import_modal" \| "insert_document_modal" \| "non_genuine_mongodb_modal" \| "rename_collection_modal" \| "restore_pipeline_modal" \| "save_pipeline_modal" \| "shell_info_modal" \| "update_search_index_modal" \| "end_of_life_mongodb_modal" \| "export_diagram_modal" \| "indexes_list_drawer" \| "create_search_index_drawer" \| "edit_search_index_drawer" \| undefined` | No       | The name of the screen that was activated.         |
-| `is_compass_web` | `true \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | No       |                                                    |
-| `connection_id`  | `string \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | No       | The id of the connection associated to this event. |
+| Property         | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Required | Description                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
+| `name`           | `"my_queries" \| "aggregations" \| "documents" \| "collections" \| "databases" \| "indexes" \| "globalwrites" \| "performance" \| "schema" \| "validation" \| "confirm_new_pipeline_modal" \| "create_collection_modal" \| "create_database_modal" \| "drop_collection_modal" \| "drop_database_modal" \| "create_index_modal" \| "create_search_index_modal" \| "create_view_modal" \| "csfle_connection_modal" \| "delete_pipeline_modal" \| "drop_index_modal" \| "export_modal" \| "import_modal" \| "insert_document_modal" \| "non_genuine_mongodb_modal" \| "rename_collection_modal" \| "restore_pipeline_modal" \| "save_pipeline_modal" \| "shell_info_modal" \| "update_search_index_modal" \| "end_of_life_mongodb_modal" \| "export_diagram_modal" \| "indexes_list_drawer" \| "create_search_index_drawer" \| "edit_search_index_drawer" \| undefined` | No       | The name of the screen that was activated.         |
+| `is_compass_web` | `true \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | No       |                                                    |
+| `connection_id`  | `string \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | No       | The id of the connection associated to this event. |
 
 ### Secret Storage Not Available
 
