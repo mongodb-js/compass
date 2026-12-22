@@ -1,7 +1,13 @@
 import React from 'react';
 import { connect } from 'react-redux';
 import { Resizable } from 're-resizable';
-import { css, spacing } from '@mongodb-js/compass-components';
+import {
+  css,
+  cx,
+  palette,
+  spacing,
+  useDarkMode,
+} from '@mongodb-js/compass-components';
 
 import { useSyncAssistantGlobalState } from '@mongodb-js/compass-assistant';
 import ResizeHandle from '../../resize-handle';
@@ -26,6 +32,17 @@ const pipelineWorkspaceContainerStyles = css({
   paddingBottom: spacing[400],
   width: '100%',
   overflow: 'auto',
+});
+
+// The same colors as the page behind it, so this looks redundant, but without
+// an opaque background Chromium can't scroll this area on the compositor and
+// repaints it on every scroll step to keep the subpixel text sharp.
+const pipelineWorkspaceContainerLightStyles = css({
+  backgroundColor: palette.white,
+});
+
+const pipelineWorkspaceContainerDarkStyles = css({
+  backgroundColor: palette.black,
 });
 
 const pipelineWorkspaceStyles = css({
@@ -59,6 +76,7 @@ export const PipelineBuilderUIWorkspace: React.FunctionComponent<
   onStageAddAfterEnd,
   onUseCaseDropped,
 }) => {
+  const darkMode = useDarkMode();
   useSyncAssistantGlobalState('currentPipeline', pipelineText);
 
   return (
@@ -69,7 +87,12 @@ export const PipelineBuilderUIWorkspace: React.FunctionComponent<
     >
       <div
         data-testid="pipeline-builder-ui-workspace"
-        className={pipelineWorkspaceContainerStyles}
+        className={cx(
+          pipelineWorkspaceContainerStyles,
+          darkMode
+            ? pipelineWorkspaceContainerDarkStyles
+            : pipelineWorkspaceContainerLightStyles
+        )}
       >
         <div className={pipelineWorkspaceStyles}>
           <PipelineBuilderInputDocuments />
