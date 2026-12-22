@@ -64,6 +64,10 @@ export const FeedbackPopover = ({
 
   const onTextAreaKeyDown = useCallback(
     (evt: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      // Let IME compositions commit with Enter instead of submitting.
+      if (evt.nativeEvent.isComposing || evt.keyCode === 229) {
+        return;
+      }
       if (evt.key === 'Enter' && !evt.shiftKey) {
         evt.preventDefault();
         onSubmitFeedback(feedbackText);

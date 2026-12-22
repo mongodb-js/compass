@@ -183,6 +183,10 @@ function ExportSelectFields({
 
   const handleAddFieldSubmit = useCallback(
     (evt: React.KeyboardEvent<HTMLInputElement>) => {
+      // Let IME compositions commit with Enter instead of adding the field.
+      if (evt.nativeEvent.isComposing || evt.keyCode === 229) {
+        return;
+      }
       if (evt.key === 'Enter') {
         addFieldToExport(evt.currentTarget.value.split('.'));
       }

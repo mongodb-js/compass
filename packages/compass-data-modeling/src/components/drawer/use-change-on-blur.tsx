@@ -25,6 +25,10 @@ export function useChangeOnBlur(
       onChange(_value);
     },
     onKeyDown: (evt) => {
+      // Let IME compositions commit with Enter instead of blurring.
+      if (evt.nativeEvent.isComposing || evt.keyCode === 229) {
+        return;
+      }
       if (evt.key === 'Enter' && !evt.shiftKey) {
         (evt.target as HTMLInputElement | HTMLTextAreaElement).blur?.();
       }
