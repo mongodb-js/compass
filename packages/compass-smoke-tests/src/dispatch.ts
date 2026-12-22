@@ -59,9 +59,12 @@ export async function getRefFromGithubPr({
   githubPrNumber,
 }: RefFromGithubPrOptions) {
   const octokit = github.getOctokit(githubToken);
+  // The head branch may only exist on a contributor's fork, so we dispatch
+  // against the base branch instead; the workflow checks out the PR's actual
+  // commit via refs/pull/<number>/head, which always exists on this repo.
   const {
     data: {
-      head: { ref },
+      base: { ref },
     },
   } = await octokit.rest.pulls.get({
     owner: GITHUB_OWNER,

@@ -189,6 +189,10 @@ jobs:
         run: ${{ matrix.prepare-container }}
       - name: Checkout
         uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
+        with:
+          # Dispatch uses the base branch as its ref (so it works for forks
+          # too), so pin the actual commit under test explicitly here.
+          ref: ${{ github.event.inputs.github_pr_number && format('refs/pull/{0}/head', github.event.inputs.github_pr_number) || github.ref }}
         # The way actions/checkout sets up `safe.directly` config option doesn't
         # work for GHA workflows that use containers, so we have to follow-up
         # the checkout by setting this option ourselves specifically on a system
