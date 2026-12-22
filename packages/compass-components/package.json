@@ -91,7 +91,7 @@
     "@mongodb-js/hadron-document": "^8.13.4",
     "@mongodb-js/hadron-type-checker": "^7.5.18",
     "@mongodb-js/mongodb-query-util": "^2.6.18",
-    "@mongodb-js/shell-bson-parser": "^2.2.13",
+    "@mongodb-js/shell-bson-parser": "^2.2.15",
     "@react-aria/interactions": "^3.9.1",
     "@react-aria/utils": "^3.13.1",
     "@react-aria/visually-hidden": "^3.3.1",
