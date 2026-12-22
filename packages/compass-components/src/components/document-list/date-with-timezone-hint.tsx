@@ -14,8 +14,9 @@ function isValidTimezone(timezone: string): boolean {
   }
 }
 
-// Creating a formatter is far slower than using one, and every date on screen
-// needs the same one.
+// Creating a formatter is slow, so we keep it and reuse it.
+// The timezone comes from Settings and we never pass a locale,
+// so there's usually just one in here.
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function getDateFormatter(
