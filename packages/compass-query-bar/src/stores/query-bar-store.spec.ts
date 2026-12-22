@@ -18,7 +18,7 @@ describe('createQueryWithHistoryAutocompleter', function () {
   afterEach(function () {
     sinon.restore();
   });
-  it('initializes query text before validation and fetches saved queries on activation', async function () {
+  function activate(query: Record<string, unknown>) {
     const mockService = {
       getQueryFromUserInput: sinon
         .stub()
@@ -30,10 +30,10 @@ describe('createQueryWithHistoryAutocompleter', function () {
         hosts: ['localhost:27017'],
       }),
     };
-    const { store } = activatePlugin(
+    return activatePlugin(
       {
         namespace: 'test.coll',
-        query: { filter: { _id: 42 } },
+        query,
         isReadonly: true,
         serverVersion: '6.0.0',
         isSearchIndexesSupported: true,
@@ -68,6 +68,10 @@ describe('createQueryWithHistoryAutocompleter', function () {
         cleanup: () => {},
       } as any
     );
+  }
+
+  it('initializes query text before validation and fetches saved queries on activation', async function () {
+    const { store } = activate({ filter: { _id: 42 } });
     expect(store.getState().queryBar.fields.filter.string).to.equal(
       '{ _id: 42 }'
     );
@@ -76,6 +80,25 @@ describe('createQueryWithHistoryAutocompleter', function () {
       expect(store.getState().queryBar.fields.filter.value).to.deep.equal({
         _id: 42,
       });
+    });
+  });
+
+  it('applies the filter of a saved update from the start', function () {
+    const { store } = activate({
+      filter: { _id: 42 },
+      update: { $set: { a: 1 } },
+    });
+    const { source, query } = store.getState().queryBar.lastAppliedQuery;
+    expect(source).to.equal('crud');
+    expect(query.crud).to.have.deep.property('filter', { _id: 42 });
+    expect(query.crud).to.not.have.property('update');
+  });
+
+  it('does not apply a saved query without an update', function () {
+    const { store } = activate({ filter: { _id: 42 } });
+    expect(store.getState().queryBar.lastAppliedQuery).to.deep.equal({
+      source: null,
+      query: {},
     });
   });
 });
