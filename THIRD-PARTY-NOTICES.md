@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **Mongodb Compass**.
-This document was automatically generated on Mon Dec 21 2026.
+This document was automatically generated on Tue Dec 22 2026.
 
 ## List of dependencies
 
@@ -434,7 +434,7 @@ This document was automatically generated on Mon Dec 21 2026.
 | **[mkdirp-classic](#e79cc875152b50c2eb57a97163d99f0155bf4e4af7ba4a7e01c12a17a4a3305c)**                                     | 0.5.3        | MIT                                 |
 | **[modify-filename](#7153be07939379ccf0072006c519fba2bdf5ab79ca8bb59bc5273f87a7bacbf6)**                                    | 1.1.0        | MIT                                 |
 | **[mongodb-client-encryption](#3a96696aca95427aae39160f8770f2c62ac59d4cce3caf9120d164aea2f1ce88)**                          | 7.2.2        | Apache-2.0                          |
-| **[mongodb-cloud-info](#b817541002e8c8d88c2f5239744ba442dd7d213bdbb91f377fa9d699c7d20625)**                                 | 2.3.26       | Apache-2.0                          |
+| **[mongodb-cloud-info](#43d617a74db4be00c5d1450a526985090db2f85f5c2586c5e24afca4769c7a6d)**                                 | 2.3.28       | Apache-2.0                          |
 | **[mongodb-connection-string-url](#e68e0b7b36fd8406815720371a126602916bbf12ffad08c0a60c0289f3cbed7a)**                      | 7.0.3        | Apache-2.0                          |
 | **[mongodb-log-writer](#4a9936647f2cc1f1ae127f2fe57b050c3e1ebe83e94bb4bb711dc06c0b08ee42)**                                 | 3.0.9        | Apache-2.0                          |
 | **[mongodb](#93d611e97e6de2862e3bc04e3817cdecbb654d0aaf4d079597b78fc5780af7e5)**                                            | 7.10.0       | Apache-2.0                          |
@@ -29332,9 +29332,9 @@ License files:
          See the License for the specific language governing permissions and
          limitations under the License.
 
-<a id="b817541002e8c8d88c2f5239744ba442dd7d213bdbb91f377fa9d699c7d20625"></a>
+<a id="43d617a74db4be00c5d1450a526985090db2f85f5c2586c5e24afca4769c7a6d"></a>
 
-### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.26)
+### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.28)
 
 License tags: Apache-2.0
 
