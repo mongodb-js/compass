@@ -85,6 +85,10 @@ class ReadonlyDocument extends React.Component<
 
   /**
    * Unsubscribe from the document events.
+   *
+   * Keep this symmetric with subscribeToDocumentEvents: the same events, with
+   * every .on paired with an .off. Otherwise the document keeps a reference to
+   * the unmounted component.
    */
   unsubscribeFromDocumentEvents(doc: Document) {
     doc.off(DocumentEvents.Expanded, this.handleExpanded);
