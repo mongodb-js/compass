@@ -74,7 +74,7 @@
     "@mongodb-js/mock-data-generator": "^1.2.4",
     "@mongodb-js/mongodb-build-info": "^1.9.26",
     "@mongodb-js/mongodb-schema": "^12.8.20",
-    "@mongodb-js/shell-bson-parser": "^2.2.13",
+    "@mongodb-js/shell-bson-parser": "^2.2.15",
     "@mongosh/service-provider-core": "^5.6.2",
     "@mongosh/service-provider-node-driver": "^5.6.12",
     "ai": "^7.0.0",

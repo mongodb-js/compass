@@ -75,7 +75,7 @@
     "@lezer/highlight": "^1.2.1",
     "@mongodb-js/compass-components": "^1.72.1",
     "@mongodb-js/mongodb-constants": "^0.34.23",
-    "@mongodb-js/shell-bson-parser": "^2.2.13",
+    "@mongodb-js/shell-bson-parser": "^2.2.15",
     "hast": "^0.0.2",
     "json-schema": "^0.4.0",
     "polished": "^4.2.2",
