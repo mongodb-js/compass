@@ -1256,9 +1256,12 @@ describe('Collection aggregations tab', function () {
     await browser.waitForAnimations(Selectors.AggregationExplainModal);
     await browser.waitForOpenModal(Selectors.AggregationExplainModal);
 
-    expect(
-      await browser.$(Selectors.AggregationExplainModal).getText()
-    ).to.contain('Query Performance Summary');
+    // The summary only renders once the explain finishes, which can be slow on Atlas
+    const summary = browser.$(
+      `${Selectors.AggregationExplainModal} ${Selectors.ExplainSummary}`
+    );
+    await summary.waitForDisplayed();
+    expect(await summary.getText()).to.contain('Query Performance Summary');
 
     await browser.clickVisible(Selectors.AggregationExplainModalCloseButton);
     await browser.waitForOpenModal(Selectors.AggregationExplainModal, {
