@@ -14,6 +14,27 @@ function isValidTimezone(timezone: string): boolean {
   }
 }
 
+// Creating a formatter is far slower than using one, and every date on screen
+// needs the same one.
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getDateFormatter(
+  timezone: string,
+  locale?: string
+): Intl.DateTimeFormat {
+  const key = `${locale ?? ''}|${timezone}`;
+  let formatter = dateFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      timeZone: isValidTimezone(timezone) ? timezone : 'UTC',
+      dateStyle: 'long',
+      timeStyle: 'long',
+    });
+    dateFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 /**
  * Exported for tests only.
  * @internal
@@ -29,13 +50,8 @@ export function formatDateWithTimezone(
     return 'Invalid Date';
   }
 
-  const timeZone = isValidTimezone(timezone) ? timezone : 'UTC';
   try {
-    return new Intl.DateTimeFormat(locale, {
-      timeZone,
-      dateStyle: 'long',
-      timeStyle: 'long',
-    }).format(date);
+    return getDateFormatter(timezone, locale).format(date);
   } catch {
     return 'Invalid Date';
   }
