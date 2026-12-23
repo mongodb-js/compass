@@ -2,7 +2,7 @@
   "name": "@mongodb-js/compass-components",
   "version": "1.72.1",
   "description": "React Components used in Compass",
-  "license": "SSPL",
+  "license": "Apache-2.0",
   "main": "dist/index.js",
   "compass:main": "src/index.ts",
   "compass:exports": {
