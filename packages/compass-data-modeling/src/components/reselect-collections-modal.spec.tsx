@@ -330,7 +330,9 @@ describe('ReselectCollectionsModal', function () {
       const { store, connectionsStore } = renderReselectCollectionsModal({});
       await navigateToDiagramSettingsStep(store, connectionsStore);
 
-      const sampleSizeInput = await screen.findByTestId('sample-size-input');
+      const sampleSizeInput = await screen.findByRole('spinbutton', {
+        name: 'Sample size',
+      });
       expect(sampleSizeInput).to.have.value('100');
     });
 
@@ -338,7 +340,9 @@ describe('ReselectCollectionsModal', function () {
       const { store, connectionsStore } = renderReselectCollectionsModal({});
       await navigateToDiagramSettingsStep(store, connectionsStore);
 
-      const sampleSizeInput = await screen.findByTestId('sample-size-input');
+      const sampleSizeInput = await screen.findByRole('spinbutton', {
+        name: 'Sample size',
+      });
 
       // The TextInput is nested inside a Radio component's Label, which
       // intercepts click events from userEvent. We use type() with skipClick

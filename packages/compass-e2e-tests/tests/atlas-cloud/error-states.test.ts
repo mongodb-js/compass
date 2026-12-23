@@ -28,12 +28,16 @@ describe('Error states', function () {
         const mock = await browser.mock(
           `/explorer/v1/groups/${context.atlasCloudProjectId}/clusters/connectionInfo`
         );
-        mock.respondOnce('Failed to fetch', { statusCode: 500 });
+        // Not respondOnce: an earlier prefetch of the same URL can use up the
+        // mock before Compass's own request
+        mock.respond('Failed to fetch', { statusCode: 500 });
       },
     });
 
     await compass.browser
-      .$('*=An error occurred while querying your MongoDB deployment')
+      .$(
+        '//*[contains(text(), "An error occurred while querying your MongoDB deployment")]'
+      )
       .waitForDisplayed();
   });
 
@@ -52,7 +56,7 @@ describe('Error states', function () {
     });
 
     await compass.browser
-      .$("*=If you're experiencing a critical issue, please email support.")
+      .$(`//*[contains(text(), "If you're experiencing a critical issue")]`)
       .waitForDisplayed({ timeout: 30000 });
   });
 });

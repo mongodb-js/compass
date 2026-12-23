@@ -149,7 +149,7 @@ export const writeVersionFile = async (CONFIG: Target): Promise<void> => {
   cli.debug(format('version `%s` written to `%s`', version, dest));
 };
 
-const transformPackageJson = async (CONFIG: Target): Promise<void> => {
+export const transformPackageJson = async (CONFIG: Target): Promise<void> => {
   const PACKAGE_JSON_DEST = path.join(CONFIG.resourcesAppDir, 'package.json');
   const packageKeysToRemove = [
     'devDependencies',
@@ -185,6 +185,12 @@ const transformPackageJson = async (CONFIG: Target): Promise<void> => {
     process.env.HADRON_METRICS_INTERCOM_APP_ID;
 
   const monorepoRoot = path.resolve(CONFIG.dir, '..', '..');
+  const rootPackageJson = JSON.parse(
+    await fs.readFile(path.join(monorepoRoot, 'package.json'), 'utf8')
+  );
+  if (rootPackageJson.overrides) {
+    contents.overrides = rootPackageJson.overrides;
+  }
   const tree = new Arborist({ path: monorepoRoot });
   await tree.loadActual();
   const packageInventoryPath = path

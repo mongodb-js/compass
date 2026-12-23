@@ -652,7 +652,9 @@ describe('MockDataGeneratorModal', () => {
         }),
       });
 
-      const input = screen.getByTestId('document-count-input');
+      const input = screen.getByRole('spinbutton', {
+        name: 'Documents to generate in current collection',
+      });
       expect(input).to.exist;
       expect(input).to.have.value(DEFAULT_DOCUMENT_COUNT.toString());
     });
@@ -780,7 +782,9 @@ describe('MockDataGeneratorModal', () => {
         documentCount: '500',
       });
 
-      const input = screen.getByTestId('document-count-input');
+      const input = screen.getByRole('spinbutton', {
+        name: 'Documents to generate in current collection',
+      });
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: '600' } });
       fireEvent.blur(input);
@@ -809,7 +813,9 @@ describe('MockDataGeneratorModal', () => {
         documentCount: '500',
       });
 
-      const input = screen.getByTestId('document-count-input');
+      const input = screen.getByRole('spinbutton', {
+        name: 'Documents to generate in current collection',
+      });
       fireEvent.focus(input);
       fireEvent.blur(input);
 

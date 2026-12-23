@@ -83,7 +83,7 @@ describe('CreateNamespaceModal [Component]', function () {
       const submitButton = screen.getByRole('button', {
         name: 'Create Collection',
       });
-      const input = screen.getByTestId('collection-name');
+      const input = screen.getByRole('textbox', { name: 'Collection Name' });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(input);
@@ -231,8 +231,10 @@ describe('CreateNamespaceModal [Component]', function () {
       const submitButton = screen.getByRole('button', {
         name: 'Create Database',
       });
-      const dbInput = screen.getByTestId('database-name');
-      const collInput = screen.getByTestId('collection-name');
+      const dbInput = screen.getByRole('textbox', { name: 'Database Name' });
+      const collInput = screen.getByRole('textbox', {
+        name: 'Collection Name',
+      });
       expect(submitButton.getAttribute('aria-disabled')).to.equal('true');
 
       userEvent.clear(dbInput);

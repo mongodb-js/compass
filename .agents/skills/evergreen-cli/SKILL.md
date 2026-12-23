@@ -133,6 +133,6 @@ Commit the regenerated `.yml` with the template change. Verify with a patch buil
 
 ## Triage notes specific to Compass
 
-- `test-web-sandbox-atlas-cloud-{1,2,3}` are chronically red for environment reasons (cluster provisioned but unreachable, BiDi timeouts, 16-minute `waitFor` timeouts turning one missing element into a dead task). Check for those signatures before blaming the branch. Tracked in COMPASS-11224.
+- `test-web-sandbox-atlas-cloud-{1,2,3}` are chronically red for environment reasons (cluster provisioned but unreachable, BiDi timeouts, 16-minute `waitFor` timeouts turning one missing element into a dead task). Also check for a 500 from `/admin/configService/featureFlags` or `/test/utils/configService/refreshStore` during global setup, and for `WebSocket closed` with code `4111 "Server shutting down"` (the cluster-connection proxy restarting) in the `compass-log.*` files from `all-e2e-logs.tgz`. Check for those signatures before blaming the branch.
 - Build Baron is not onboarded for this project, so there is no known-failure linkage. Use task history and reliability instead: in Spruce, or via the Evergreen MCP tools (`evg_get_task_history`, `evg_get_task_reliability`, `evg_debug_task`) when working with Claude.
 - A failing patch for a GitHub PR shows up in `list-patches` with the PR number and author in the description, so you can find it without Spruce.

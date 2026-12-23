@@ -728,6 +728,19 @@ FindIterable<Document> result = collection.find(filter)
       // Hide the tooltip that appears when copying a document
       // by clicking on the document again.
       await browser.clickVisible(documentSelector);
+      // On Firefox the tooltip can still be covering the view tabs when the
+      // next view is selected, so wait for it to go away.
+      await browser.waitUntil(
+        async () => {
+          for await (const tooltip of browser.$$('[role="tooltip"]')) {
+            if (await tooltip.isDisplayed()) {
+              return false;
+            }
+          }
+          return true;
+        },
+        { timeoutMsg: 'Expected the copy tooltip to be hidden' }
+      );
     }
 
     // Currently in list view, we copy in shell-syntax

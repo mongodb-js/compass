@@ -91,8 +91,8 @@ describe('<CellEditor />', function () {
         // Remove field button exists
         expect(screen.getByRole('button', { name: 'Remove field' })).to.exist;
         // Does not render field name input or expand button for simple element
-        expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
-          .to.not.exist;
+        expect(screen.queryByRole('textbox', { name: 'Field Name' })).to.not
+          .exist;
         expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
           .exist;
       });
@@ -122,10 +122,8 @@ describe('<CellEditor />', function () {
             context={context}
           />
         );
-        expect(screen.getByTestId('table-view-cell-editor-fieldname-input')).to
-          .exist;
-        expect(screen.getByTestId('table-view-cell-editor-value-input')).to
-          .exist;
+        expect(screen.getByRole('textbox', { name: 'Field Name' })).to.exist;
+        expect(screen.getByRole('textbox', { name: 'Value' })).to.exist;
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
         // Does not render add/remove/expand buttons for newly added element
@@ -161,16 +159,15 @@ describe('<CellEditor />', function () {
             context={context}
           />
         );
-        expect(screen.getByTestId('table-view-cell-editor-value-input')).to
-          .exist;
+        expect(screen.getByRole('textbox', { name: 'Value' })).to.exist;
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.exist;
         expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
         // Does not render trash, fieldname input, or expand for empty element
         expect(screen.queryByRole('button', { name: 'Remove field' })).to.not
           .exist;
-        expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
-          .to.not.exist;
+        expect(screen.queryByRole('textbox', { name: 'Field Name' })).to.not
+          .exist;
         expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
           .exist;
       });
@@ -205,10 +202,9 @@ describe('<CellEditor />', function () {
         expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
         expect(screen.getByRole('button', { name: 'Remove field' })).to.exist;
         // Does not render input or fieldname input for expandable element
-        expect(screen.queryByTestId('table-view-cell-editor-value-input')).to
-          .not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
-          .to.not.exist;
+        expect(screen.queryByRole('textbox', { name: 'Value' })).to.not.exist;
+        expect(screen.queryByRole('textbox', { name: 'Field Name' })).to.not
+          .exist;
       });
     });
 
@@ -239,10 +235,9 @@ describe('<CellEditor />', function () {
         // Does not render other options for top-level _id
         expect(container.querySelector('.table-view-cell-editor-input-types'))
           .to.not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-value-input')).to
-          .not.exist;
-        expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
-          .to.not.exist;
+        expect(screen.queryByRole('textbox', { name: 'Value' })).to.not.exist;
+        expect(screen.queryByRole('textbox', { name: 'Field Name' })).to.not
+          .exist;
         expect(screen.queryByRole('button', { name: 'Remove field' })).to.not
           .exist;
         expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
@@ -277,11 +272,10 @@ describe('<CellEditor />', function () {
         expect(screen.getByRole('button', { name: 'Add field' })).to.exist;
         expect(screen.getByRole('button', { name: 'Remove field' })).to.exist;
         // Sub-level _id allows value editing and shows value input
-        expect(screen.getByTestId('table-view-cell-editor-value-input')).to
-          .exist;
+        expect(screen.getByRole('textbox', { name: 'Value' })).to.exist;
         // Does not render fieldname input or expand for sub-level _id
-        expect(screen.queryByTestId('table-view-cell-editor-fieldname-input'))
-          .to.not.exist;
+        expect(screen.queryByRole('textbox', { name: 'Field Name' })).to.not
+          .exist;
         expect(screen.queryByRole('button', { name: 'Expand field' })).to.not
           .exist;
       });
@@ -322,9 +316,9 @@ describe('<CellEditor />', function () {
           />
         );
 
-        const input = screen.getByTestId<HTMLInputElement>(
-          'table-view-cell-editor-value-input'
-        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', {
+          name: 'Value',
+        });
         expect(input).to.exist;
         userEvent.clear(input);
         userEvent.type(input, 'new input');
@@ -503,9 +497,9 @@ describe('<CellEditor />', function () {
           />
         );
 
-        const fieldInput = screen.getByTestId<HTMLInputElement>(
-          'table-view-cell-editor-fieldname-input'
-        );
+        const fieldInput = screen.getByRole<HTMLInputElement>('textbox', {
+          name: 'Field Name',
+        });
         expect(fieldInput).to.exist;
         userEvent.clear(fieldInput);
         userEvent.type(fieldInput, 'fieldname');
@@ -550,9 +544,9 @@ describe('<CellEditor />', function () {
           />
         );
 
-        const fieldInput = screen.getByTestId<HTMLInputElement>(
-          'table-view-cell-editor-fieldname-input'
-        );
+        const fieldInput = screen.getByRole<HTMLInputElement>('textbox', {
+          name: 'Field Name',
+        });
         expect(fieldInput).to.exist;
         userEvent.clear(fieldInput);
         userEvent.type(fieldInput, 'fieldname');
@@ -672,9 +666,9 @@ describe('<CellEditor />', function () {
           />
         );
 
-        const input = screen.getByTestId<HTMLInputElement>(
-          'table-view-cell-editor-value-input'
-        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', {
+          name: 'Value',
+        });
         expect(input).to.exist;
         userEvent.clear(input);
         userEvent.type(input, 'new input');

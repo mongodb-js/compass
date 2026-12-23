@@ -47,7 +47,10 @@ import {
   waitForCompassWebSandboxToBeReady,
   waitForCompassWebStaticAssetsToBeReady,
 } from './compass-web-sandbox.ts';
-import { isAtlasCloudPage } from './commands/atlas-cloud/utils.ts';
+import {
+  deleteAtlasUser,
+  isAtlasCloudPage,
+} from './commands/atlas-cloud/utils.ts';
 import type { ClusterTypes } from './commands/index.ts';
 
 export const globalFixturesAbortController = new AbortController();
@@ -95,8 +98,19 @@ async function createWebAtlasCloudResources() {
     'Global setup: creating Atlas Cloud resources'
   );
 
-  cleanupFns.push(() => {
-    return compass.stop();
+  let createdUsername: string | undefined;
+
+  cleanupFns.push(async () => {
+    try {
+      await compass.stop();
+    } finally {
+      if (createdUsername) {
+        await deleteAtlasUser(
+          createdUsername,
+          getAtlasCloudEnvironmentFromContext(context)
+        );
+      }
+    }
   });
 
   throwIfAborted();
@@ -115,12 +129,7 @@ async function createWebAtlasCloudResources() {
         getAtlasCloudEnvironmentFromContext(context)
       );
 
-      cleanupFns.push(() => {
-        return compass.browser.deleteAtlasUser(
-          atlasCloudUsername,
-          getAtlasCloudEnvironmentFromContext(context)
-        );
-      });
+      createdUsername = atlasCloudUsername;
 
       Object.assign(context, {
         atlasCloudProjectId,

@@ -221,16 +221,11 @@ describe('SchemaInput', function () {
 
       it('should render the password', function () {
         expect(
-          screen
-            .getByTestId('tlsCertificateKeyFilePassword-input')
-            .getAttribute('type')
+          screen.getByLabelText('Client Key Password').getAttribute('type')
         ).to.equal('password');
-        expect(screen.getByTestId('tlsCertificateKeyFilePassword-input')).to.be
-          .visible;
+        expect(screen.getByLabelText('Client Key Password')).to.be.visible;
         expect(
-          screen
-            .getByTestId('tlsCertificateKeyFilePassword-input')
-            .getAttribute('value')
+          screen.getByLabelText('Client Key Password').getAttribute('value')
         ).to.equal('tlsClientPassword');
       });
     });

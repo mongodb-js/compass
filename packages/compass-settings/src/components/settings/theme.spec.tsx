@@ -50,7 +50,7 @@ describe('ThemeSettings', function () {
 
   it('calls onChange when picking another theme', function () {
     expect(onChangeSpy.calledOnce).to.be.false;
-    const radio = within(container).getByTestId('theme-selector-dark');
+    const radio = within(container).getByRole('radio', { name: 'Dark Theme' });
     userEvent.click(radio, undefined, {
       skipPointerEventsCheck: true,
     });

@@ -234,6 +234,9 @@ module.exports = (env, args) => {
         Buffer: ['buffer', 'Buffer'],
         // Required by the driver to function in browser environment
         process: [localPolyfill('process'), 'process'],
+        // Import streams (e.g. `first-chunk-stream`) call it as a global, which
+        // only the driver used to install, and the driver now runs in a worker
+        setImmediate: ['timers', 'setImmediate'],
       }),
 
       // Plugin to collect entrypoint filename information and save it in a

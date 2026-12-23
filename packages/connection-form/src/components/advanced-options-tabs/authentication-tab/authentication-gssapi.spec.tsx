@@ -51,7 +51,7 @@ describe('AuthenticationGssapi Component', function () {
       });
       expect(updateConnectionFormFieldSpy.callCount).to.equal(0);
 
-      fireEvent.change(screen.getByTestId('gssapi-principal-input'), {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Principal' }), {
         target: { value: 'good sandwich' },
       });
     });
@@ -72,7 +72,7 @@ describe('AuthenticationGssapi Component', function () {
       });
       expect(updateConnectionFormFieldSpy.callCount).to.equal(0);
 
-      fireEvent.change(screen.getByTestId('gssapi-service-name-input'), {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Service Name' }), {
         target: { value: 'good sandwich' },
       });
     });
@@ -94,7 +94,7 @@ describe('AuthenticationGssapi Component', function () {
       });
       expect(updateConnectionFormFieldSpy.callCount).to.equal(0);
 
-      fireEvent.change(screen.getByTestId('gssapi-service-realm-input'), {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Service Realm' }), {
         target: { value: 'good sandwich' },
       });
     });
@@ -191,13 +191,15 @@ describe('AuthenticationGssapi Component', function () {
       });
 
       it('allows to edit the password when enter password directly is enabled', function () {
-        expect(screen.queryByTestId('gssapi-password-input')).to.not.exist;
-        const checkbox = screen.getByTestId('gssapi-password-checkbox');
+        expect(screen.queryByLabelText('Password')).to.not.exist;
+        const checkbox = screen.getByRole('checkbox', {
+          name: 'Provide password directly',
+        });
         expect(checkbox.closest('input')?.checked).to.be.false;
 
         fireEvent.click(checkbox);
 
-        const passwordInput = screen.getByTestId('gssapi-password-input');
+        const passwordInput = screen.getByLabelText('Password');
 
         fireEvent.change(passwordInput, {
           target: { value: 'some-password' },
@@ -224,9 +226,11 @@ describe('AuthenticationGssapi Component', function () {
       });
 
       it('enables the checkbox and shows the password input', function () {
-        const checkbox = screen.getByTestId('gssapi-password-checkbox');
+        const checkbox = screen.getByRole('checkbox', {
+          name: 'Provide password directly',
+        });
         expect(checkbox.closest('input')?.checked).to.be.true;
-        const passwordInput = screen.queryByTestId('gssapi-password-input');
+        const passwordInput = screen.queryByLabelText('Password');
         expect(passwordInput).to.exist;
         expect(passwordInput && passwordInput.closest('input')?.value).to.equal(
           'password'
@@ -234,7 +238,9 @@ describe('AuthenticationGssapi Component', function () {
       });
 
       it('resets the password when the checkbox is unchecked', function () {
-        const checkbox = screen.getByTestId('gssapi-password-checkbox');
+        const checkbox = screen.getByRole('checkbox', {
+          name: 'Provide password directly',
+        });
         expect(checkbox.closest('input')?.checked).to.be.true;
         fireEvent.click(checkbox);
 

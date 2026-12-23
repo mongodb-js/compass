@@ -1,7 +1,9 @@
 import { expect } from 'chai';
+import sinon from 'sinon';
 import { mochaTestServer } from '@mongodb-js/compass-test-server';
 import { RpcClient } from '@mongodb-js/compass-events';
 import { serveDataService } from './utility';
+import { DataServiceImpl } from './data-service-impl';
 import type { DataServiceRpcMethods } from './utility';
 import type { UnboundDataServiceImplLogger } from './logger';
 import { mongoLogId } from './logger';
@@ -107,5 +109,58 @@ describe('serveDataService', function () {
       .catch((e: unknown) => e)) as { name: string; code: number };
     expect(error).to.have.property('name', 'MongoServerError');
     expect(error.code).to.be.a('number');
+  });
+
+  describe('reauthentication', function () {
+    let reauthenticate: () => Promise<void>;
+    let requestedId: Promise<number>;
+
+    beforeEach(async function () {
+      const addReauthenticationHandler = sinon.stub(
+        DataServiceImpl.prototype,
+        'addReauthenticationHandler'
+      );
+      requestedId = new Promise((resolve) =>
+        client.on('reauthenticationRequested', resolve)
+      );
+      await connect();
+      const [handler] = addReauthenticationHandler.firstCall.args;
+      reauthenticate = async () => {
+        await handler();
+      };
+    });
+
+    afterEach(function () {
+      sinon.restore();
+    });
+
+    it('resolves when the renderer finishes it', async function () {
+      const reauthentication = reauthenticate();
+      await client.call('finishReauthentication', await requestedId);
+      await reauthentication;
+    });
+
+    it('rejects with the error the renderer finishes it with', async function () {
+      const reauthentication = reauthenticate().catch((e: Error) => e);
+      await client.call(
+        'finishReauthentication',
+        await requestedId,
+        new Error('Reauthentication declined')
+      );
+      const error = await reauthentication;
+      expect(error).to.have.property('message', 'Reauthentication declined');
+    });
+
+    it('ignores finishing an unknown id', async function () {
+      await client.call('finishReauthentication', 99);
+    });
+
+    it('rejects a pending reauthentication on dispose', async function () {
+      const reauthentication = reauthenticate();
+      await requestedId;
+      served[Symbol.dispose]();
+      const error = await reauthentication.catch((e: Error) => e);
+      expect(error).to.have.property('message', 'The data service closed');
+    });
   });
 });

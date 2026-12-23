@@ -102,6 +102,13 @@ describe('rpc', function () {
     expect(result.id).to.deep.equal(id);
   });
 
+  it('revives Binary values with the buffer type bson creates locally', async function () {
+    const binary = new bson.Binary(Buffer.from('abcd'));
+    const result = (await client.call('echo', binary)) as BSON.Binary;
+    expect(result.buffer).to.be.instanceOf(Buffer);
+    expect(result.toString('hex')).to.equal(binary.toString('hex'));
+  });
+
   it("carries the driver's decrypted-field markers both ways", async function () {
     const decryptedKeys = Symbol.for('@@mdb.decryptedKeys');
     const nested = { ssn: '123' };
