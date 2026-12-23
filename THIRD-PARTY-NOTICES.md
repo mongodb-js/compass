@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **Mongodb Compass**.
-This document was automatically generated on Sun Dec 20 2026.
+This document was automatically generated on Tue Dec 22 2026.
 
 ## List of dependencies
 
@@ -284,7 +284,7 @@ This document was automatically generated on Sun Dec 20 2026.
 | **[dunder-proto](#390fd69f2035b583e461890d5b0a3230f4adb33b042e6f0d1472dd911bc1de98)**                                       | 1.0.1        | MIT                                 |
 | **[ee-first](#e2746902c758ae8a6f91ffb9618cd53717f936cb33c6323e65b6b7b24f7ebefe)**                                           | 1.1.1        | MIT                                 |
 | **[electron-dl](#e97e034c7b93c63e7a433d75f6f1de3e0668764225ebbd61dbde8d1b55d6f3b7)**                                        | 3.5.0        | MIT                                 |
-| **[electron](#285f31cd2b1ab1ffb7cb8db021fec1321112d164691025d44d2b110e12c70ef3)**                                           | 45.8.1       | MIT                                 |
+| **[electron](#f2e40912899e8e0818293077b3cb5911634007e6d1421f5990b4238de954d8e5)**                                           | 45.8.2       | MIT                                 |
 | **[encodeurl](#177948a319ae0aeebbd65742c53c62b37c75ec1d021afa5a188d10a7ceae6623)**                                          | 2.0.0        | MIT                                 |
 | **[end-of-stream](#d4ec33708205e0aab97e631fb8d69c095cd87da7c10128dcdac6b5ba2cc1395d)**                                      | 1.4.5        | MIT                                 |
 | **[ensure-error](#3b1eba5276d89414cef21a1007e85c4f1d6749bf57b300e082ab23975a41dbc9)**                                       | 3.0.1        | MIT                                 |
@@ -434,7 +434,7 @@ This document was automatically generated on Sun Dec 20 2026.
 | **[mkdirp-classic](#e79cc875152b50c2eb57a97163d99f0155bf4e4af7ba4a7e01c12a17a4a3305c)**                                     | 0.5.3        | MIT                                 |
 | **[modify-filename](#7153be07939379ccf0072006c519fba2bdf5ab79ca8bb59bc5273f87a7bacbf6)**                                    | 1.1.0        | MIT                                 |
 | **[mongodb-client-encryption](#3a96696aca95427aae39160f8770f2c62ac59d4cce3caf9120d164aea2f1ce88)**                          | 7.2.2        | Apache-2.0                          |
-| **[mongodb-cloud-info](#b817541002e8c8d88c2f5239744ba442dd7d213bdbb91f377fa9d699c7d20625)**                                 | 2.3.26       | Apache-2.0                          |
+| **[mongodb-cloud-info](#43d617a74db4be00c5d1450a526985090db2f85f5c2586c5e24afca4769c7a6d)**                                 | 2.3.28       | Apache-2.0                          |
 | **[mongodb-connection-string-url](#e68e0b7b36fd8406815720371a126602916bbf12ffad08c0a60c0289f3cbed7a)**                      | 7.0.3        | Apache-2.0                          |
 | **[mongodb-log-writer](#4a9936647f2cc1f1ae127f2fe57b050c3e1ebe83e94bb4bb711dc06c0b08ee42)**                                 | 3.0.9        | Apache-2.0                          |
 | **[mongodb](#93d611e97e6de2862e3bc04e3817cdecbb654d0aaf4d079597b78fc5780af7e5)**                                            | 7.10.0       | Apache-2.0                          |
@@ -526,7 +526,7 @@ This document was automatically generated on Sun Dec 20 2026.
 | **[safer-buffer](#2fb14d3728e4ebf313be4634b146bd90cd3ad3559157baec03b64eec0878a0ba)**                                       | 2.1.2        | MIT                                 |
 | **[scheduler](#c37719b1d20720b1746f6a67302c724ccccefd9fe1e78baed2cf721d9bec48c0)**                                          | 0.23.2       | MIT                                 |
 | **[select](#12d30053a00882385c42a50004536696d477e8e694b047d6d39513947e5a39e9)**                                             | 1.1.2        | MIT                                 |
-| **[semver](#8b8f657069cf84b7ca932ab17eb24a0a55a8053ccd2a36c03185dadab64db3f8)**                                             | 6.3.1        | ISC                                 |
+| **[semver](#0a89d8ca4c7a992f65432986c7f17c011e31b5d8e1c172e6dcdfea11dd3b02b2)**                                             | 6.3.2        | ISC                                 |
 | **[semver](#302f8da5f167ba57bc8e154367582890e9e609cedacd938a6ae8cdaa6aaeec48)**                                             | 7.8.6        | ISC                                 |
 | **[send](#2519670ce9ac452c40f095ea0d317f224ac8cd684c920a1383a9b9d42f4c2d29)**                                               | 1.2.1        | MIT                                 |
 | **[serve-static](#aa686afa5272f44cbfeadf82857770f564b35953cf4f2a2d6d8a5802b312863b)**                                       | 2.2.1        | MIT                                 |
@@ -23976,9 +23976,9 @@ License files:
 
       THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-<a id="285f31cd2b1ab1ffb7cb8db021fec1321112d164691025d44d2b110e12c70ef3"></a>
+<a id="f2e40912899e8e0818293077b3cb5911634007e6d1421f5990b4238de954d8e5"></a>
 
-### [electron](https://www.npmjs.com/package/electron) (version 45.8.1)
+### [electron](https://www.npmjs.com/package/electron) (version 45.8.2)
 
 License tags: MIT
 
@@ -29332,9 +29332,9 @@ License files:
          See the License for the specific language governing permissions and
          limitations under the License.
 
-<a id="b817541002e8c8d88c2f5239744ba442dd7d213bdbb91f377fa9d699c7d20625"></a>
+<a id="43d617a74db4be00c5d1450a526985090db2f85f5c2586c5e24afca4769c7a6d"></a>
 
-### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.26)
+### [mongodb-cloud-info](https://www.npmjs.com/package/mongodb-cloud-info) (version 2.3.28)
 
 License tags: Apache-2.0
 
@@ -39623,9 +39623,9 @@ License files:
 
 License tags: MIT
 
-<a id="8b8f657069cf84b7ca932ab17eb24a0a55a8053ccd2a36c03185dadab64db3f8"></a>
+<a id="0a89d8ca4c7a992f65432986c7f17c011e31b5d8e1c172e6dcdfea11dd3b02b2"></a>
 
-### [semver](https://www.npmjs.com/package/semver) (version 6.3.1)
+### [semver](https://www.npmjs.com/package/semver) (version 6.3.2)
 
 License tags: ISC
 
