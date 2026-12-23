@@ -109,6 +109,66 @@ describe('aiQueryReducer', function () {
         expect(store.getState().aiQuery.aiQueryRequestId).to.equal(null);
         expect(store.getState().aiQuery.errorMessage).to.equal(undefined);
         expect(store.getState().aiQuery.status).to.equal('success');
+        expect(store.getState().aiQuery.didGenerateEmptyResults).to.equal(
+          false
+        );
+      });
+    });
+
+    describe('didGenerateEmptyResults', function () {
+      const dispatchSucceeded = (store: any, filter?: string) => {
+        store.dispatch({
+          type: AIQueryActionTypes.AIQuerySucceeded,
+          fields: {
+            ...getDefaultFormFields(),
+            ...(filter
+              ? {
+                  filter: {
+                    string: filter,
+                    value: { name: 'test' },
+                    valid: true,
+                  },
+                }
+              : {}),
+          },
+          requestId: 'res',
+        });
+      };
+
+      it('is true when the AI response mapped to an empty query', function () {
+        const store = createStore(
+          { namespace: 'database.collection' },
+          {} as any
+        );
+        dispatchSucceeded(store);
+        expect(store.getState().aiQuery.didGenerateEmptyResults).to.equal(true);
+      });
+
+      it('is false when the AI response generated content', function () {
+        const store = createStore(
+          { namespace: 'database.collection' },
+          {} as any
+        );
+        dispatchSucceeded(store, '{ name: "test" }');
+        expect(store.getState().aiQuery.didGenerateEmptyResults).to.equal(
+          false
+        );
+      });
+
+      it('resets when a new request starts', function () {
+        const store = createStore(
+          { namespace: 'database.collection' },
+          {} as any
+        );
+        dispatchSucceeded(store);
+        expect(store.getState().aiQuery.didGenerateEmptyResults).to.equal(true);
+        store.dispatch({
+          type: AIQueryActionTypes.AIQueryStarted,
+          requestId: 'res2',
+        });
+        expect(store.getState().aiQuery.didGenerateEmptyResults).to.equal(
+          false
+        );
       });
     });
 
@@ -206,6 +266,7 @@ describe('aiQueryReducer', function () {
           isInputVisible: false,
           aiQueryRequestId: null,
           lastAIQueryRequestId: null,
+          didGenerateEmptyResults: false,
         });
       });
     });
