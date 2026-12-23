@@ -13,7 +13,6 @@ import {
   changeAIPromptText,
   runAIQuery,
 } from '../stores/ai-query-reducer';
-import { isEqualDefaultQuery } from '../utils/query';
 
 const useOnSubmitFeedback = (lastAIQueryRequestId: string | null) => {
   const logger = useLogger('AI-QUERY-UI');
@@ -74,9 +73,7 @@ const ConnectedQueryAI = connect(
       aiPromptText: state.aiQuery.aiPromptText,
       isFetching: state.aiQuery.status === 'fetching',
       lastAIQueryRequestId: state.aiQuery.lastAIQueryRequestId,
-      didGenerateEmptyResults:
-        state.aiQuery.status === 'success' &&
-        isEqualDefaultQuery(state.queryBar.fields),
+      didGenerateEmptyResults: state.aiQuery.didGenerateEmptyResults,
       didSucceed: state.aiQuery.status === 'success',
       errorMessage: state.aiQuery.errorMessage,
       errorCode: state.aiQuery.errorCode,
