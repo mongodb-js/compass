@@ -14,6 +14,7 @@ import {
   cx,
   Icon,
   LeafyGreenProvider,
+  isIMECompositionEvent,
   spacing,
   TextInput,
   VisuallyHidden,
@@ -182,8 +183,7 @@ class CellEditor
   onKeyDown = (event: KeyboardEvent) => {
     /* eslint complexity: 0 */
     event.stopPropagation();
-    // Let IME compositions commit with Enter instead of stopping the edit.
-    if (event.isComposing || event.keyCode === 229) {
+    if (isIMECompositionEvent(event)) {
       return;
     }
     if (event.keyCode === 27 || event.keyCode === 13) {

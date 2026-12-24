@@ -17,6 +17,7 @@ import {
   css,
   cx,
   focusRing,
+  isIMECompositionEvent,
   keyframes,
   palette,
   spacing,
@@ -361,8 +362,7 @@ function GenerativeAIInput({
 
   const onTextInputKeyDown = useCallback(
     (evt: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      // Let IME compositions commit with Enter instead of submitting.
-      if (evt.nativeEvent.isComposing || evt.keyCode === 229) {
+      if (isIMECompositionEvent(evt.nativeEvent)) {
         return;
       }
       if (evt.key === 'Enter' && !evt.shiftKey) {

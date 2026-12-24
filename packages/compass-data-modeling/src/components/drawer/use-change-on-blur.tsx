@@ -1,4 +1,7 @@
-import { useSyncStateOnPropChange } from '@mongodb-js/compass-components';
+import {
+  isIMECompositionEvent,
+  useSyncStateOnPropChange,
+} from '@mongodb-js/compass-components';
 import { useState } from 'react';
 
 export function useChangeOnBlur(
@@ -25,8 +28,7 @@ export function useChangeOnBlur(
       onChange(_value);
     },
     onKeyDown: (evt) => {
-      // Let IME compositions commit with Enter instead of blurring.
-      if (evt.nativeEvent.isComposing || evt.keyCode === 229) {
+      if (isIMECompositionEvent(evt.nativeEvent)) {
         return;
       }
       if (evt.key === 'Enter' && !evt.shiftKey) {

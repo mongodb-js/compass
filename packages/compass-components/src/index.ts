@@ -232,6 +232,7 @@ export { formatDate, formatDuration } from './utils/format-date';
 export { compactBytes, compactNumber } from './utils/format';
 export { nbsp } from './utils/nbsp';
 export { getIdSelector } from './utils/id-selector';
+export { isIMECompositionEvent } from './utils/ime';
 export {
   VirtualList,
   type VirtualListRef,
