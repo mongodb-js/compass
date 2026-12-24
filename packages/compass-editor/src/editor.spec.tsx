@@ -1,6 +1,8 @@
 import React from 'react';
 import { render, userEvent } from '@mongodb-js/testing-library-compass';
 import { expect } from 'chai';
+import sinon from 'sinon';
+import { EditorState } from '@codemirror/state';
 import { CodemirrorInlineEditor, CodemirrorMultilineEditor } from './editor';
 import type { EditorRef } from './types';
 
@@ -101,6 +103,32 @@ describe('Editor', function () {
       );
 
       expect(hasAutocompleteHoverStyle).to.be.true;
+    });
+
+    it('reads the text only when the document changes', function () {
+      const editorRef = React.createRef<EditorRef>();
+      const onChangeText = sinon.spy();
+      render(
+        <CodemirrorMultilineEditor
+          text={'{}'}
+          onChangeText={onChangeText}
+          ref={editorRef}
+        />
+      );
+      const editor = editorRef.current?.editor;
+      const sliceDoc = sinon.spy(EditorState.prototype, 'sliceDoc');
+      try {
+        editor?.dispatch({ selection: { anchor: 1 } });
+        // Other extensions read small ranges, no arguments means the whole text
+        expect(sliceDoc).to.not.have.been.calledWithExactly();
+        expect(onChangeText).to.not.have.been.called;
+
+        editor?.dispatch({ changes: { from: 1, insert: ' a: 1 ' } });
+        expect(onChangeText).to.have.been.calledOnce;
+        expect(onChangeText.firstCall.args[0]).to.equal('{ a: 1 }');
+      } finally {
+        sliceDoc.restore();
+      }
     });
   });
 });
