@@ -123,7 +123,7 @@
       "@leafygreen-ui/palette": "^5.0.3",
       "@leafygreen-ui/select": "^17.1.1",
       "@leafygreen-ui/tokens": "^4.2.3",
-      "@leafygreen-ui/tooltip": "^14.3.3",
+      "@leafygreen-ui/tooltip": "^14.4.0",
       "@leafygreen-ui/typography": "^22.2.5"
     },
     "@types/react": "^18.3.31",
