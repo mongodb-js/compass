@@ -13,7 +13,7 @@
     "email": "compass@mongodb.com"
   },
   "homepage": "https://github.com/mongodb-js/compass",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "repository": {
     "type": "git",
     "url": "https://github.com/mongodb-js/compass.git"
@@ -51,10 +51,10 @@
   },
   "dependencies": {
     "@mongodb-js/shell-bson-parser": "^2.2.15",
-    "mongodb-explain-compat": "^3.3.46"
+    "mongodb-explain-compat": "^3.3.47"
   },
   "devDependencies": {
-    "@mongodb-js/eslint-config-compass": "^1.4.35",
+    "@mongodb-js/eslint-config-compass": "^1.4.36",
     "@mongodb-js/mocha-config-compass": "^1.10.0",
     "@mongodb-js/prettier-config-compass": "^1.2.10",
     "@mongodb-js/tsconfig-compass": "^1.3.2",
