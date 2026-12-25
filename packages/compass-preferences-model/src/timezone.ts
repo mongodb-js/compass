@@ -1,18 +1,27 @@
 import type { GlyphName } from '@mongodb-js/compass-components';
 
-function getTimezoneLongOffset(
-  timeZone: string,
-  date: Date = new Date()
-): string | undefined {
-  const parts = new Intl.DateTimeFormat('en-US', {
+// Creating a formatter is by far the slowest part of reading an offset, so code
+// that needs several offsets of one timezone should share one
+function createOffsetFormatter(timeZone: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat('en-US', {
     timeZone,
     timeZoneName: 'longOffset',
-  }).formatToParts(date);
+  });
+}
+
+function getTimezoneLongOffset(
+  formatter: Intl.DateTimeFormat,
+  date: Date = new Date()
+): string | undefined {
+  const parts = formatter.formatToParts(date);
   return parts.find((p) => p.type === 'timeZoneName')?.value;
 }
 
-export function getUtcOffset(timeZone: string): string | undefined {
-  const offset = getTimezoneLongOffset(timeZone);
+export function getUtcOffset(
+  timeZone: string,
+  formatter = createOffsetFormatter(timeZone)
+): string | undefined {
+  const offset = getTimezoneLongOffset(formatter);
   return offset === 'GMT' ? 'UTC+00:00' : offset?.replace('GMT', 'UTC');
 }
 
@@ -23,14 +32,17 @@ export function getUtcOffset(timeZone: string): string | undefined {
  *
  * Using UTC dates keeps interpretation independent of the system timezone.
  */
-export function timezoneObservesDaylightSavings(timeZone: string): boolean {
+export function timezoneObservesDaylightSavings(
+  timeZone: string,
+  formatter = createOffsetFormatter(timeZone)
+): boolean {
   const year = new Date().getFullYear();
   const janOffset = getTimezoneLongOffset(
-    timeZone,
+    formatter,
     new Date(Date.UTC(year, 0, 1))
   );
   const julyOffset = getTimezoneLongOffset(
-    timeZone,
+    formatter,
     new Date(Date.UTC(year, 6, 1))
   );
   return janOffset !== julyOffset;
@@ -76,28 +88,41 @@ export type TimezoneOption = {
   glyph?: GlyphName;
 };
 
-export const TIMEZONE_OPTIONS = Object.fromEntries(
-  TIMEZONES.map((tz): [string, TimezoneOption] => {
-    const observesDaylightSavings = timezoneObservesDaylightSavings(tz);
+function getTimezoneOption(tz: string): TimezoneOption {
+  const formatter = createOffsetFormatter(tz);
+  const observesDaylightSavings = timezoneObservesDaylightSavings(
+    tz,
+    formatter
+  );
 
-    const label =
-      tz === 'UTC' ? 'UTC+00:00' : `(${getUtcOffset(tz) ?? ''}) - ${tz}`;
-    const description =
-      tz === 'UTC'
-        ? 'Coordinated Universal Time'
-        : tz === SYSTEM_TIMEZONE
-          ? "Your system's timezone"
-          : observesDaylightSavings
-            ? 'Observes daylight savings.'
-            : undefined;
+  const label =
+    tz === 'UTC'
+      ? 'UTC+00:00'
+      : `(${getUtcOffset(tz, formatter) ?? ''}) - ${tz}`;
+  const description =
+    tz === 'UTC'
+      ? 'Coordinated Universal Time'
+      : tz === SYSTEM_TIMEZONE
+        ? "Your system's timezone"
+        : observesDaylightSavings
+          ? 'Observes daylight savings.'
+          : undefined;
 
-    return [
-      tz,
-      {
-        label,
-        description,
-        glyph: observesDaylightSavings ? 'Sun' : undefined,
-      },
-    ];
-  })
-);
+  return {
+    label,
+    description,
+    glyph: observesDaylightSavings ? 'Sun' : undefined,
+  };
+}
+
+let timezoneOptions: Record<string, TimezoneOption> | undefined;
+
+// Only built when something asks for it. It formats dates in more than 400
+// timezones, this module is loaded at startup by the main process and by every
+// window, and only the settings modal shows the result.
+export function getTimezoneOptions(): Record<string, TimezoneOption> {
+  timezoneOptions ??= Object.fromEntries(
+    TIMEZONES.map((tz) => [tz, getTimezoneOption(tz)])
+  );
+  return timezoneOptions;
+}
