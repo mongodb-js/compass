@@ -14,6 +14,7 @@ import {
   cx,
   Icon,
   LeafyGreenProvider,
+  isIMECompositionEvent,
   spacing,
   TextInput,
   VisuallyHidden,
@@ -182,6 +183,9 @@ class CellEditor
   onKeyDown = (event: KeyboardEvent) => {
     /* eslint complexity: 0 */
     event.stopPropagation();
+    if (isIMECompositionEvent(event)) {
+      return;
+    }
     if (event.keyCode === 27 || event.keyCode === 13) {
       this.props.api.stopEditing();
     }

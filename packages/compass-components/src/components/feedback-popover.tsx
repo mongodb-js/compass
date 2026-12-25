@@ -4,6 +4,7 @@ import { css } from '@leafygreen-ui/emotion';
 import { spacing } from '@leafygreen-ui/tokens';
 import { useId } from '@react-aria/utils';
 
+import { isIMECompositionEvent } from '../utils/ime';
 import { TextArea } from './leafygreen';
 
 const guideCueStyles = css({
@@ -64,6 +65,9 @@ export const FeedbackPopover = ({
 
   const onTextAreaKeyDown = useCallback(
     (evt: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (isIMECompositionEvent(evt.nativeEvent)) {
+        return;
+      }
       if (evt.key === 'Enter' && !evt.shiftKey) {
         evt.preventDefault();
         onSubmitFeedback(feedbackText);

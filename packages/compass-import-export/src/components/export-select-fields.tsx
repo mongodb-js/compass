@@ -24,6 +24,7 @@ import {
   css,
   spacing,
   Label,
+  isIMECompositionEvent,
 } from '@mongodb-js/compass-components';
 import { connect } from 'react-redux';
 
@@ -183,6 +184,9 @@ function ExportSelectFields({
 
   const handleAddFieldSubmit = useCallback(
     (evt: React.KeyboardEvent<HTMLInputElement>) => {
+      if (isIMECompositionEvent(evt.nativeEvent)) {
+        return;
+      }
       if (evt.key === 'Enter') {
         addFieldToExport(evt.currentTarget.value.split('.'));
       }

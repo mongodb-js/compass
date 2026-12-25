@@ -17,6 +17,7 @@ import {
   css,
   cx,
   focusRing,
+  isIMECompositionEvent,
   keyframes,
   palette,
   spacing,
@@ -361,6 +362,9 @@ function GenerativeAIInput({
 
   const onTextInputKeyDown = useCallback(
     (evt: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (isIMECompositionEvent(evt.nativeEvent)) {
+        return;
+      }
       if (evt.key === 'Enter' && !evt.shiftKey) {
         evt.preventDefault();
         if (!aiPromptText) {

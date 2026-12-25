@@ -1,4 +1,7 @@
-import { useSyncStateOnPropChange } from '@mongodb-js/compass-components';
+import {
+  isIMECompositionEvent,
+  useSyncStateOnPropChange,
+} from '@mongodb-js/compass-components';
 import { useState } from 'react';
 
 export function useChangeOnBlur(
@@ -25,6 +28,9 @@ export function useChangeOnBlur(
       onChange(_value);
     },
     onKeyDown: (evt) => {
+      if (isIMECompositionEvent(evt.nativeEvent)) {
+        return;
+      }
       if (evt.key === 'Enter' && !evt.shiftKey) {
         (evt.target as HTMLInputElement | HTMLTextAreaElement).blur?.();
       }
