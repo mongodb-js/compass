@@ -30,6 +30,9 @@ const stageStyles = css({
   flexDirection: 'column',
   alignItems: 'stretch',
   overflow: 'hidden', // this is so that the top left red border corner does not get cut off when there's a server error
+  // Gives every card its own compositing group. Otherwise Chromium compares each
+  // painted box with those of all earlier cards, which gets slow with many stages.
+  willChange: 'opacity',
 });
 
 const stageWarningStyles = css({
