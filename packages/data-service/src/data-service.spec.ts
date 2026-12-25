@@ -763,6 +763,14 @@ describe('DataService', function () {
       });
     });
 
+    describe('#listShardedCollectionNames', function () {
+      it('returns no collections when not connected to a sharded cluster', async function () {
+        const names =
+          await dataService.listShardedCollectionNames(testDatabaseName);
+        expect(names).to.deep.equal([]);
+      });
+    });
+
     describe('#listCollections', function () {
       it('returns the collections', async function () {
         const collections = await dataService.listCollections(

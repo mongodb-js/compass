@@ -152,6 +152,10 @@ function uniqueBy<T extends Record<string, unknown>>(
   return Array.from(new Map(values.map((val) => [val[key], val])).values());
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function isEmptyObject(obj: Record<string, unknown>) {
   return Object.keys(obj).length === 0;
 }
@@ -1650,6 +1654,34 @@ class DataServiceImpl
       { abortSignal: executionOptions?.abortSignal }
     );
     return docs.length ? docs[0].key : null;
+  }
+
+  @op(mongoLogId(1_001_000_466))
+  async listShardedCollectionNames(
+    databaseName: string,
+    executionOptions?: ExecutionOptions
+  ): Promise<string[]> {
+    const prefix = `${databaseName}.`;
+    const docs = await this.find(
+      'config.collections',
+      {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        _id: { $regex: `^${escapeRegExp(prefix)}` } as any,
+        // unsplittable introduced in SPM-3364 to mark unsharded collections
+        // that are still being tracked in the catalog
+        unsplittable: { $ne: true },
+        // Servers before 5.0 keep dropped collections here with dropped: true
+        dropped: { $ne: true },
+      },
+      { projection: { _id: 1 } },
+      { abortSignal: executionOptions?.abortSignal }
+    );
+    return docs.map((doc) => {
+      const collectionName = String(doc._id).slice(prefix.length);
+      // Servers before 8.0 shard a time series collection through its buckets
+      // collection, so that is the name recorded here.
+      return collectionName.replace(/^system\.buckets\./, '');
+    });
   }
 
   private async _fetchShardKeyWithSilentFail(

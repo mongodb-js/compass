@@ -70,4 +70,63 @@ describe('mongodb-database-model', function () {
       );
     });
   });
+
+  describe('Database#fetchShardedCollections', function () {
+    function createDatabase(topologyType) {
+      return new Database(
+        {
+          _id: 'db',
+          name: 'db',
+          collections: [{ _id: 'db.sharded' }, { _id: 'db.unsharded' }],
+        },
+        {
+          parent: {
+            modelType: 'Instance',
+            topologyDescription: { type: topologyType },
+            emit: function () {},
+          },
+        }
+      );
+    }
+
+    it('marks each collection as sharded or not on a sharded cluster', async function () {
+      var calls = [];
+      var database = createDatabase('Sharded');
+
+      await database.fetchShardedCollections({
+        dataService: {
+          listShardedCollectionNames: async function (dbName) {
+            calls.push(dbName);
+            return ['sharded'];
+          },
+        },
+      });
+
+      assert.deepStrictEqual(calls, ['db']);
+      assert.deepStrictEqual(
+        database.collections.map(({ name, is_sharded }) => [name, is_sharded]),
+        [
+          ['sharded', true],
+          ['unsharded', false],
+        ]
+      );
+    });
+
+    it('does not query the server when not connected to a sharded cluster', async function () {
+      var database = createDatabase('ReplicaSetWithPrimary');
+
+      await database.fetchShardedCollections({
+        dataService: {
+          listShardedCollectionNames: function () {
+            throw new Error('should not be called');
+          },
+        },
+      });
+
+      assert.deepStrictEqual(
+        database.collections.map(({ is_sharded }) => is_sharded),
+        [undefined, undefined]
+      );
+    });
+  });
 });
