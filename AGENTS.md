@@ -39,7 +39,7 @@ For running and writing unit and E2E tests, see the `compass-testing` skill.
 
 - **New packages:** `npm run create-workspace` is interactive, so ask the user to run it.
 - **Logging:** every `mongoLogId()` must be unique and in the Compass range. `npm run check-logids` validates this and prints the next free ID.
-- **Telemetry:** add the event type, with doc comments, to `packages/compass-telemetry/src/telemetry-events.ts` and to the `TelemetryEvent` union at the bottom. Then run `npm run update-tracking-plan`.
+- **Telemetry:** add the event type, with doc comments, to `packages/compass-telemetry/src/telemetry-events.ts` and to the `TelemetryEvent` union at the bottom. Don't edit or regenerate `docs/tracking-plan.md`: CI regenerates it after merging to `main`.
 - **Feature flags:** add them to `FEATURE_FLAG_DEFINITIONS` in `packages/compass-preferences-model/src/feature-flags.ts`. Read them with `usePreference('name')` in components and `preferences.getPreferences()` in store code.
 - **Dependencies:** versions must match across workspaces, as enforced by `npm run depcheck`.
 - **Legacy patterns:** `compass-crud` and `compass-serverstats` still use Reflux. Don't extend it or copy it into new code; use Redux.
