@@ -14,6 +14,59 @@ function updateDocOf(doc: Document) {
 }
 
 describe('Document', function () {
+  describe('retrying a replacement', function () {
+    it('restores the edit snapshot before reporting an error without ending the edit', function () {
+      const doc = new Document({ _id: 'saved', item: { key: 'value' } });
+      doc.get('_id')?.edit('draft');
+      doc.startEditing();
+      const original = doc.generateObject();
+      doc.setModifiedEJSONString('{"newKey":true,"item":[]}');
+      doc.apply({ newKey: true, item: [] }, { rollbackOnError: true });
+      const onError = Sinon.spy(() => doc.generateObject());
+      doc.on(DocumentEvents.UpdateError, onError);
+      doc.onUpdateError(new Error('Write failed'));
+
+      expect(onError.firstCall.returnValue).to.deep.equal(original);
+      expect(doc.generateOriginalObject()._id).to.equal('saved');
+      expect(doc.editing).to.equal(true);
+      expect(doc.modifiedEJSONString).to.equal('{"newKey":true,"item":[]}');
+    });
+
+    it('does not leave a clean document modified after rollback', function () {
+      const doc = new Document({ nested: { a: 1 } });
+      doc.startEditing();
+      doc.apply({ nested: [] }, { rollbackOnError: true });
+      doc.onUpdateError(new Error('Write failed'));
+      expect(doc.isModified()).to.equal(false);
+    });
+
+    it('preserves edits made before switching to JSON view', function () {
+      const doc = new Document({ _id: 'id', outer: { part: 'a' } });
+      doc.startEditing();
+      doc.getChild(['outer', 'part'])?.edit('b');
+      const update = doc.generateUpdateUnlessChangedInBackgroundQuery();
+      doc.apply({ extra: 1 }, { rollbackOnError: true });
+      doc.onUpdateError(new Error('Write failed'));
+      expect(doc.generateUpdateUnlessChangedInBackgroundQuery()).to.deep.equal(
+        update
+      );
+    });
+
+    it('does not roll back a later edit or a normal apply on error', function () {
+      const doc = new Document({ note: 'saved' });
+      doc.startEditing();
+      doc.apply({ note: 'first' }, { rollbackOnError: true });
+      doc.onUpdateSuccess(doc.generateObject());
+      doc.startEditing();
+      doc.get('note')?.edit('next');
+      doc.onUpdateError(new Error('Write failed'));
+      expect(doc.generateObject().note).to.equal('next');
+      doc.apply({ note: 'last' });
+      doc.onUpdateError(new Error('Write failed'));
+      expect(doc.generateObject().note).to.equal('last');
+    });
+  });
+
   describe('#get', function () {
     context('when the element exists for the key', function () {
       const doc = new Document({ name: 'test' });
