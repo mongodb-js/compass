@@ -89,7 +89,9 @@ class ChartComponent extends React.Component {
       .width(this.props.width)
       .height(this.props.height)
       .title(data.labels ? data.labels.title : 'Loading...')
-      .animationDelay(data.paused ? null : 1000)
+      // Sliding the lines to the next sample would repaint the charts on every
+      // frame for as long as the tab is open
+      .animationDelay(null)
       .singlePointTime(1000)
 
       .xDomain([minTime, maxTime])
