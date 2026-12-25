@@ -183,6 +183,10 @@ const InlineSaveQueryModal: React.FunctionComponent<
 
   const handleSpecialKeyboardEvents = useCallback(
     (ev: React.KeyboardEvent) => {
+      // Let IME compositions commit with Enter instead of saving.
+      if (ev.nativeEvent.isComposing || ev.keyCode === 229) {
+        return;
+      }
       if (ev.key === 'Enter') {
         onSave(favoriteName);
         cleanClose();

@@ -182,6 +182,10 @@ class CellEditor
   onKeyDown = (event: KeyboardEvent) => {
     /* eslint complexity: 0 */
     event.stopPropagation();
+    // Let IME compositions commit with Enter instead of stopping the edit.
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
     if (event.keyCode === 27 || event.keyCode === 13) {
       this.props.api.stopEditing();
     }
