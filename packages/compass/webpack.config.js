@@ -191,6 +191,9 @@ module.exports = (_env, args) => {
       // Emitted as ESM so the utility can use `import.meta`
       experiments: { outputModule: true },
       output: { module: true },
+      // `__dirname` does not exist in ESM output either, and bundled CommonJS
+      // dependencies, like ssh2, read it. Derive it from `import.meta.url`
+      node: { __dirname: 'node-module' },
       // The eval devtool wraps modules in `eval`, where `import.meta` is a
       // syntax error
       devtool: 'source-map',
