@@ -14,6 +14,8 @@ import {
 import type { Document } from '@mongodb-js/hadron-document';
 import { useTabState } from '@mongodb-js/compass-workspaces/provider';
 import {
+  formatQuery,
+  getQueryAttributes,
   useIsLastAppliedQueryOutdated,
   useLastAppliedQuery,
 } from '@mongodb-js/compass-query-bar';
@@ -611,7 +613,7 @@ const DocumentList: React.FunctionComponent<DocumentListProps> = (props) => {
             querySkip={query.skip}
             queryLimit={query.limit}
             insights={getToolbarSignal({
-              query: JSON.stringify(query.filter ?? {}),
+              query: formatQuery(getQueryAttributes(query)),
               isCollectionScan: Boolean(isCollectionScan),
               isSearchIndexesSupported,
               canCreateIndexes: !preferencesReadWrite,
@@ -621,7 +623,7 @@ const DocumentList: React.FunctionComponent<DocumentListProps> = (props) => {
                 ? () =>
                     tellMoreAboutInsight({
                       id: 'query-executed-without-index',
-                      query: JSON.stringify(query),
+                      query: formatQuery(getQueryAttributes(query)),
                     })
                 : undefined,
             })}
