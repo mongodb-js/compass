@@ -70,6 +70,8 @@ function buildInstructionsForFindQuery(hasQueryContext: boolean) {
     '<limit>0</limit>',
     '<aggregation>[]</aggregation>',
     'Additional instructions:',
+    '- Include only the arguments the query needs. Omit arguments that are irrelevant ' +
+      'to the request instead of returning them empty.',
     '- Only use the aggregation field when the request cannot be represented with the other fields.',
     '- Do not use the aggregation field if a find query fulfills the objective.',
     '- If specifying latitude and longitude coordinates, list the longitude first, and then latitude.',
