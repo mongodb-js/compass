@@ -246,6 +246,15 @@ export async function createNumbersCollection(
   );
 }
 
+export async function createReferencesCollection(): Promise<void> {
+  await Promise.all(
+    test_dbs.map(async (db) => {
+      const number = await db.collection('numbers').findOne({ i: 5 });
+      await db.collection('references').insertOne({ numberId: number?._id });
+    })
+  );
+}
+
 export async function createDatesCollection(
   name = 'dates',
   date = new Date()

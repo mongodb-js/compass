@@ -1,3 +1,4 @@
+import type { ObjectId } from 'bson';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type {
@@ -14,11 +15,13 @@ import { spacing } from '@leafygreen-ui/tokens';
 import { css, cx } from '@leafygreen-ui/emotion';
 import { palette } from '@leafygreen-ui/palette';
 import { hasDistinctValue } from '@mongodb-js/mongodb-query-util';
+import { getBsonType } from '@mongodb-js/hadron-type-checker';
 import BSONValue from '../bson-value';
-import { Icon } from '../leafygreen';
+import { Icon, IconButton } from '../leafygreen';
 import { useDarkMode } from '../../hooks/use-theme';
 import { useContextMenuGroups } from '../context-menu';
 import { useSyncStateOnPropChange } from '../../hooks/use-sync-state-on-prop-change';
+import { documentTypography } from './typography';
 import { bsonValueDisplayVar } from './bson-utils';
 import { KeyEditor, ValueEditor, TypeEditor } from './element-editors';
 import { EditActions, AddFieldActions } from './element-actions';
@@ -387,6 +390,22 @@ const elementType = css({
   userSelect: 'none',
 });
 
+// Keeps the button right after the value
+const elementContentWithReference = css({
+  flex: '0 1 auto',
+});
+
+const referenceButton = css({
+  width: documentTypography.lineHeight,
+  height: documentTypography.lineHeight,
+  opacity: 0,
+  marginLeft: spacing[100],
+  '[data-document-element="true"]:hover &, [data-document-element="true"]:focus-within &':
+    {
+      opacity: 1,
+    },
+});
+
 const actions = css({
   display: 'none',
 });
@@ -475,7 +494,8 @@ const isValidUrl = (str: string): boolean => {
  * Meant for keypaths used in query conditions from a selected element
  */
 export const getNestedKeyPathForElement = (
-  element: HadronElementType
+  element: HadronElementType,
+  { includeArrayIndexes = false } = {}
 ): string => {
   const keyPath: string[] = [];
   let currentElement: HadronElementType | HadronDocumentType | null = element;
@@ -484,13 +504,25 @@ export const getNestedKeyPathForElement = (
     'parent' in currentElement &&
     currentElement.parent
   ) {
-    if (currentElement.parent.currentType !== 'Array') {
+    if (includeArrayIndexes || currentElement.parent.currentType !== 'Array') {
       keyPath.unshift(currentElement.currentKey.toString());
     }
     currentElement = currentElement.parent;
   }
   return keyPath.join('.');
 };
+
+// Unlike element.isValueDecrypted() this includes children of decrypted values
+const isPartOfDecryptedValue = (element: HadronElementType): boolean =>
+  element.isValueDecrypted() ||
+  (!!element.parent &&
+    !element.parent.isRoot() &&
+    isPartOfDecryptedValue(element.parent));
+
+/** ObjectId fields only link to their document inside of a provider */
+export const OpenReferenceContext = React.createContext<
+  ((field: string, id: ObjectId) => void) | undefined
+>(undefined);
 
 export const HadronElement: React.FunctionComponent<{
   value: HadronElementType;
@@ -515,6 +547,7 @@ export const HadronElement: React.FunctionComponent<{
 }) => {
   const darkMode = useDarkMode();
   const autoFocus = useAutoFocusContext();
+  const openReferencedDocument = React.useContext(OpenReferenceContext);
 
   const {
     id,
@@ -547,6 +580,21 @@ export const HadronElement: React.FunctionComponent<{
     },
     [query]
   );
+
+  const canOpenReference =
+    openReferencedDocument &&
+    // The value is a string while it is being edited
+    getBsonType(element.currentValue) === 'ObjectId' &&
+    // Searching for a decrypted value would send it as plain text
+    !isPartOfDecryptedValue(element) &&
+    !(level === 0 && key.value === '_id');
+  const showReferenceButton = canOpenReference && !editingEnabled;
+  const openReference = useCallback(() => {
+    openReferencedDocument?.(
+      getNestedKeyPathForElement(element),
+      element.currentValue as ObjectId
+    );
+  }, [element, openReferencedDocument]);
 
   // Add context menu hook for the field
   const fieldContextMenuRef = useContextMenuGroups(
@@ -584,6 +632,9 @@ export const HadronElement: React.FunctionComponent<{
               );
             },
           },
+          canOpenReference
+            ? { label: 'Go to referenced document', onAction: openReference }
+            : undefined,
           type.value === 'String' && isValidUrl(value.value)
             ? {
                 label: 'Open URL in browser',
@@ -595,7 +646,16 @@ export const HadronElement: React.FunctionComponent<{
         ],
       },
     ],
-    [element, key.value, value.value, type.value, onUpdateQuery, isFieldInQuery]
+    [
+      element,
+      key.value,
+      value.value,
+      type.value,
+      onUpdateQuery,
+      isFieldInQuery,
+      canOpenReference,
+      openReference,
+    ]
   );
 
   // Dragging a field name puts "field: value" on the drag data, so it can be
@@ -805,7 +865,12 @@ export const HadronElement: React.FunctionComponent<{
             </button>
           )}
         </div>
-        <div className={editingEnabled ? elementContent : elementContentInline}>
+        <div
+          className={cx(
+            editingEnabled ? elementContent : elementContentInline,
+            showReferenceButton && elementContentWithReference
+          )}
+        >
           <div
             {...keyProps}
             data-testid="hadron-document-element-key"
@@ -895,6 +960,20 @@ export const HadronElement: React.FunctionComponent<{
             )}
           </div>
         </div>
+        {showReferenceButton && (
+          <IconButton
+            className={referenceButton}
+            data-testid="hadron-document-open-reference"
+            aria-label={`Go to referenced document: ${getNestedKeyPathForElement(
+              element,
+              { includeArrayIndexes: true }
+            )}`}
+            title="Go to referenced document"
+            onClick={openReference}
+          >
+            <Icon glyph="OpenNewTab" size="xsmall" />
+          </IconButton>
+        )}
         {editable && (
           <div
             className={elementType}
