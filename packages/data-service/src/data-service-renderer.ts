@@ -68,6 +68,9 @@ class DataServiceRenderer implements DataService {
         this._emitter.emit(event, ...args);
       });
     }
+    this._client.on('openBrowser', (url) => {
+      window.open(url, '_blank');
+    });
     this._client.on('reauthenticationRequested', (id) => {
       void this._reauthenticate(id);
     });

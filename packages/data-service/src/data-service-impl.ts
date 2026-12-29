@@ -454,8 +454,11 @@ class DataServiceImpl
     // `notifyDeviceFlow` is a function which cannot be serialized for inclusion
     // in the shell, `signal` is an abortSignal, and `allowedFlows` is turned
     // into a function by the connection code.
+    const { openBrowser } =
+      this._mongoClientConnectionOptions?.options.oidc ?? {};
     return omit(
       this._mongoClientConnectionOptions,
+      typeof openBrowser === 'function' ? 'options.oidc.openBrowser' : '',
       'options.oidc.notifyDeviceFlow',
       'options.oidc.signal',
       'options.oidc.allowedFlows',

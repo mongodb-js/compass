@@ -188,6 +188,27 @@ describe('DataServiceRenderer with a stub utility', function () {
     expect(notifyDeviceFlow).to.have.been.calledOnce;
   });
 
+  it('opens the browser from the renderer when the utility asks', async function () {
+    const opened = Promise.withResolvers<unknown[]>();
+    const globals = globalThis as { window?: unknown };
+    const originalWindow = globals.window;
+    globals.window = {
+      open: (...args: unknown[]) => opened.resolve(args),
+    };
+    try {
+      await new DataServiceRenderer(channel.port1, {
+        connectionString: 'mongodb://localhost:27017',
+      }).connect();
+      server.emit('openBrowser', 'http://localhost:27097/redirect');
+      expect(await opened.promise).to.deep.equal([
+        'http://localhost:27097/redirect',
+        '_blank',
+      ]);
+    } finally {
+      globals.window = originalWindow;
+    }
+  });
+
   it('updates state before calling listeners of a forwarded event', async function () {
     const dataService = new DataServiceRenderer(channel.port1, {
       connectionString: 'mongodb://localhost:27017',
