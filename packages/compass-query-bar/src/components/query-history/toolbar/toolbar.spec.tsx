@@ -53,7 +53,7 @@ describe('Toolbar [Component]', function () {
         });
       });
 
-      it('it should switch to the favorites tab when the Queries button is clicked', function () {
+      it('it should switch to the favorites tab when the Favorites button is clicked', function () {
         const favoritesTab = within(
           screen.getByTestId('past-queries-favorites')
         ).getByRole('tab');
@@ -73,7 +73,7 @@ describe('Toolbar [Component]', function () {
       });
     });
 
-    describe('when viewing the Queries tab', function () {
+    describe('when viewing the Favorites tab', function () {
       beforeEach(function () {
         renderToolbar({
           tab: 'favorite',
@@ -91,7 +91,7 @@ describe('Toolbar [Component]', function () {
         expect(onChangeSpy.firstCall.firstArg).to.equal('recent');
       });
 
-      it('it should be a no-op when the Queries button is clicked', function () {
+      it('it should be a no-op when the Favorites button is clicked', function () {
         const favoritesTab = within(
           screen.getByTestId('past-queries-favorites')
         ).getByRole('tab');
