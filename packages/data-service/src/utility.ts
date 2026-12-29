@@ -64,16 +64,21 @@ export function serveDataService(
         if (dataService) {
           throw new Error('The data service is already connected');
         }
-        const options = notifyDeviceFlow
-          ? {
-              ...connectionOptions,
-              oidc: {
-                ...connectionOptions.oidc,
-                notifyDeviceFlow: (information: DeviceFlowInformation) =>
-                  server.emit('notifyDeviceFlow', information),
-              },
-            }
-          : connectionOptions;
+        const options = {
+          ...connectionOptions,
+          oidc: {
+            // A custom browser command from the user takes precedence
+            openBrowser: ({ url }: { url: string }) => {
+              server.emit('openBrowser', url);
+              return Promise.resolve(undefined);
+            },
+            ...connectionOptions.oidc,
+            ...(notifyDeviceFlow && {
+              notifyDeviceFlow: (information: DeviceFlowInformation) =>
+                server.emit('notifyDeviceFlow', information),
+            }),
+          },
+        };
         const connecting = new DataServiceImpl(options, logger, proxyOptions);
         for (const event of FORWARDED_EVENTS) {
           connecting.on(event, (...args: unknown[]) => {

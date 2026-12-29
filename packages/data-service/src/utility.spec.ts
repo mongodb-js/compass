@@ -5,6 +5,8 @@ import { RpcClient } from '@mongodb-js/compass-events';
 import { serveDataService } from './utility';
 import { DataServiceImpl } from './data-service-impl';
 import type { DataServiceRpcMethods } from './utility';
+import type { DataServiceRpcEvents } from './rpc-protocol';
+import type { ConnectionOptions } from './connection-options';
 import type { UnboundDataServiceImplLogger } from './logger';
 import { mongoLogId } from './logger';
 
@@ -21,13 +23,15 @@ describe('serveDataService', function () {
   const cluster = mochaTestServer();
   let channel: MessageChannel;
   let served: Disposable;
-  let client: RpcClient<DataServiceRpcMethods>;
+  let client: RpcClient<DataServiceRpcMethods, DataServiceRpcEvents>;
   const ns = 'utility-spec.docs';
 
   beforeEach(function () {
     channel = new MessageChannel();
     served = serveDataService(channel.port2, noopLogger);
-    client = RpcClient.create<DataServiceRpcMethods>(channel.port1);
+    client = RpcClient.create<DataServiceRpcMethods, DataServiceRpcEvents>(
+      channel.port1
+    );
   });
 
   afterEach(async function () {
@@ -109,6 +113,44 @@ describe('serveDataService', function () {
       .catch((e: unknown) => e)) as { name: string; code: number };
     expect(error).to.have.property('name', 'MongoServerError');
     expect(error.code).to.be.a('number');
+  });
+
+  describe('OIDC browser', function () {
+    afterEach(function () {
+      sinon.restore();
+    });
+
+    async function connectAndGetOpenBrowser(oidc?: ConnectionOptions['oidc']) {
+      const connectStub = sinon
+        .stub(DataServiceImpl.prototype, 'connect')
+        .resolves();
+      await client.call('connect', {
+        connectionOptions: {
+          connectionString: cluster().connectionString,
+          oidc,
+        },
+      });
+      return (
+        connectStub.firstCall.thisValue as DataServiceImpl
+      ).getConnectionOptions().oidc?.openBrowser;
+    }
+
+    it('asks the renderer to open the default browser', async function () {
+      const url = new Promise((resolve) => client.on('openBrowser', resolve));
+      const openBrowser = await connectAndGetOpenBrowser();
+      expect(openBrowser).to.be.a('function');
+      await (openBrowser as (options: { url: string }) => Promise<void>)({
+        url: 'http://localhost:27097/redirect',
+      });
+      expect(await url).to.equal('http://localhost:27097/redirect');
+    });
+
+    it('keeps a custom browser command', async function () {
+      const openBrowser = await connectAndGetOpenBrowser({
+        openBrowser: { command: 'firefox' },
+      });
+      expect(openBrowser).to.deep.equal({ command: 'firefox' });
+    });
   });
 
   describe('reauthentication', function () {

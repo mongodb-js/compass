@@ -140,6 +140,7 @@ export type DataServiceRpcEvents = Pick<
   /** Sent ahead of every forwarded event, so listeners see fresh getters */
   stateChanged(state: DataServiceState): void;
   notifyDeviceFlow(information: DeviceFlowInformation): void;
+  openBrowser(url: string): void;
   /** Answered with `finishReauthentication` */
   reauthenticationRequested(id: number): void;
 };
