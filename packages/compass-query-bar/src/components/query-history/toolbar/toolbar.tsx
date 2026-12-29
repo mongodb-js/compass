@@ -87,9 +87,9 @@ function Toolbar({
           aria-controls="favorite"
           value="favorite"
           data-testid="past-queries-favorites"
-          glyph={<Icon glyph="Favorite" />}
+          glyph={<Icon glyph="CurlyBraces" />}
         >
-          Favorites
+          Queries
         </SegmentedControlOption>
       </SegmentedControl>
     </div>
