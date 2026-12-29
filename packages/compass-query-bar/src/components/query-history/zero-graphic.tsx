@@ -9,27 +9,22 @@ import {
 const containerStyles = css({
   display: 'flex',
   flexDirection: 'column',
+  alignItems: 'center',
   gap: spacing[200],
   padding: spacing[400],
   textAlign: 'center',
   marginTop: spacing[400], // same spacing as query item
 });
 
-const iconContainerStyles = css({
-  margin: '0 auto',
-});
-
 const descriptionStyles = css({
   maxWidth: spacing[7] * 3,
-  margin: '0 auto',
 });
 
-function ZeroGraphic({ text }: { text: string }) {
+function ZeroGraphic({ title, text }: { title: string; text: string }) {
   return (
-    <div className={containerStyles}>
-      <div className={iconContainerStyles}>
-        <NoSavedItemsIcon size={spacing[600] * 2} />
-      </div>
+    <div className={containerStyles} data-testid="query-history-empty-state">
+      <NoSavedItemsIcon size={spacing[600] * 2} />
+      <Body weight="medium">{title}</Body>
       <Body className={descriptionStyles}>{text}</Body>
     </div>
   );

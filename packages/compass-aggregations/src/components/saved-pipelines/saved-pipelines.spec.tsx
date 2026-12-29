@@ -14,10 +14,12 @@ const savedPipelines = [
   {
     name: 'test name 0',
     id: 'test id 0',
+    pipelineText: '[{ $match: { a: 1 } }, { $group: { _id: "$a" } }]',
   },
   {
     name: 'test name 1',
     id: 'test id 1',
+    pipelineText: '[]',
   },
 ] as SavedPipeline[];
 
@@ -43,14 +45,20 @@ describe('SavedPipelines', function () {
     });
     const titleNode = screen.getByTestId('saved-pipeline-header-title');
     expect(titleNode).to.exist;
-    expect(titleNode.textContent).to.equal('Saved Pipelines in airbnb.users');
+    expect(titleNode.textContent).to.equal('Saved pipelines in airbnb.users');
   });
 
   it('renders an empty state', function () {
     renderSavedPipelines();
     const emptyStateNode = screen.getByTestId('saved-pipelines-empty-state');
     expect(emptyStateNode).to.exist;
-    expect(emptyStateNode.textContent).to.equal('No saved pipelines found.');
+    expect(within(emptyStateNode).getByText('No saved pipelines yet.')).to
+      .exist;
+    expect(
+      within(emptyStateNode).getByText(
+        'Start saving your pipelines to see them here and on the Saved Queries page.'
+      )
+    ).to.exist;
   });
 
   describe('renders saved pipeline cards', function () {
@@ -79,6 +87,25 @@ describe('SavedPipelines', function () {
           ).textContent
         ).to.equal(pipeline.name);
       });
+    });
+
+    it('renders the pipeline stages in order', function () {
+      const stages = within(savedPipelineCards[0]).getByTestId(
+        'saved-pipeline-card-stages'
+      );
+      expect(stages.textContent).to.contain('$match');
+      expect(stages.textContent).to.contain('$group');
+      expect(stages.textContent?.indexOf('$match')).to.be.lessThan(
+        stages.textContent?.indexOf('$group') ?? -1
+      );
+    });
+
+    it('does not render stages for an empty pipeline', function () {
+      expect(
+        within(savedPipelineCards[1]).queryByTestId(
+          'saved-pipeline-card-stages'
+        )
+      ).to.not.exist;
     });
 
     it('renders open button', function () {

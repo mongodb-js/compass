@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
-import { css, spacing } from '@mongodb-js/compass-components';
+import React from 'react';
+import {
+  Body,
+  css,
+  palette,
+  spacing,
+  useDarkMode,
+} from '@mongodb-js/compass-components';
 
 import {
   useTrackOnChange,
@@ -8,8 +14,6 @@ import {
 import { useConnectionInfoRef } from '@mongodb-js/compass-connections/provider';
 import { connect } from '../../stores/context';
 import type { RootState } from '../../stores/query-bar-store';
-import { Toolbar } from './toolbar/toolbar';
-import RecentList from './recent-list';
 import FavoriteList from './favorite-list';
 
 const containerStyle = css({
@@ -20,54 +24,70 @@ const containerStyle = css({
   maxHeight: '100%',
 });
 
+const headerStyles = css({
+  padding: spacing[400],
+  paddingBottom: 0, // each item has top margin
+  paddingRight: spacing[800], // Extra right padding to account for close button.
+});
+
+const titleStyles = css({
+  fontSize: '16px',
+  fontWeight: 'bold',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  lineHeight: `${spacing[600]}px`,
+});
+
+const namespaceStylesDark = css({
+  color: palette.green.light2,
+});
+
+const namespaceStylesLight = css({
+  color: palette.green.dark2,
+});
+
 const contentStyles = css({
   overflowY: 'auto',
   padding: spacing[400],
   paddingTop: 0,
 });
 
-export type QueryHistoryTab = 'recent' | 'favorite';
-
 type QueryHistoryProps = {
   namespace: string;
   onUpdateFavoriteChoosen: () => void;
-  onUpdateRecentChoosen: () => void;
 };
 
 const QueryHistory = ({
   namespace,
   onUpdateFavoriteChoosen,
-  onUpdateRecentChoosen,
 }: QueryHistoryProps) => {
-  const [tab, setTab] = useState<QueryHistoryTab>('recent');
+  const darkMode = useDarkMode();
   const connectionInfoRef = useConnectionInfoRef();
 
   useTrackOnChange(
     (track: TrackFunction) => {
-      const connectionInfo = connectionInfoRef.current;
-      if (tab === 'favorite') {
-        track('Query History Favorites', {}, connectionInfo);
-      } else {
-        track('Query History Recent', {}, connectionInfo);
-      }
+      track('Query History Favorites', {}, connectionInfoRef.current);
     },
-    [tab, connectionInfoRef],
+    [connectionInfoRef],
     undefined
   );
 
   return (
     <div data-testid="query-history" className={containerStyle}>
-      <Toolbar tab={tab} onChange={setTab} namespace={namespace} />
+      <div className={headerStyles}>
+        <Body className={titleStyles} data-testid="query-history-title">
+          Saved queries in{' '}
+          <span
+            className={darkMode ? namespaceStylesDark : namespaceStylesLight}
+            title={namespace}
+          >
+            {namespace}
+          </span>
+        </Body>
+      </div>
       <div className={contentStyles}>
-        {tab === 'recent' && (
-          <RecentList
-            onUpdateRecentChoosen={onUpdateRecentChoosen}
-            onSaveFavorite={() => setTab('favorite')}
-          />
-        )}
-        {tab === 'favorite' && (
-          <FavoriteList onUpdateFavoriteChoosen={onUpdateFavoriteChoosen} />
-        )}
+        <FavoriteList onUpdateFavoriteChoosen={onUpdateFavoriteChoosen} />
       </div>
     </div>
   );

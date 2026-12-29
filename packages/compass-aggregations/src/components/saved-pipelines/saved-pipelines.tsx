@@ -4,6 +4,7 @@ import {
   spacing,
   palette,
   Body,
+  NoSavedItemsIcon,
   useDarkMode,
 } from '@mongodb-js/compass-components';
 import { connect } from 'react-redux';
@@ -24,7 +25,9 @@ const savedPipelinesStyles = css({
 });
 
 const toolbarTitleStyles = css({
+  fontSize: '16px',
   fontWeight: 'bold',
+  lineHeight: `${spacing[600]}px`,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
@@ -49,11 +52,21 @@ const toolbarContentStyles = css({
 const cardsContainerStyles = css({
   overflowY: 'auto',
   flex: 1,
+  padding: spacing[400],
+  paddingTop: 0, // each card has top margin
 });
 
-const emptyMessageStyles = css({
-  fontStyle: 'italic',
+const emptyStateStyles = css({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: spacing[200],
   padding: spacing[400],
+  textAlign: 'center',
+});
+
+const emptyStateDescriptionStyles = css({
+  maxWidth: spacing[7] * 3,
 });
 
 type SavedPipelinesProps = {
@@ -84,7 +97,7 @@ export const SavedPipelines = ({
           data-testid="saved-pipeline-header-title"
           id="saved-pipeline-header-title"
         >
-          Saved Pipelines in{' '}
+          Saved pipelines in{' '}
           <span
             className={darkMode ? titleStylesDark : titleStylesLight}
             title={namespace}
@@ -99,6 +112,7 @@ export const SavedPipelines = ({
             key={pipeline.id}
             name={pipeline.name ?? ''}
             id={pipeline.id}
+            pipelineText={pipeline.pipelineText}
             onOpenPipeline={() => {
               onOpenPipeline(pipeline);
             }}
@@ -108,12 +122,17 @@ export const SavedPipelines = ({
           />
         ))}
         {savedPipelines.length === 0 && (
-          <Body
-            className={emptyMessageStyles}
+          <div
+            className={emptyStateStyles}
             data-testid="saved-pipelines-empty-state"
           >
-            No saved pipelines found.
-          </Body>
+            <NoSavedItemsIcon size={spacing[600] * 2} />
+            <Body weight="medium">No saved pipelines yet.</Body>
+            <Body className={emptyStateDescriptionStyles}>
+              Start saving your pipelines to see them here and on the Saved
+              Queries page.
+            </Body>
+          </div>
         )}
       </div>
     </div>

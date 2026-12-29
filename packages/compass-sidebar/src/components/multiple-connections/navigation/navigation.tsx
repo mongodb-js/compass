@@ -108,7 +108,7 @@ export function Navigation({
         <NavigationItem
           onClick={openMyQueriesWorkspace}
           glyph="CurlyBraces"
-          label="My Queries"
+          label="Saved Queries"
           isActive={currentLocation === 'My Queries'}
         />
       )}

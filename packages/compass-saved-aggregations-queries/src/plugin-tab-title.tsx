@@ -11,7 +11,7 @@ export function PluginTabTitleComponent(props: PluginTabTitleProps) {
     <WorkspaceTab
       {...props}
       type={WorkspaceName}
-      title={WorkspaceName}
+      title="Saved Queries"
       iconGlyph="CurlyBraces"
     />
   );

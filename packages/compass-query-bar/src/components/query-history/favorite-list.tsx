@@ -124,7 +124,12 @@ export const FavoriteList = ({
   isReadonly: boolean;
 }) => {
   if (queries.length === 0) {
-    return <ZeroGraphic text={'Your favorite queries will appear here.'} />;
+    return (
+      <ZeroGraphic
+        title="No saved queries yet."
+        text="Start saving your queries to see them here and on the Saved Queries page."
+      />
+    );
   }
   const content = queries.map((query) => (
     <FavoriteItem

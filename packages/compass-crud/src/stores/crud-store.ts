@@ -2172,7 +2172,7 @@ class CrudStoreImpl
       variant: 'success',
       dismissible: true,
       timeout: 6_000,
-      description: `${name} added to "My Queries".`,
+      description: `${name} added to "Saved Queries".`,
     });
   }
 }

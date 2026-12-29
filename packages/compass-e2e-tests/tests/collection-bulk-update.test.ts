@@ -78,9 +78,6 @@ async function saveUpdateQueryAndRunIt(
   // Wait for the popover to show
   await browser.$(Selectors.QueryBarHistory).waitForDisplayed();
 
-  // Browse to Favourites
-  await browser.clickVisible(Selectors.FavouriteQueriesButton);
-
   // Wait for the favourite to show and click it
   await browser.waitUntil(async () => {
     const favouriteElements = browser.$$(Selectors.FavouriteQueryListItem);

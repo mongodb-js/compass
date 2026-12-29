@@ -197,8 +197,8 @@ describe('Multiple Connections Sidebar Component', function () {
       expect(appRegistry.emit).to.have.been.calledWith('open-compass-settings');
     });
 
-    it('should have "My Queries" navigation item and it should the workspace on click', () => {
-      const navItem = screen.getByText('My Queries');
+    it('should have "Saved Queries" navigation item and it should the workspace on click', () => {
+      const navItem = screen.getByText('Saved Queries');
       expect(navItem).to.be.visible;
 
       userEvent.click(navItem);

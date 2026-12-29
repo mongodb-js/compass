@@ -859,11 +859,9 @@ export const SavedItemMenu = '[data-testid="saved-item-actions"]';
 export const SavedItemMenuItemCopy = `${SavedItemMenu} [data-testid="saved-item-actions-copy-action"]`;
 export const SavedItemMenuItemRename = `${SavedItemMenu} [data-testid="saved-item-actions-rename-action"]`;
 export const SavedItemMenuItemDelete = `${SavedItemMenu} [data-testid="saved-item-actions-delete-action"]`;
-export const FavouriteQueriesButton = `${QueryBarHistory} [data-testid="past-queries-favorites"] button`;
 export const FavouriteQueryListItem = `${QueryBarHistory} [data-testid="favorite-query-list-item"]`;
 export const FavouriteQueryTitle = `${QueryBarHistory} [data-testid="query-history-query-title"]`;
 
-export const QueryHistoryFavoritesButton = `[data-testid="past-queries-favorites"]`;
 export const QueryHistoryFavoriteItem = `[data-testid="favorite-query-list-item"]`;
 
 export const myQueriesItem = (title: string): string => {
@@ -1341,7 +1339,7 @@ export const sidebarInstanceNavigationItem = (
 ) => {
   return `${Sidebar} [aria-label="${tabName}"]`;
 };
-export const SidebarMyQueriesTab = `${Sidebar} [aria-label="My Queries"]`;
+export const SidebarMyQueriesTab = `${Sidebar} [aria-label="Saved Queries"]`;
 export const WorkspaceTab =
   '[role="tablist"][aria-label="Workspace Tabs"] [role="tab"]';
 export const workspaceTab = ({

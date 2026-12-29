@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Body,
   Button,
@@ -6,27 +6,46 @@ import {
   cx,
   Icon,
   KeylineCard,
+  Pipeline,
+  Stage,
   spacing,
 } from '@mongodb-js/compass-components';
+import { PipelineParser } from '../../modules/pipeline-builder/pipeline-parser';
+import PipelineStage from '../../modules/pipeline-builder/stage';
 
 type SavePipelineCardProps = {
   id: string;
   name: string;
+  pipelineText: string;
   onOpenPipeline: () => void;
   onDeletePipeline: () => void;
 };
 
-const containerStyles = css({
-  margin: spacing[200],
-});
-
 const card = css({
   display: 'flex',
-  alignItems: 'center',
-  padding: spacing[200],
+  flexDirection: 'column',
+  gap: spacing[200],
+  padding: spacing[400],
+  marginTop: spacing[400],
   '&:hover .controls': {
     visibility: 'visible',
   },
+});
+
+const headingStyles = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: spacing[200],
+});
+
+const nameStyles = css({
+  fontSize: '16px',
+  lineHeight: `${spacing[800]}px`, // line up with hover actions
+  fontWeight: 'bold',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  flexGrow: 1,
 });
 
 const controls = css({
@@ -46,18 +65,38 @@ const button = css({
   transitionProperty: 'background-color, box-shadow, border-color',
 });
 
+function getStageOperators(pipelineText: string): string[] {
+  try {
+    return PipelineParser.parse(pipelineText)
+      .stages.map((node) => new PipelineStage(node))
+      .filter((stage) => !stage.disabled)
+      .map((stage) => stage.operator)
+      .filter((operator): operator is string => !!operator);
+  } catch {
+    // Saved pipeline text can contain syntax errors
+    return [];
+  }
+}
+
 export const SavePipelineCard: React.FunctionComponent<
   SavePipelineCardProps
-> = ({ id, name, onOpenPipeline, onDeletePipeline }) => {
+> = ({ id, name, pipelineText, onOpenPipeline, onDeletePipeline }) => {
+  const stages = useMemo(() => getStageOperators(pipelineText), [pipelineText]);
+
   return (
-    <div className={containerStyles}>
-      <KeylineCard
-        className={card}
-        data-testid="saved-pipeline-card"
-        data-pipeline-object-id={id}
-        data-pipeline-object-name={name}
-      >
-        <Body as="div" data-testid="saved-pipeline-card-name">
+    <KeylineCard
+      className={card}
+      data-testid="saved-pipeline-card"
+      data-pipeline-object-id={id}
+      data-pipeline-object-name={name}
+    >
+      <div className={headingStyles}>
+        <Body
+          as="div"
+          className={nameStyles}
+          title={name}
+          data-testid="saved-pipeline-card-name"
+        >
           {name}
         </Body>
         <div className={cx(controls, 'controls')}>
@@ -79,7 +118,14 @@ export const SavePipelineCard: React.FunctionComponent<
             <Icon size="small" glyph="Trash"></Icon>
           </Button>
         </div>
-      </KeylineCard>
-    </div>
+      </div>
+      {stages.length > 0 && (
+        <Pipeline size="small" data-testid="saved-pipeline-card-stages">
+          {stages.map((stage, index) => (
+            <Stage key={`${index}-${stage}`}>{stage}</Stage>
+          ))}
+        </Pipeline>
+      )}
+    </KeylineCard>
   );
 };

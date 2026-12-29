@@ -98,10 +98,7 @@ const QueryHistoryButtonPopover = ({
       open={isOpen}
       setOpen={setOpen}
     >
-      <QueryHistory
-        onUpdateRecentChoosen={closePopover}
-        onUpdateFavoriteChoosen={closePopover}
-      />
+      <QueryHistory onUpdateFavoriteChoosen={closePopover} />
     </InteractivePopover>
   );
 };
