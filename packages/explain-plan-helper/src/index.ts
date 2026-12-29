@@ -34,7 +34,6 @@ export type SerializedExplainPlan = Pick<
   | 'executionTimeMillis'
   | 'totalKeysExamined'
   | 'totalDocsExamined'
-  | 'originalExplainData'
   | 'executionStats'
   | 'isCovered'
   | 'isMultiKey'
@@ -282,6 +281,8 @@ export class ExplainPlan {
 
   async serialize(): Promise<SerializedExplainPlan> {
     const usedIndexes = await this.getUsedIndexes();
+    // The raw explain output (this.originalExplainData) duplicates every field
+    // parsed below, so it is left out of the serialized plan.
     return JSON.parse(
       JSON.stringify({
         namespace: this.namespace,
@@ -291,7 +292,6 @@ export class ExplainPlan {
         executionTimeMillis: this.executionTimeMillis,
         totalKeysExamined: this.totalKeysExamined,
         totalDocsExamined: this.totalDocsExamined,
-        originalExplainData: this.originalExplainData,
         executionStats: this.executionStats,
         usedIndexes,
         isCovered: this.isCovered,
