@@ -340,6 +340,54 @@ describe('ToolsConnectionManager', function () {
     });
   });
 
+  describe('ensureConnected', function () {
+    let connectStub: Sinon.SinonStub;
+    const otherConnectionParams: ToolsConnectParams = {
+      ...mockConnectionParams,
+      connectionString: 'mongodb://localhost:27018/test',
+    };
+
+    beforeEach(function () {
+      connectStub = sandbox
+        .stub(NodeDriverServiceProvider, 'connect')
+        .resolves({
+          close: sandbox.stub().resolves(),
+        } as any);
+    });
+
+    it('dials once and reuses the connection for repeated calls', async function () {
+      await connectionManager.ensureConnected(mockConnectionParams);
+      await connectionManager.ensureConnected(mockConnectionParams);
+
+      expect(connectStub.calledOnce).to.be.true;
+      expect((connectionManager as any).activeConnection).to.not.be.null;
+    });
+
+    it('re-dials when the Compass connection changes', async function () {
+      await connectionManager.ensureConnected(mockConnectionParams);
+      await connectionManager.ensureConnected(otherConnectionParams);
+
+      expect(connectStub.calledTwice).to.be.true;
+      expect(
+        (
+          (connectionManager as any).activeConnection.provider
+            .close as Sinon.SinonStub
+        ).calledOnce
+      ).to.be.true;
+    });
+
+    it('retries the next call when the dial fails', async function () {
+      connectStub.onFirstCall().rejects(new Error('dial failed'));
+
+      await connectionManager.ensureConnected(mockConnectionParams);
+      expect((connectionManager as any).activeConnection).to.be.null;
+
+      await connectionManager.ensureConnected(mockConnectionParams);
+      expect(connectStub.calledTwice).to.be.true;
+      expect((connectionManager as any).activeConnection).to.not.be.null;
+    });
+  });
+
   describe('overridePresetAppName', function () {
     it('adds default appName when none is present', function () {
       const result =
