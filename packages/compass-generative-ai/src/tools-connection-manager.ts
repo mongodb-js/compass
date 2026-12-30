@@ -139,6 +139,21 @@ To connect, choose a connection from Compass's connection sidebar - https://www.
     this.activeConnectionKey = this.activeConnection ? key : null;
   }
 
+  /**
+   * Drops the held connection when Compass no longer has the connection it
+   * was dialed for (disconnected or removed in the sidebar), so no idle
+   * provider outlives its Compass connection. No-op otherwise.
+   */
+  releaseConnection(connectionId: string): Promise<void> {
+    const run = this.connectChain.then(async () => {
+      if (this.activeConnection?.id === connectionId) {
+        await this.disconnect();
+      }
+    });
+    this.connectChain = run.catch(() => {});
+    return run;
+  }
+
   async connectToCompassConnection(
     connectParams: ToolsConnectParams
   ): Promise<void> {

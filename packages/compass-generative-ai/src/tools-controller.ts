@@ -51,6 +51,9 @@ export class ToolsController {
   private context: ToolsContext = Object.create(null);
   private connectionIdByToolCallId: Record<string, string | null> =
     Object.create(null);
+  // Compass connection the database tools host currently holds a driver
+  // connection for, tracked to release it when the connection disappears.
+  private dialedConnectionId: string | null = null;
   private readonly atlasAdminApi: AtlasAdminApiService;
   private readonly track: TrackFunction;
   private readonly getTelemetryAnonymousId: () => string;
@@ -143,6 +146,7 @@ export class ToolsController {
           strict: false,
           execute: async (args: unknown, options) => {
             const connectParams = this.resolveConnectParams(options.toolCallId);
+            this.dialedConnectionId = connectParams.connectionId;
             return await this.portClient!.call(
               'performToolCall',
               {
@@ -206,6 +210,26 @@ export class ToolsController {
       enableMCPTelemetry: context.enableMCPTelemetry,
       maxTimeMS: context.maxTimeMS,
     };
+    // The database tools keep a driver connection alive between tool calls.
+    // When the Compass connection it was dialed for disappears (disconnected
+    // or removed in the sidebar), release it instead of holding idle sockets.
+    const dialedConnectionId = this.dialedConnectionId;
+    if (
+      dialedConnectionId &&
+      !context.connections.some(
+        (connection) => connection.connectionId === dialedConnectionId
+      )
+    ) {
+      this.dialedConnectionId = null;
+      void this.portClient
+        ?.call('releaseConnection', dialedConnectionId)
+        .catch((error: unknown) => {
+          this.logger.debug(
+            'Error when releasing the database tools connection',
+            error
+          );
+        });
+    }
     void this.portClient
       ?.call('setUserConfig', {
         ...this.currentConfig,

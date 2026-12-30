@@ -97,6 +97,8 @@ export class ToolsHost {
       setUserConfig: (config) => this.setUserConfig(config),
       listDatabaseTools: () => this.listDatabaseTools(),
       performToolCall: (params, signal) => this.performToolCall(params, signal),
+      releaseConnection: (connectionId) =>
+        this.connectionManager.releaseConnection(connectionId),
       stopServer: () => this.closeServer(),
     });
   }
