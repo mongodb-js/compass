@@ -205,6 +205,35 @@ export const FEATURE_FLAG_DEFINITIONS = [
       short: 'Enable settings in compass web',
     },
   },
+
+  /**
+   * Temporary migration flag, selects the Assistant SDK implementation of
+   * the Chat Drawer over the legacy one. Removed once the migration is
+   * complete, never promoted past development.
+   */
+  {
+    name: 'enableAiAssistantSdk',
+    stage: 'development',
+    atlasCloudFeatureScope: 'group',
+    description: {
+      short: 'Use the Assistant SDK implementation of the Chat Drawer',
+    },
+  },
+
+  /**
+   * Temporary migration flag, selects the Assistant SDK implementation of
+   * Generate Query and Generate Aggregation over the legacy one. Removed
+   * once the migration is complete, never promoted past development.
+   */
+  {
+    name: 'enableNlToMqlSdk',
+    stage: 'development',
+    atlasCloudFeatureScope: 'group',
+    description: {
+      short:
+        'Use the Assistant SDK implementation of Generate Query and Generate Aggregation',
+    },
+  },
 ] as const satisfies ReadonlyArray<FeatureFlagDefinition>;
 
 type FeatureFlagDefinitions = typeof FEATURE_FLAG_DEFINITIONS;
