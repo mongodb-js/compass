@@ -11,7 +11,10 @@ import {
   AtlasServiceProvider,
 } from '@mongodb-js/atlas-service/provider';
 import { AtlasAdminApiServiceProvider } from '@mongodb-js/atlas-admin-api/provider';
-import { AtlasAiServiceProvider } from '@mongodb-js/compass-generative-ai/provider';
+import {
+  AtlasAiServiceProvider,
+  AssistantClientProvider,
+} from '@mongodb-js/compass-generative-ai/provider';
 import {
   createElectronRecentQueryStorage,
   createElectronFavoriteQueryStorage,
@@ -79,7 +82,9 @@ export const WithAtlasProviders: React.FC<{
       >
         <AtlasAdminApiServiceProvider>
           <AtlasAiServiceProvider apiURLPreset="private-api">
-            {children}
+            <AssistantClientProvider surface="compass">
+              {children}
+            </AssistantClientProvider>
           </AtlasAiServiceProvider>
         </AtlasAdminApiServiceProvider>
       </AtlasServiceProvider>
