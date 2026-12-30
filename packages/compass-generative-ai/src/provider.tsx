@@ -103,6 +103,9 @@ export const assistantClientLocator = createServiceLocator(
 );
 export type { AssistantClient } from '@mongodb-js/assistant-sdk';
 
+// Export the hook for direct use outside the plugin registration lifecycle.
+export const useAssistantClient = useAssistantClientContext;
+
 const ToolsControllerContext = createContext<ToolsController | null>(null);
 
 export const ToolsControllerProvider: React.FC<{
