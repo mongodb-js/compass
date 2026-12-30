@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **Mongodb Compass**.
-This document was automatically generated on Tue Dec 29 2026.
+This document was automatically generated on Wed Dec 30 2026.
 
 ## List of dependencies
 
@@ -223,7 +223,7 @@ This document was automatically generated on Tue Dec 29 2026.
 | **[ast-types](#b10f17e6889028ee16e1f388d24ed535333cd289f0871c70d99c6180f498c6e0)**                                          | 0.13.4       | MIT                                 |
 | **[bail](#7bb145b871ec0ce498fe08f97b015e1298676bc4b6584732692f919e426a34a1)**                                               | 2.0.2        | MIT                                 |
 | **[base64-js](#cf278cb8d073b3bd22b60816c2ba78b69043aec6bcd673437b4c1db3375153d6)**                                          | 1.5.1        | MIT                                 |
-| **[basic-ftp](#6f2c559d7c4077ad0d78e94a199616e82d13403c1f53172f78b3d3faa97616a0)**                                          | 6.2.6        | MIT                                 |
+| **[basic-ftp](#9a27b39c8cee10a21f2dc749399e775be43acd8383fe63b7668c7264e5f052dd)**                                          | 6.2.8        | MIT                                 |
 | **[bcrypt-pbkdf](#b6b5900f1e48a933591abc1c918fbcc9c890b3d071f607c59d704bc1c13b3937)**                                       | 1.0.2        | BSD-3-Clause                        |
 | **[bignumber.js](#72ac920aeb92af6ca1db48e34a5fb141e8e8e98ad9fab1e2223c1ecc8b539f73)**                                       | 9.3.1        | MIT                                 |
 | **[bl](#0e8c95ceb67a28a94b8caec6fa59d55974c80aab5dcf21bf1b17b0867f694c3c)**                                                 | 4.1.0        | MIT                                 |
@@ -21804,9 +21804,9 @@ License files:
       OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
       THE SOFTWARE.
 
-<a id="6f2c559d7c4077ad0d78e94a199616e82d13403c1f53172f78b3d3faa97616a0"></a>
+<a id="9a27b39c8cee10a21f2dc749399e775be43acd8383fe63b7668c7264e5f052dd"></a>
 
-### [basic-ftp](https://www.npmjs.com/package/basic-ftp) (version 6.2.6)
+### [basic-ftp](https://www.npmjs.com/package/basic-ftp) (version 6.2.8)
 
 License tags: MIT
 
