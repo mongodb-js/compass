@@ -26,6 +26,7 @@ import {
   TextInput,
   useId,
   getIdSelector,
+  isIMECompositionEvent,
   DocumentIcon,
   useSyncStateOnPropChange,
   useCurrentValueRef,
@@ -183,6 +184,9 @@ const InlineSaveQueryModal: React.FunctionComponent<
 
   const handleSpecialKeyboardEvents = useCallback(
     (ev: React.KeyboardEvent) => {
+      if (isIMECompositionEvent(ev.nativeEvent)) {
+        return;
+      }
       if (ev.key === 'Enter') {
         onSave(favoriteName);
         cleanClose();

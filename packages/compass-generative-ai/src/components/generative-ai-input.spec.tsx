@@ -2,6 +2,7 @@ import React from 'react';
 import type { ComponentProps } from 'react';
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -132,6 +133,15 @@ describe('GenerativeAIInput Component', function () {
     it('calls onSubmitText when submitted with a button click', function () {
       userEvent.click(screen.getByRole('button', { name: 'Generate' }));
       expect(onSubmitTextSpy).to.be.calledOnceWith(promptText);
+    });
+
+    it('does not submit while an IME composition is in progress', function () {
+      const textbox = screen.getByRole('textbox', { name: promptInputName });
+      userEvent.click(textbox);
+      // keyCode 229 is what browsers report for keys pressed during IME
+      // composition, incl. the Enter that confirms the composition.
+      fireEvent.keyDown(textbox, { key: 'Enter', keyCode: 229 });
+      expect(onSubmitTextSpy).not.to.have.been.called;
     });
   });
 
