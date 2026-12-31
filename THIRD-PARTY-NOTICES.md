@@ -1,5 +1,5 @@
 The following third-party software is used by and included in **Mongodb Compass**.
-This document was automatically generated on Wed Dec 30 2026.
+This document was automatically generated on Thu Dec 31 2026.
 
 ## List of dependencies
 
@@ -256,7 +256,7 @@ This document was automatically generated on Wed Dec 30 2026.
 | **[convert-source-map](#46e32cfc12079a57eefebf967b5959d3657698c6a389222eb3228f49cb2fd8db)**                                 | 2.0.0        | MIT                                 |
 | **[cookie-signature](#c34745e22d9cb7780483441cd3d34efff81714675558c13ce856e7e94aa640f3)**                                   | 1.2.2        | MIT                                 |
 | **[cookie](#6fffbd43d8f0d9a659c21e31a0935f0a1226c9990be593a9649dcd61e4db1204)**                                             | 0.7.1        | MIT                                 |
-| **[core-js](#e898226fce03ac88afd84c1389e4522828c2e53a1eaa204f12c9001c4a62c8a1)**                                            | 3.51.0       | MIT                                 |
+| **[core-js](#de6664247503189655e5bc97119a97937f912fb3819baf4873e3737e8ae9427f)**                                            | 3.52.0       | MIT                                 |
 | **[cpu-features](#5cc8a81a046950da99f4224ebaf7f620dad62a61362f6cc5e8629aebf7d59094)**                                       | 0.0.10       | MIT                                 |
 | **[crelt](#806aff03b8ffaac07d96530102f540d10d005fc2cedb14e55e25e1bbd78a12a8)**                                              | 1.0.6        | MIT                                 |
 | **[cross-fetch](#44e9471fe0b5c81008419b4f7434ec84ca4e6a75e60a45f3bf8b1e0adf9b5549)**                                        | 4.1.0        | MIT                                 |
@@ -284,7 +284,7 @@ This document was automatically generated on Wed Dec 30 2026.
 | **[dunder-proto](#390fd69f2035b583e461890d5b0a3230f4adb33b042e6f0d1472dd911bc1de98)**                                       | 1.0.1        | MIT                                 |
 | **[ee-first](#e2746902c758ae8a6f91ffb9618cd53717f936cb33c6323e65b6b7b24f7ebefe)**                                           | 1.1.1        | MIT                                 |
 | **[electron-dl](#e97e034c7b93c63e7a433d75f6f1de3e0668764225ebbd61dbde8d1b55d6f3b7)**                                        | 3.5.0        | MIT                                 |
-| **[electron](#f2e40912899e8e0818293077b3cb5911634007e6d1421f5990b4238de954d8e5)**                                           | 45.8.2       | MIT                                 |
+| **[electron](#aa9a0021c7593c343ab102d85f35d7735c91d535b25f81cbc6a3980f84dc10e2)**                                           | 45.8.3       | MIT                                 |
 | **[encodeurl](#177948a319ae0aeebbd65742c53c62b37c75ec1d021afa5a188d10a7ceae6623)**                                          | 2.0.0        | MIT                                 |
 | **[end-of-stream](#d4ec33708205e0aab97e631fb8d69c095cd87da7c10128dcdac6b5ba2cc1395d)**                                      | 1.4.5        | MIT                                 |
 | **[ensure-error](#3b1eba5276d89414cef21a1007e85c4f1d6749bf57b300e082ab23975a41dbc9)**                                       | 3.0.1        | MIT                                 |
@@ -610,7 +610,7 @@ This document was automatically generated on Wed Dec 30 2026.
 | **[web-worker](#b1cfb86d451a22131350d0ca31af5cc850f678c4807e7b53d2a71135da3d1a01)**                                         | 1.5.0        | Apache-2.0                          |
 | **[webidl-conversions](#3604b2bfa479706fe7bd8068257240d32158704a3bffae30b414963343027aa1)**                                 | 3.0.1        | BSD-2-Clause                        |
 | **[webidl-conversions](#cb7c681998e7ee3c598e6e37432bcf448946924eefe816636c3cb122bae46e1c)**                                 | 7.0.0        | BSD-2-Clause                        |
-| **[webpack](#c83d29a314ecaeb33447ca18a2601bec70c84d9b681e5a4e75ab4586164a1dc0)**                                            | 5.113.0      | MIT                                 |
+| **[webpack](#52770c2568d2babde0d0095454f20cc94accaf35e82cad42fc0c0940646a1d03)**                                            | 5.114.5      | MIT                                 |
 | **[whatwg-url](#03a88617e32d47e5fc8e9ecbbecb07d9d2ed26fe297b3b4660df82e02e0f2bbf)**                                         | 14.0.0       | MIT                                 |
 | **[whatwg-url](#cd3f81c4a0fd856ab1d9c9fc99c1d7eaf2c12c4867b218e9901e5020a1ffcd85)**                                         | 5.0.0        | MIT                                 |
 | **[winreg-ts](#b1df7eee15fa28ae85b9086513c8316c08a21c254e8eda11e63c6321a03ac4a7)**                                          | 1.0.4        | BSD-2-Clause                        |
@@ -22990,9 +22990,9 @@ License files:
       TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
       SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-<a id="e898226fce03ac88afd84c1389e4522828c2e53a1eaa204f12c9001c4a62c8a1"></a>
+<a id="de6664247503189655e5bc97119a97937f912fb3819baf4873e3737e8ae9427f"></a>
 
-### [core-js](https://www.npmjs.com/package/core-js) (version 3.51.0)
+### [core-js](https://www.npmjs.com/package/core-js) (version 3.52.0)
 
 License tags: MIT
 
@@ -23976,9 +23976,9 @@ License files:
 
       THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-<a id="f2e40912899e8e0818293077b3cb5911634007e6d1421f5990b4238de954d8e5"></a>
+<a id="aa9a0021c7593c343ab102d85f35d7735c91d535b25f81cbc6a3980f84dc10e2"></a>
 
-### [electron](https://www.npmjs.com/package/electron) (version 45.8.2)
+### [electron](https://www.npmjs.com/package/electron) (version 45.8.3)
 
 License tags: MIT
 
@@ -43126,9 +43126,9 @@ License files:
 
       THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-<a id="c83d29a314ecaeb33447ca18a2601bec70c84d9b681e5a4e75ab4586164a1dc0"></a>
+<a id="52770c2568d2babde0d0095454f20cc94accaf35e82cad42fc0c0940646a1d03"></a>
 
-### [webpack](https://www.npmjs.com/package/webpack) (version 5.113.0)
+### [webpack](https://www.npmjs.com/package/webpack) (version 5.114.5)
 
 License tags: MIT
 
