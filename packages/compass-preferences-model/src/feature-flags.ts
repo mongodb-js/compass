@@ -207,12 +207,11 @@ export const FEATURE_FLAG_DEFINITIONS = [
   },
 
   /**
-   * Temporary migration flag, selects the Assistant SDK implementation of
-   * the Chat Drawer over the legacy one. Removed once the migration is
-   * complete, never promoted past development.
+   * migration flag, selects the Assistant SDK implementation of the Chat
+   * Drawer over the legacy one.
    */
   {
-    name: 'enableAiAssistantSdk',
+    name: 'enableAiAssistantSdkDev',
     stage: 'development',
     atlasCloudFeatureScope: 'group',
     description: {
@@ -221,12 +220,11 @@ export const FEATURE_FLAG_DEFINITIONS = [
   },
 
   /**
-   * Temporary migration flag, selects the Assistant SDK implementation of
-   * Generate Query and Generate Aggregation over the legacy one. Removed
-   * once the migration is complete, never promoted past development.
+   * migration flag, selects the Assistant SDK implementation of Generate
+   * Query and Generate Aggregation over the legacy one.
    */
   {
-    name: 'enableNlToMqlSdk',
+    name: 'enableNlToMqlSdkDev',
     stage: 'development',
     atlasCloudFeatureScope: 'group',
     description: {

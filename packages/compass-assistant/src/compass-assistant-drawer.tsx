@@ -56,9 +56,9 @@ export const CompassAssistantDrawer: React.FunctionComponent<{
   autoOpen?: boolean;
   hasNonGenuineConnections?: boolean;
 }> = (props) => {
-  const enableAiAssistantSdk = usePreference('enableAiAssistantSdk');
+  const enableAiAssistantSdkDev = usePreference('enableAiAssistantSdkDev');
 
-  if (enableAiAssistantSdk) {
+  if (enableAiAssistantSdkDev) {
     // The Assistant SDK drawer is implemented in a later milestone.
     return null;
   }
