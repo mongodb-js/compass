@@ -55,7 +55,20 @@ type QueryAIProps = Omit<
   lastAIQueryRequestId: string | null;
 };
 
+// Switch between the legacy and Assistant SDK implementations of Generate
+// Query. Only one mounts at a time.
 function QueryAI(props: QueryAIProps) {
+  const enableNlToMqlSdkDev = usePreference('enableNlToMqlSdkDev');
+
+  if (enableNlToMqlSdkDev) {
+    // The Assistant SDK query generation UI is implemented in a later milestone.
+    return null;
+  }
+
+  return <LegacyQueryAI {...props} />;
+}
+
+function LegacyQueryAI(props: QueryAIProps) {
   // Don't show the feedback options if telemetry is disabled.
   const enableTelemetry = usePreference('trackUsageStatistics');
   const onSubmitFeedback = useOnSubmitFeedback(props.lastAIQueryRequestId);

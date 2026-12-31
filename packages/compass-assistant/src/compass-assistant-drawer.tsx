@@ -47,11 +47,29 @@ const assistantTitleTextStyles = css({
 });
 
 /**
- * CompassAssistantDrawer component that wraps AssistantChat in a DrawerSection.
- * This component can be placed at any level in the component tree as long as
- * it's within an AssistantProvider.
+ * Switch between the legacy and Assistant SDK implementations of the Chat
+ * Drawer. Only one mounts at a time, so switching the flag starts a new
+ * chat rather than migrating state.
+ *
+ * This component can be placed at any level in the component tree as long
+ * as it's within an AssistantProvider.
  */
 export const CompassAssistantDrawer: React.FunctionComponent<{
+  appName: string;
+  autoOpen?: boolean;
+  hasNonGenuineConnections?: boolean;
+}> = (props) => {
+  const enableAiAssistantSdkDev = usePreference('enableAiAssistantSdkDev');
+
+  if (enableAiAssistantSdkDev) {
+    // The Assistant SDK drawer is implemented in a later milestone.
+    return null;
+  }
+
+  return <LegacyCompassAssistantDrawer {...props} />;
+};
+
+const LegacyCompassAssistantDrawer: React.FunctionComponent<{
   appName: string;
   autoOpen?: boolean;
   hasNonGenuineConnections?: boolean;

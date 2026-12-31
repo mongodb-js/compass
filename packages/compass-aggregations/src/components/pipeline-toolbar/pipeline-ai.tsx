@@ -72,7 +72,20 @@ type PipelineAIProps = {
   onResetIsAggregationGeneratedFromQuery(): void;
 };
 
-export const PipelineAI: React.FunctionComponent<PipelineAIProps> = ({
+// Switch between the legacy and Assistant SDK implementations of Generate
+// Aggregation. Only one mounts at a time.
+export const PipelineAI: React.FunctionComponent<PipelineAIProps> = (props) => {
+  const enableNlToMqlSdkDev = usePreference('enableNlToMqlSdkDev');
+
+  if (enableNlToMqlSdkDev) {
+    // The Assistant SDK pipeline generation UI is implemented in a later milestone.
+    return null;
+  }
+
+  return <LegacyPipelineAI {...props} />;
+};
+
+const LegacyPipelineAI: React.FunctionComponent<PipelineAIProps> = ({
   isAIInputVisible,
   onHideAIInputClick,
   aiPromptText,
