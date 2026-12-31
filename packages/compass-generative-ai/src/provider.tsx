@@ -11,6 +11,11 @@ import {
 } from '@mongodb-js/compass-app-registry';
 import { atlasAdminApiServiceLocator } from '@mongodb-js/atlas-admin-api/provider';
 import { telemetryLocator } from '@mongodb-js/compass-telemetry/provider';
+import {
+  createAssistantClient,
+  type AssistantClient,
+  type Surface,
+} from '@mongodb-js/assistant-sdk';
 import { ToolsController } from './tools-controller';
 import { AtlasAiService } from './atlas-ai-service';
 
@@ -56,6 +61,47 @@ export const atlasAiServiceLocator = createServiceLocator(
   'atlasAiServiceLocator'
 );
 export { AtlasAiService } from './atlas-ai-service';
+
+const AssistantClientContext = createContext<AssistantClient | null>(null);
+
+export const AssistantClientProvider: React.FC<{
+  surface: Surface;
+  children?: React.ReactNode;
+}> = createServiceProvider(function AssistantClientProvider({
+  surface,
+  children,
+}) {
+  const atlasService = atlasServiceLocator();
+  const telemetryAnonymousId = usePreference('telemetryAnonymousId');
+
+  const client = useMemo(() => {
+    return createAssistantClient({
+      surface,
+      fetch: atlasService.authenticatedFetch.bind(atlasService),
+      analytics: () => ({ segmentAnonymousId: telemetryAnonymousId }),
+    });
+  }, [surface, atlasService, telemetryAnonymousId]);
+
+  return (
+    <AssistantClientContext.Provider value={client}>
+      {children}
+    </AssistantClientContext.Provider>
+  );
+});
+
+function useAssistantClientContext(): AssistantClient {
+  const client = useContext(AssistantClientContext);
+  if (!client) {
+    throw new Error('No AssistantClient available in this context');
+  }
+  return client;
+}
+
+export const assistantClientLocator = createServiceLocator(
+  useAssistantClientContext,
+  'assistantClientLocator'
+);
+export type { AssistantClient } from '@mongodb-js/assistant-sdk';
 
 const ToolsControllerContext = createContext<ToolsController | null>(null);
 

@@ -61,6 +61,7 @@ import {
 import { AtlasAdminApiServiceProvider } from '@mongodb-js/atlas-admin-api/provider';
 import {
   AtlasAiServiceProvider,
+  AssistantClientProvider,
   ToolsControllerProvider,
 } from '@mongodb-js/compass-generative-ai/provider';
 import {
@@ -132,7 +133,9 @@ const WithAtlasProviders: React.FC<{ children: React.ReactNode }> = ({
       <AtlasClusterConnectionsOnlyProvider value={true}>
         <AtlasAdminApiServiceProvider>
           <AtlasAiServiceProvider apiURLPreset="cloud">
-            {children}
+            <AssistantClientProvider surface="data-explorer">
+              {children}
+            </AssistantClientProvider>
           </AtlasAiServiceProvider>
         </AtlasAdminApiServiceProvider>
       </AtlasClusterConnectionsOnlyProvider>
