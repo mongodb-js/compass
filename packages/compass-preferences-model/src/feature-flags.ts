@@ -207,7 +207,7 @@ export const FEATURE_FLAG_DEFINITIONS = [
   },
 
   /**
-   * migration flag, selects the Assistant SDK implementation of the Chat
+   * Migration flag, selects the Assistant SDK implementation of the Chat
    * Drawer over the legacy one.
    */
   {
@@ -220,7 +220,7 @@ export const FEATURE_FLAG_DEFINITIONS = [
   },
 
   /**
-   * migration flag, selects the Assistant SDK implementation of Generate
+   * Migration flag, selects the Assistant SDK implementation of Generate
    * Query and Generate Aggregation over the legacy one.
    */
   {

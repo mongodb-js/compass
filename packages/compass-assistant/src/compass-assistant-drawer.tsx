@@ -47,9 +47,12 @@ const assistantTitleTextStyles = css({
 });
 
 /**
- * Exclusive switch between the legacy and Assistant SDK implementations of
- * the Chat Drawer. Only one is ever mounted, never both, so a flag flip
- * mid-session behaves like starting a new chat rather than migrating state.
+ * Switch between the legacy and Assistant SDK implementations of the Chat
+ * Drawer. Only one mounts at a time, so switching the flag starts a new
+ * chat rather than migrating state.
+ *
+ * This component can be placed at any level in the component tree as long
+ * as it's within an AssistantProvider.
  */
 export const CompassAssistantDrawer: React.FunctionComponent<{
   appName: string;
