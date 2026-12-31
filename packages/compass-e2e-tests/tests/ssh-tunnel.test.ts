@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { connect, type AddressInfo } from 'node:net';
+import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { expect } from 'chai';
 import ssh2 from 'ssh2';
 import {
@@ -20,10 +20,10 @@ const remotePort = 27017;
 const username = 'compass';
 const password = 'test-password';
 
-function createSSHServer() {
+async function startSSHServer() {
   const target = new URL(getDefaultConnectionStrings(0));
   const hostKey = ssh2.utils.generateKeyPairSync('ed25519');
-  return new ssh2.Server({ hostKeys: [hostKey.private] }, (client) => {
+  const ssh = new ssh2.Server({ hostKeys: [hostKey.private] }, (client) => {
     client.on('error', () => client.end());
     client.on('authentication', (ctx) => {
       if (
@@ -50,17 +50,38 @@ function createSSHServer() {
       socket.on('close', () => channel.close());
     });
   });
+
+  // ssh2 only reports a connection after receiving the SSH header. Track TCP
+  // sockets from accept so a stalled handshake cannot block server shutdown.
+  const sockets = new Set<Socket>();
+  const server = createServer((socket) => {
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+    ssh.injectSocket(socket);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  return {
+    port: (server.address() as AddressInfo).port,
+    async stop() {
+      const closed = once(server, 'close');
+      server.close();
+      for (const socket of sockets) {
+        socket.destroy();
+      }
+      await closed;
+    },
+  };
 }
 
 describe('SSH tunnel', function () {
   let compass: Compass;
-  let server: ssh2.Server;
+  let server: Awaited<ReturnType<typeof startSSHServer>>;
 
   before(async function () {
     skipForWeb(this, 'SSH tunnels are only available in desktop Compass');
-    server = createSSHServer();
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
+    server = await startSSHServer();
     compass = await init(this.test?.fullTitle());
   });
 
@@ -69,10 +90,10 @@ describe('SSH tunnel', function () {
   });
 
   after(async function () {
-    await cleanup(compass);
-    if (server) {
-      server.close();
-      await once(server, 'close');
+    try {
+      await cleanup(compass);
+    } finally {
+      await server?.stop();
     }
   });
 
@@ -87,7 +108,7 @@ describe('SSH tunnel', function () {
         directConnection: true,
         proxyMethod: 'password',
         sshPasswordHost: '127.0.0.1',
-        sshPasswordPort: String((server.address() as AddressInfo).port),
+        sshPasswordPort: String(server.port),
         sshPasswordUsername: username,
         sshPasswordPassword: password,
       },
