@@ -88,6 +88,7 @@ Use that to interpret the ${actionName} explain plan: ${explainPlan}`,
       instructions: `
 <instructions>
 You will always need to use sources. Use the 'search_content' tool to get information about "Explain Plan Results" even if you already know the answer or if it is already in the context.
+The complete ${actionName} explain output is already provided in this message. Do not run the explain tool or re-execute the ${actionName}; analyze the output as provided.
 Follow the guidelines strictly.
 </instructions>
 <goal>

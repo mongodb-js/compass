@@ -71,7 +71,7 @@ describe('ExplainPlanView', function () {
   it('should render explain plan', function () {
     render({
       explainPlan: simpleExplain,
-      rawExplainPlan: simpleExplain.originalExplainData,
+      rawExplainPlan: simpleExplainData,
     });
     expect(screen.getByText('COLLSCAN')).to.exist;
     expect(screen.getByText('Query Performance Summary')).to.exist;
@@ -99,7 +99,7 @@ describe('ExplainPlanView', function () {
 
   it('should render raw explain when explain was not parsed successfully', function () {
     render({
-      rawExplainPlan: simpleExplain.originalExplainData,
+      rawExplainPlan: simpleExplainData,
       error: "Can't parse explain plan",
       initialViewType: 'tree',
     });
