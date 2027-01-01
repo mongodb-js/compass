@@ -13,6 +13,7 @@ import { DEFAULT_FIELD_VALUES } from '../constants/query-bar-store';
 import type { QueryFormFields } from '../constants/query-properties';
 import { QUERY_PROPERTIES } from '../constants/query-properties';
 import {
+  isEqualDefaultQuery,
   isQueryValid,
   mapQueryToFormFields,
   parseQueryAttributesToFormFields,
@@ -30,6 +31,11 @@ export type AIQueryState = {
   status: AIQueryStatus;
   aiQueryRequestId: string | null; // Maps to the AbortController of the current fetch (or null).
   lastAIQueryRequestId: string | null; // We store the last request id so we can pass it when a user provides feedback.
+  // Settled at success time: whether the AI response itself was empty. Derived
+  // from the fields at that moment so that later edits by the user (e.g.
+  // deleting the generated filter) don't re-trigger the "no content
+  // generated" guide cue.
+  didGenerateEmptyResults: boolean;
 };
 
 /**
@@ -70,6 +76,7 @@ function getInitialState(): AIQueryState {
       localStorage.getItem(AI_INPUT_VISIBLE_STORAGE_KEY) === 'true',
     lastAIQueryRequestId: null,
     status: 'ready',
+    didGenerateEmptyResults: false,
   };
 }
 
@@ -499,6 +506,7 @@ const aiQueryReducer: Reducer<AIQueryState, Action> = (
       status: 'fetching',
       errorMessage: undefined,
       aiQueryRequestId: action.requestId,
+      didGenerateEmptyResults: false,
     };
   }
 
@@ -533,6 +541,7 @@ const aiQueryReducer: Reducer<AIQueryState, Action> = (
       status: 'success',
       aiQueryRequestId: null,
       lastAIQueryRequestId: action.requestId,
+      didGenerateEmptyResults: isEqualDefaultQuery(action.fields),
     };
   }
 
