@@ -22,6 +22,7 @@ export type CollectionsState = {
   instance: {
     isWritable: boolean;
     isDataLake: boolean;
+    isSharded: boolean;
   };
 };
 
@@ -39,6 +40,7 @@ const INITIAL_STATE = {
   instance: {
     isWritable: false,
     isDataLake: false,
+    isSharded: false,
   },
 };
 
@@ -66,6 +68,7 @@ interface InstanceChangedAction {
   type: typeof INSTANCE_CHANGED;
   isWritable: boolean;
   isDataLake: boolean;
+  isSharded: boolean;
 }
 
 export const instanceChanged = (
@@ -75,6 +78,7 @@ export const instanceChanged = (
     type: INSTANCE_CHANGED,
     isWritable: instance.isWritable,
     isDataLake: instance.dataLake.isDataLake,
+    isSharded: instance.topologyDescription.type === 'Sharded',
   };
 };
 
@@ -98,6 +102,7 @@ const reducer: Reducer<CollectionsState, Action> = (
       instance: {
         isWritable: action.isWritable,
         isDataLake: action.isDataLake,
+        isSharded: action.isSharded,
       },
     };
   }

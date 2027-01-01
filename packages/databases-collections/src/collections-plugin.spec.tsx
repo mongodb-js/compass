@@ -126,6 +126,17 @@ describe('Collections [Plugin]', function () {
       );
     });
 
+    it('shows the Sharded column only when connected to a sharded cluster', async function () {
+      expect(screen.queryByRole('columnheader', { name: /Sharded/ })).to.not
+        .exist;
+
+      (mongodbInstance.topologyDescription as any).set({ type: 'Sharded' });
+
+      await waitFor(() => {
+        expect(screen.getByRole('columnheader', { name: /Sharded/ })).to.exist;
+      });
+    });
+
     it('updates when instance model updates', async function () {
       (mongodbInstance.databases.get('foo') as any).set({
         collections: [{ _id: 'foo.testdb', name: 'testdb' }],

@@ -71,6 +71,7 @@ export function createCollection(
     calculated_storage_size: undefined,
     bucket_count: undefined,
     avg_bucket_size: undefined,
+    is_sharded: undefined,
     ...overrides,
   };
 }

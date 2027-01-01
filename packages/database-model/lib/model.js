@@ -212,16 +212,31 @@ const DatabaseModel = AmpersandModel.extend(
 
       // We don't care if this fails, it just means less stats in the UI, hence
       // the allSettled call here
-      await Promise.allSettled(
-        this.collections.map((coll) => {
+      await Promise.allSettled([
+        ...this.collections.map((coll) => {
           return coll.fetch({
             dataService,
             // We already fetched it with fetchCollections
             fetchInfo: false,
             force,
           });
-        })
+        }),
+        this.fetchShardedCollections({ dataService }),
+      ]);
+    },
+
+    async fetchShardedCollections({ dataService }) {
+      const instance = getParentByType(this, 'Instance');
+      if (instance?.topologyDescription?.type !== 'Sharded') {
+        return;
+      }
+
+      const shardedNames = new Set(
+        await dataService.listShardedCollectionNames(this.name)
       );
+      for (const coll of this.collections) {
+        coll.set({ is_sharded: shardedNames.has(coll.name) });
+      }
     },
 
     toJSON(opts = { derived: true }) {

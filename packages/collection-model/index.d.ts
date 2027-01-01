@@ -79,6 +79,7 @@ interface CollectionProps {
   index_size: number | undefined;
   bucket_count: number | undefined;
   avg_bucket_size: number | undefined;
+  is_sharded: boolean | undefined;
   isTimeSeries: boolean;
   isView: boolean;
   /** Only relevant for a view and identifies collection/view from which this view was created. */
