@@ -1,6 +1,6 @@
 {
   "name": "@mongodb-js/bson-transpilers",
-  "version": "3.3.18",
+  "version": "3.3.19",
   "apiVersion": "0.0.1",
   "description": "Source to source compilers using ANTLR",
   "contributors": [
@@ -32,10 +32,10 @@
   },
   "license": "SSPL",
   "devDependencies": {
-    "@mongodb-js/eslint-config-compass": "^1.4.35",
+    "@mongodb-js/eslint-config-compass": "^1.4.36",
     "chai": "^4.3.4",
     "depcheck": "^1.4.1",
-    "@mongodb-js/hadron-type-checker": "^7.5.18",
+    "@mongodb-js/hadron-type-checker": "^7.5.19",
     "mocha": "^10.2.0"
   },
   "dependencies": {
