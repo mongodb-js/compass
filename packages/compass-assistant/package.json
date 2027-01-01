@@ -69,7 +69,7 @@
     "@mongodb-js/mongodb-collection-model": "^5.46.0",
     "@mongodb-js/workspace-info": "^1.16.1",
     "@mongosh/service-provider-node-driver": "^5.6.12",
-    "@via-ds/components": "0.17.2",
+    "@via-ds/components": "0.26.0",
     "ai": "^7.0.0",
     "bson": "^7.3.4",
     "lodash": "^4.18.1",
