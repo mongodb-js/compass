@@ -340,6 +340,91 @@ describe('ToolsConnectionManager', function () {
     });
   });
 
+  describe('ensureConnected', function () {
+    let connectStub: Sinon.SinonStub;
+    const otherConnectionParams: ToolsConnectParams = {
+      ...mockConnectionParams,
+      connectionString: 'mongodb://localhost:27018/test',
+    };
+
+    beforeEach(function () {
+      connectStub = sandbox
+        .stub(NodeDriverServiceProvider, 'connect')
+        .resolves({
+          close: sandbox.stub().resolves(),
+        } as any);
+    });
+
+    it('dials once and reuses the connection for repeated calls', async function () {
+      await connectionManager.ensureConnected(mockConnectionParams);
+      await connectionManager.ensureConnected(mockConnectionParams);
+
+      expect(connectStub.calledOnce).to.be.true;
+      expect((connectionManager as any).activeConnection).to.not.be.null;
+    });
+
+    it('re-dials when the Compass connection changes', async function () {
+      await connectionManager.ensureConnected(mockConnectionParams);
+      await connectionManager.ensureConnected(otherConnectionParams);
+
+      expect(connectStub.calledTwice).to.be.true;
+      expect(
+        (
+          (connectionManager as any).activeConnection.provider
+            .close as Sinon.SinonStub
+        ).calledOnce
+      ).to.be.true;
+    });
+
+    it('retries the next call when the dial fails', async function () {
+      connectStub.onFirstCall().rejects(new Error('dial failed'));
+
+      await connectionManager.ensureConnected(mockConnectionParams);
+      expect((connectionManager as any).activeConnection).to.be.null;
+
+      await connectionManager.ensureConnected(mockConnectionParams);
+      expect(connectStub.calledTwice).to.be.true;
+      expect((connectionManager as any).activeConnection).to.not.be.null;
+    });
+  });
+
+  describe('releaseConnection', function () {
+    let connectStub: Sinon.SinonStub;
+
+    beforeEach(function () {
+      connectStub = sandbox
+        .stub(NodeDriverServiceProvider, 'connect')
+        .resolves({
+          close: sandbox.stub().resolves(),
+        } as any);
+    });
+
+    it('releases the held connection when it matches', async function () {
+      await connectionManager.ensureConnected(mockConnectionParams);
+      const provider = (connectionManager as any).activeConnection.provider;
+
+      await connectionManager.releaseConnection('test-connection-id');
+
+      expect(provider.close).to.have.been.calledOnce;
+      expect((connectionManager as any).activeConnection).to.be.null;
+    });
+
+    it('keeps the held connection when it does not match', async function () {
+      await connectionManager.ensureConnected(mockConnectionParams);
+
+      await connectionManager.releaseConnection('some-other-connection-id');
+
+      expect((connectionManager as any).activeConnection).to.not.be.null;
+    });
+
+    it('is a no-op when nothing is held', async function () {
+      await connectionManager.releaseConnection('test-connection-id');
+
+      expect((connectionManager as any).activeConnection).to.be.null;
+      expect(connectStub).to.not.have.been.called;
+    });
+  });
+
   describe('overridePresetAppName', function () {
     it('adds default appName when none is present', function () {
       const result =

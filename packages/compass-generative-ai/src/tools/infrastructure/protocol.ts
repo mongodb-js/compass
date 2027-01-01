@@ -41,14 +41,22 @@ export type ToolsRpcMethods = {
   listDatabaseTools(signal?: AbortSignal): ToolDefinitionInfo[];
   /**
    * Executes one database tool. Sent by the renderer per AI tool call.
-   * The utility connects the driver to the given connection, invokes the tool
-   * with the request's abort signal, disconnects in `finally`, and resolves
-   * with the tool result, which is plain data.
+   * The utility reuses the driver connection dialed for this Compass
+   * connection (dialing only when needed), invokes the tool with the
+   * request's abort signal, and resolves with the tool result, which is
+   * plain data.
    */
   performToolCall(
     params: PerformToolCallParams,
     signal?: AbortSignal
   ): Promise<unknown>;
+  /**
+   * Releases the held driver connection when Compass no longer has the
+   * connection it was dialed for (disconnected or removed in the sidebar).
+   * No-op when a different connection is held. Sent by the renderer when the
+   * assistant connections context changes.
+   */
+  releaseConnection(connectionId: string, signal?: AbortSignal): Promise<void>;
   /**
    * Closes the MCP server. Sent on provider unmount / window close. The
    * utility additionally tears down a host when its port closes, which covers

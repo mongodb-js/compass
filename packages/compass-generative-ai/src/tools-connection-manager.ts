@@ -45,6 +45,11 @@ export class ToolsConnectionManager extends ConnectionManager {
     id: string;
     provider: ServiceProvider;
   } | null = null;
+  // Identity of the connection activeConnection was dialed with, so
+  // subsequent tool calls can reuse it until the target changes.
+  private activeConnectionKey: string | null = null;
+  // Serializes dial/re-dial so concurrent tool calls share one connect.
+  private connectChain: Promise<unknown> = Promise.resolve();
 
   constructor({
     logger,
@@ -89,14 +94,64 @@ To connect, choose a connection from Compass's connection sidebar - https://www.
     }
 
     this.activeConnection = null;
+    this.activeConnectionKey = null;
     return this.changeState('connection-close', {
       tag: 'disconnected',
     });
   }
 
   override async close(): Promise<void> {
+    await this.connectChain.catch(() => {});
     await this.disconnect();
     this._events.emit('close', this.currentConnectionState);
+  }
+
+  /**
+   * Reuses the connection dialed for the given params across tool calls, and
+   * only dials (or re-dials after the Compass connection changed) when
+   * needed. Dialing is a full driver handshake per call otherwise, which
+   * dominated the latency of every database tool call. Driver-level
+   * timeoutMS from the maxTimeMS preference is applied at dial time, so
+   * preference changes apply to the next dial, not to the cached connection.
+   */
+  ensureConnected(connectParams: ToolsConnectParams): Promise<void> {
+    const run = this.connectChain.then(() =>
+      this.ensureConnectedUnserialized(connectParams)
+    );
+    // Keep the chain alive when a dial fails: later calls still run.
+    this.connectChain = run.catch(() => {});
+    return run;
+  }
+
+  private async ensureConnectedUnserialized(
+    connectParams: ToolsConnectParams
+  ): Promise<void> {
+    const key = `${connectParams.connectionId}\n${connectParams.connectionString}`;
+    if (this.activeConnection && this.activeConnectionKey === key) {
+      return;
+    }
+    if (this.activeConnection) {
+      await this.disconnect();
+    }
+    await this.connectToCompassConnection(connectParams);
+    // connectToCompassConnection leaves activeConnection unset on failure so
+    // that the next call retries; only a successful dial pins the key.
+    this.activeConnectionKey = this.activeConnection ? key : null;
+  }
+
+  /**
+   * Drops the held connection when Compass no longer has the connection it
+   * was dialed for (disconnected or removed in the sidebar), so no idle
+   * provider outlives its Compass connection. No-op otherwise.
+   */
+  releaseConnection(connectionId: string): Promise<void> {
+    const run = this.connectChain.then(async () => {
+      if (this.activeConnection?.id === connectionId) {
+        await this.disconnect();
+      }
+    });
+    this.connectChain = run.catch(() => {});
+    return run;
   }
 
   async connectToCompassConnection(

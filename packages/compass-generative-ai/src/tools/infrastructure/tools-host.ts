@@ -97,6 +97,8 @@ export class ToolsHost {
       setUserConfig: (config) => this.setUserConfig(config),
       listDatabaseTools: () => this.listDatabaseTools(),
       performToolCall: (params, signal) => this.performToolCall(params, signal),
+      releaseConnection: (connectionId) =>
+        this.connectionManager.releaseConnection(connectionId),
       stopServer: () => this.closeServer(),
     });
   }
@@ -228,7 +230,7 @@ export class ToolsHost {
       throw new Error(`Unknown tool: ${toolName}`);
     }
     try {
-      await this.connectionManager.connectToCompassConnection(connectParams);
+      await this.connectionManager.ensureConnected(connectParams);
     } catch (error: any) {
       this.logger.log.error(
         this.logger.mongoLogId(1_001_000_455),
@@ -238,24 +240,20 @@ export class ToolsHost {
       );
       throw error;
     }
-    try {
-      const context: ToolExecutionContext = {
-        request: {
-          signal: AbortSignal.any(
-            signal ? [signal, this.stopping.signal] : [this.stopping.signal]
-          ),
-        },
-      };
-      return await toolBase.invoke(
-        {
-          ...(toolArgs as Record<string, unknown>),
-          connectionId: COMPASS_CONNECTION_ID,
-        },
-        context
-      );
-    } finally {
-      await this.connectionManager.disconnect();
-    }
+    const context: ToolExecutionContext = {
+      request: {
+        signal: AbortSignal.any(
+          signal ? [signal, this.stopping.signal] : [this.stopping.signal]
+        ),
+      },
+    };
+    return await toolBase.invoke(
+      {
+        ...(toolArgs as Record<string, unknown>),
+        connectionId: COMPASS_CONNECTION_ID,
+      },
+      context
+    );
   }
 
   async stop(): Promise<void> {
