@@ -114,7 +114,7 @@ describe('CompassAuthServiceMain', function () {
 
     getTrackingUserInfoStub = sandbox
       .stub(util, 'getTrackingUserInfo')
-      .returns({ auid: atlasUid });
+      .resolves({ auid: atlasUid });
     CompassAuthService['ipcMain'] = {
       handle: sandbox.stub(),
       broadcast: sandbox.stub(),
@@ -164,7 +164,7 @@ describe('CompassAuthServiceMain', function () {
   describe('signIn', function () {
     it('should sign in using oidc plugin', async function () {
       const atlasUid = 'abcdefgh';
-      getTrackingUserInfoStub.returns({ auid: atlasUid });
+      getTrackingUserInfoStub.resolves({ auid: atlasUid });
       const userInfo = await CompassAuthService.signIn();
       expect(oidcCallback).to.have.been.calledOnceWith({
         idpInfo: {
@@ -179,7 +179,7 @@ describe('CompassAuthServiceMain', function () {
     });
 
     it('should track the elapsed sign in time on success', async function () {
-      getTrackingUserInfoStub.returns({ auid: 'abcdefgh' });
+      getTrackingUserInfoStub.resolves({ auid: 'abcdefgh' });
 
       const trackedEvents: {
         event: string;
@@ -363,7 +363,7 @@ describe('CompassAuthServiceMain', function () {
     const telemetryAtlasUserId = () => preferences.state.telemetryAtlasUserId;
 
     it('should be set after signing in', async function () {
-      getTrackingUserInfoStub.returns({ auid: 'hashed-auid' });
+      getTrackingUserInfoStub.resolves({ auid: 'hashed-auid' });
 
       await CompassAuthService.signIn();
 
@@ -648,6 +648,55 @@ describe('CompassAuthServiceMain', function () {
         token_type_hint: 'refresh_token',
         client_id: '1234abcd',
       });
+    });
+
+    it('should track the hashed user id on sign out without waiting for it', async function () {
+      // Not `.resolves()`, which settles immediately: the hash has to stay
+      // pending until signOut has finished
+      const trackingUserInfo = Promise.withResolvers<{ auid: string }>();
+      getTrackingUserInfoStub.returns(trackingUserInfo.promise);
+      CompassAuthService['oidcPluginLogger'] = new EventEmitter();
+      CompassAuthService['currentUser'] = { sub: '1234' };
+      await CompassAuthService.init(preferences, {} as any);
+      CompassAuthService['config'] = defaultConfig;
+
+      const trackedEvents: {
+        event: string;
+        properties: Record<string, unknown>;
+      }[] = [];
+      const onTrack = (data: {
+        event: string;
+        properties: Record<string, unknown>;
+      }) => {
+        trackedEvents.push(data);
+      };
+      process.on('compass:track', onTrack);
+
+      try {
+        // The hash is still pending, so signOut only wins the race if it hands
+        // the hash to track() instead of blocking sign out on it
+        const signedOut = await Promise.race([
+          CompassAuthService.signOut().then(() => true),
+          new Promise((resolve) => setTimeout(() => resolve(false), 100)),
+        ]);
+        expect(signedOut).to.equal(true);
+
+        trackingUserInfo.resolve({ auid: 'hashed-auid' });
+        // track() is already awaiting the hash and sends the event on the
+        // next microtask
+        await Promise.resolve();
+
+        const signOut = trackedEvents.filter(({ event }) => {
+          return event === 'Atlas Sign Out';
+        });
+        expect(signOut).to.have.lengthOf(1);
+        expect(signOut[0].properties).to.have.property('auid', 'hashed-auid');
+        expect(getTrackingUserInfoStub).to.have.been.calledWith({
+          sub: '1234',
+        });
+      } finally {
+        process.off('compass:track', onTrack);
+      }
     });
 
     it('should throw when called before sign in', async function () {

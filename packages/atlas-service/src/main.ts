@@ -345,7 +345,7 @@ export class CompassAuthService {
             'AtlasService',
             'Signed in successfully'
           );
-          const { auid } = getTrackingUserInfo(this.currentUser);
+          const { auid } = await getTrackingUserInfo(this.currentUser);
           await this.options.onSignIn(auid);
           track('Atlas Sign In Success', {
             auid,
@@ -407,7 +407,7 @@ export class CompassAuthService {
     this.currentUser = null;
     this.oidcPluginLogger.emit('atlas-service-signed-out');
 
-    track('Atlas Sign Out', getTrackingUserInfo(userInfo));
+    track('Atlas Sign Out', () => getTrackingUserInfo(userInfo));
   }
 
   // For every case where we request token, if requesting token fails we still

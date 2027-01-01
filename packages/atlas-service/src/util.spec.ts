@@ -3,9 +3,9 @@ import { getTrackingUserInfo } from './util';
 import type { AtlasUserInfo } from './util';
 
 describe('getTrackingUserInfo', function () {
-  it('should return required tracking info from user info', function () {
+  it('should return required tracking info from user info', async function () {
     expect(
-      getTrackingUserInfo({
+      await getTrackingUserInfo({
         sub: '1234',
         primaryEmail: 'test@example.com',
       } as AtlasUserInfo)
