@@ -29,6 +29,7 @@ import {
   formatQueryValueForEditor,
   getDefaultFormFields,
 } from '../utils/query';
+import { DEFAULT_QUERY_VALUES } from '../constants/query-bar-store';
 import { QUERY_PROPERTIES } from '../constants/query-properties';
 import { getQueryAttributes } from '../utils';
 import { QueryBarStoreContext } from './context';
@@ -170,6 +171,14 @@ export function activatePlugin(
       serverVersion: serverVersion ?? '3.6.0',
       fields,
       isReadonlyConnection: !instance.isWritable,
+      // Set upfront as the documents tab fetches with the last applied query
+      // before the form fields are validated
+      ...((query as { applyOnOpen?: boolean })?.applyOnOpen && {
+        lastAppliedQuery: {
+          source: 'crud',
+          query: { crud: { ...DEFAULT_QUERY_VALUES, ...initialQuery } },
+        },
+      }),
     },
     {
       dataService: services.dataService ?? {

@@ -45,6 +45,7 @@ import DocumentTableView from './table-view/document-table-view';
 import type { CrudToolbarProps } from './crud-toolbar';
 import { CrudToolbar } from './crud-toolbar';
 import BulkDeleteModal from './bulk-delete-modal';
+import ReferencedDocumentProvider from './referenced-document-provider';
 
 const DOCUMENT_EDITS_MODES = {
   List: 'list',
@@ -630,7 +631,11 @@ const DocumentList: React.FunctionComponent<DocumentListProps> = (props) => {
           />
         }
       >
-        {renderContent}
+        {(scrollTriggerRef) => (
+          <ReferencedDocumentProvider store={store}>
+            {renderContent(scrollTriggerRef)}
+          </ReferencedDocumentProvider>
+        )}
       </WorkspaceContainer>
 
       {isEditable && (

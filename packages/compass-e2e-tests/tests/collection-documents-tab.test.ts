@@ -21,6 +21,7 @@ import {
   allTypesDoc,
   createNestedDocumentsCollection,
   createNumbersCollection,
+  createReferencesCollection,
 } from '../helpers/mongo-clients.ts';
 import {
   isTestingWeb,
@@ -173,6 +174,7 @@ describe('Collection documents tab', function () {
   beforeEach(async function () {
     await createNumbersCollection();
     await createNestedDocumentsCollection('nestedDocs', 10);
+    await createReferencesCollection();
     await browser.disconnectAll();
     await browser.connectToDefaults();
     await browser.navigateToCollectionTab(
@@ -803,6 +805,24 @@ FindIterable<Document> result = collection.find(filter)
     await browser.runFindOperation('Documents', '{ i: 10042 }');
     const noDocuments = browser.$('[data-testid="document-list-zero-state"]');
     await noDocuments.waitForDisplayed();
+  });
+
+  it('opens a document referenced by an ObjectId', async function () {
+    await browser.navigateToCollectionTab(
+      getDefaultConnectionNames(0),
+      'test',
+      'references',
+      'Documents'
+    );
+
+    await browser.hover(Selectors.hadronDocumentFieldRow('numberId'));
+    await browser.clickVisible(Selectors.HadronDocumentOpenReferenceButton);
+
+    await browser
+      .$(Selectors.workspaceTab({ namespace: 'test.numbers', active: true }))
+      .waitForDisplayed();
+    // Any other document coming first would mean that the tab is not filtered
+    expect(await getFormattedDocument(browser)).to.include('i: 5 j: 0');
   });
 
   it('shows insight for the unindexed query', async function () {
