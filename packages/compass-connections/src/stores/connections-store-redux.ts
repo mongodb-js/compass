@@ -1581,6 +1581,20 @@ function getActiveConnectionsCount(connections: State['connections']) {
   }).length;
 }
 
+function getConnectionsCountsForTelemetry(connections: State['connections']) {
+  // Connections that are still being created aren't saved yet
+  const savedConnections = Object.values(connections.byId).filter(
+    ({ isBeingCreated }) => !isBeingCreated
+  );
+  const activeConnectionsCount = savedConnections.filter(({ status }) =>
+    ['connected', 'connecting'].includes(status)
+  ).length;
+  return {
+    num_active_connections: activeConnectionsCount,
+    num_inactive_connections: savedConnections.length - activeConnectionsCount,
+  };
+}
+
 async function showOIDCReauthModal(connectionInfo: ConnectionInfo) {
   const confirmed = await showConfirmation({
     title: `Authentication expired for ${getConnectionTitle(connectionInfo)}`,
@@ -2016,15 +2030,6 @@ const performConnection = (
           const [extraInfo, resolvedHostname] =
             await getExtraConnectionData(connectionInfo);
 
-          const connections = getState().connections;
-          // Counting all connections, we need to filter out any connections currently being created
-          const totalConnectionsCount = Object.values(connections.byId).filter(
-            ({ isBeingCreated }) => !isBeingCreated
-          ).length;
-          const activeConnectionsCount = getActiveConnectionsCount(connections);
-          const inactiveConnectionsCount =
-            totalConnectionsCount - activeConnectionsCount;
-
           return {
             is_atlas: isAtlas,
             atlas_hostname: isAtlas ? resolvedHostname : null,
@@ -2037,8 +2042,7 @@ const performConnection = (
             server_arch: host.arch,
             server_os_family: host.os_family,
             topology_type: dataService.getCurrentTopologyType(),
-            num_active_connections: activeConnectionsCount,
-            num_inactive_connections: inactiveConnectionsCount,
+            ...getConnectionsCountsForTelemetry(getState().connections),
             user_language: globalThis.navigator?.language ?? 'unknown',
             user_languages: [...(globalThis.navigator?.languages ?? [])],
             ...extraInfo,
@@ -2185,17 +2189,22 @@ const saveConnectionInfo = (
       const savedConnectionInfo =
         (await connectionStorage.save?.({ connectionInfo })) ?? connectionInfo;
 
-      if (isNewConnection(getState(), connectionInfo.id)) {
-        track(
-          'Connection Created',
-          { color: savedConnectionInfo.favorite?.color },
-          savedConnectionInfo
-        );
-      }
+      const isNew = isNewConnection(getState(), connectionInfo.id);
       dispatch({
         type: ActionTypes.SaveConnectionInfo,
         connectionInfo: savedConnectionInfo,
       });
+      if (isNew) {
+        // Tracked after the save so that the counts include this connection
+        track(
+          'Connection Created',
+          {
+            color: savedConnectionInfo.favorite?.color,
+            ...getConnectionsCountsForTelemetry(getState().connections),
+          },
+          savedConnectionInfo
+        );
+      }
       return savedConnectionInfo;
     } catch (err) {
       debug(`error saving connection with id ${connectionInfo.id}`, err);

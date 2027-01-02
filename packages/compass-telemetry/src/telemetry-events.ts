@@ -732,6 +732,16 @@ type ConnectionCreatedEvent = ConnectionScopedEvent<{
      * The favorite color for the connection created.
      */
     color?: string;
+
+    /**
+     * The number of active (connected or connecting) saved connections, after the creation.
+     */
+    num_active_connections: number;
+
+    /**
+     * The number of inactive saved connections, after the creation.
+     */
+    num_inactive_connections: number;
   };
 }>;
 
