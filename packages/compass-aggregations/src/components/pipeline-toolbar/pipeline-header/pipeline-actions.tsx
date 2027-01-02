@@ -25,6 +25,7 @@ import { explainAggregation, type ExplainMode } from '../../../modules/explain';
 import {
   getIsPipelineInvalidFromBuilderState,
   getPipelineStageOperatorsFromBuilderState,
+  getPipelineStageTextsFromBuilderState,
 } from '../../../modules/pipeline-builder/builder-helpers';
 import { openCreateIndexModal } from '../../../modules/insights';
 import { showInput as showAIInput } from '../../../modules/pipeline-builder/pipeline-ai';
@@ -59,6 +60,9 @@ type PipelineActionsProps = {
 
   isInterpretLoading?: boolean;
   stages: string[];
+  // Full shell-syntax text per stage; falls back to the operator names when
+  // not provided.
+  stagesText?: string[];
 };
 
 export const PipelineActions: React.FunctionComponent<PipelineActionsProps> = ({
@@ -79,6 +83,7 @@ export const PipelineActions: React.FunctionComponent<PipelineActionsProps> = ({
   onCollectionScanInsightActionButtonClick,
   isInterpretLoading = false,
   stages,
+  stagesText,
 }) => {
   const {
     readWrite: preferencesReadWrite,
@@ -162,7 +167,7 @@ export const PipelineActions: React.FunctionComponent<PipelineActionsProps> = ({
                 (() => {
                   tellMoreAboutInsight({
                     id: 'aggregation-executed-without-index',
-                    stages,
+                    stages: stagesText ?? stages,
                   });
                 }),
             }}
@@ -263,6 +268,7 @@ const mapState = (state: RootState) => {
     showCollectionScanInsight: state.insights.isCollectionScan,
     isInterpretLoading: state.explain.isLoading,
     stages: resultPipeline,
+    stagesText: getPipelineStageTextsFromBuilderState(state),
   };
 };
 

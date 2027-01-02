@@ -82,6 +82,29 @@ export function getPipelineStageOperatorsFromBuilderState(
   return filterEmptyStageOperators ? stages.filter(Boolean) : stages;
 }
 
+/**
+ * The pipeline as shell-syntax text, per enabled stage in builder mode and as
+ * the whole raw text in text mode. Unlike the PipelineBuilder service methods
+ * this only needs the store state, so it works in mapStateToProps.
+ */
+export function getPipelineStageTextsFromBuilderState(
+  state: RootState
+): string[] {
+  if (state.pipelineBuilder.pipelineMode === 'builder-ui') {
+    return state.pipelineBuilder.stageEditor.stages
+      .filter(
+        (stage): stage is StoreStage =>
+          stage.type === 'stage' && !stage.disabled
+      )
+      .map((stage) =>
+        [stage.stageOperator, stage.value].filter(Boolean).join(': ')
+      )
+      .filter(Boolean);
+  }
+  const pipelineText = state.pipelineBuilder.textEditor.pipeline.pipelineText;
+  return pipelineText ? [pipelineText] : [];
+}
+
 export function getIsRerankFirstStage(
   state: RootState,
   stageIndex?: number

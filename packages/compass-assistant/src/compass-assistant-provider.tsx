@@ -549,13 +549,21 @@ function handleEntryPoint<T>(
     | 'analyze output'
     | 'search stage error'
     | 'search stage diagnose',
-  builder: (props: T, preferences: PreferencesAccess) => EntryPointMessage,
+  builder: (
+    props: T,
+    preferences: PreferencesAccess,
+    appNameForPrompt: string
+  ) => EntryPointMessage,
   props: T,
   globalState: GlobalState,
   openDrawer: (id: string) => void
 ): AssistantThunkAction<void> {
   return (dispatch, _getState, { track, preferences }) => {
-    const { prompt, metadata } = builder(props, preferences);
+    const { prompt, metadata } = builder(
+      props,
+      preferences,
+      globalState.appNameForPrompt
+    );
     void dispatch(
       ensureOptInAndSendThunk(
         {
@@ -929,6 +937,7 @@ export const CompassAssistantProvider = registerCompassPlugin(
     component: function CompassAssistantComponent({
       children,
       projectId,
+      appNameForPrompt,
     }: PropsWithChildren<{
       appNameForPrompt: string;
       originForPrompt: string;
@@ -936,7 +945,7 @@ export const CompassAssistantProvider = registerCompassPlugin(
       projectId?: string;
     }>) {
       return (
-        <AssistantGlobalStateProvider>
+        <AssistantGlobalStateProvider appNameForPrompt={appNameForPrompt}>
           <ConnectedAssistantProvider projectId={projectId}>
             {children}
           </ConnectedAssistantProvider>

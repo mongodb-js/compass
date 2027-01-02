@@ -88,5 +88,7 @@ export {
   useIsLastAppliedQueryOutdated,
   queryBarServiceLocator,
 };
+export { formatQuery } from './utils/format-query';
+export { getQueryAttributes } from './utils/get-query-attributes';
 export type { QueryBarService };
 export type { BaseQuery as Query } from './constants/query-properties';

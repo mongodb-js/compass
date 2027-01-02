@@ -6,6 +6,7 @@ import type {
 } from '@mongodb-js/workspace-info';
 import type { CollectionMetadata } from '@mongodb-js/mongodb-collection-model';
 import React, { useEffect } from 'react';
+import { APP_NAMES_FOR_PROMPT } from './prompts';
 
 export type ActiveConnectionInfo = ConnectionInfo & {
   connectOptions: DevtoolsConnectOptions | null;
@@ -18,9 +19,10 @@ export type GlobalState = {
   currentQuery: string | null;
   currentPipeline: string | null;
   activeCollectionSubTab: CollectionSubtab | null;
+  appNameForPrompt: string;
 };
 
-const INITIAL_STATE: GlobalState = {
+const INITIAL_STATE: Omit<GlobalState, 'appNameForPrompt'> = {
   activeConnections: [],
   activeWorkspace: null,
   activeCollectionMetadata: null,
@@ -31,6 +33,7 @@ const INITIAL_STATE: GlobalState = {
 
 const AssistantGlobalStateContext = React.createContext<GlobalState>({
   ...INITIAL_STATE,
+  appNameForPrompt: APP_NAMES_FOR_PROMPT.Compass,
 });
 
 const AssistantGlobalSetStateContext = React.createContext<
@@ -39,8 +42,13 @@ const AssistantGlobalSetStateContext = React.createContext<
 
 export const AssistantGlobalStateProvider: React.FunctionComponent<{
   children?: React.ReactNode;
-}> = ({ children }) => {
-  const [globalState, setGlobalState] = React.useState({ ...INITIAL_STATE });
+  appNameForPrompt?: string;
+}> = ({ children, appNameForPrompt }) => {
+  const [globalState, setGlobalState] = React.useState<GlobalState>(() => ({
+    ...INITIAL_STATE,
+    // Set once: the app name doesn't change for the lifetime of the app shell.
+    appNameForPrompt: appNameForPrompt ?? APP_NAMES_FOR_PROMPT.Compass,
+  }));
   return (
     <AssistantGlobalStateContext.Provider value={globalState}>
       <AssistantGlobalSetStateContext.Provider value={setGlobalState}>
