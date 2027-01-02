@@ -11,7 +11,7 @@ import {
   proxyOptionsToProxyPreference,
   proxyPreferenceToProxyOptions,
 } from './utils';
-import { TIMEZONE_OPTIONS, isSupportedTimezone } from './timezone';
+import { getTimezoneOptions, isSupportedTimezone } from './timezone';
 
 export const THEMES_VALUES = ['DARK', 'LIGHT', 'OS_THEME'] as const;
 export type THEMES = (typeof THEMES_VALUES)[number];
@@ -1263,7 +1263,10 @@ export const storedUserPreferencesProps: Required<{
     global: true,
     description: {
       short: 'Personal timezone display preference',
-      options: TIMEZONE_OPTIONS,
+      // A getter, so that loading the schema doesn't build the list
+      get options() {
+        return getTimezoneOptions();
+      },
     },
     validator: z
       .string()
