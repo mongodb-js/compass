@@ -1,5 +1,16 @@
 import React from 'react';
-import { render, screen, userEvent } from '@mongodb-js/testing-library-compass';
+import {
+  act,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@mongodb-js/testing-library-compass';
+import { BSON } from 'bson';
+import {
+  getCodemirrorEditorValue,
+  setCodemirrorEditorValue,
+} from '@mongodb-js/compass-editor';
 import { expect } from 'chai';
 import sinon from 'sinon';
 import HadronDocument from '@mongodb-js/hadron-document';
@@ -66,6 +77,50 @@ describe('DocumentJsonViewItem', function () {
     expect(screen.getByText('Copy document as EJSON')).to.exist;
     expect(screen.getByText('Clone document...')).to.exist;
     expect(screen.getByText('Delete document')).to.exist;
+  });
+
+  it('discards a failed replacement when cancelling from the context menu', async function () {
+    const original = { note: 'v1', cost: { $numberLong: '42' } };
+    doc = new HadronDocument(original);
+    const replaceDocument = sinon.stub().resolves();
+    const item = (
+      <DocumentJsonViewItem
+        doc={doc}
+        docRef={null}
+        docIndex={0}
+        namespace="test.test"
+        isEditable
+        replaceDocument={replaceDocument}
+      />
+    );
+    const view = render(item);
+    userEvent.click(screen.getByLabelText('Edit'));
+    const initial = doc.toEJSON();
+    const draft = initial.replace('42', '43');
+    await setCodemirrorEditorValue('json-editor', draft);
+    userEvent.click(screen.getByText('Replace'));
+    view.unmount();
+    act(() => doc.onUpdateError(new Error('Write failed')));
+
+    expect(doc.generateObject()).to.deep.equal(original);
+    const { container } = render(item);
+    expect(getCodemirrorEditorValue('json-editor')).to.equal(draft);
+    userEvent.click(container.firstChild as HTMLElement, { button: 2 });
+    userEvent.click(screen.getByText('Cancel editing'));
+    await waitFor(() => {
+      expect(getCodemirrorEditorValue('json-editor')).to.equal(initial);
+    });
+    userEvent.click(screen.getByLabelText('Edit'));
+    await setCodemirrorEditorValue(
+      'json-editor',
+      getCodemirrorEditorValue('json-editor').replace('v1', 'v2')
+    );
+    userEvent.click(screen.getByText('Replace'));
+
+    expect(replaceDocument).to.have.been.calledTwice;
+    expect(BSON.serialize(doc.generateObject())).to.deep.equal(
+      BSON.serialize({ ...original, note: 'v2' })
+    );
   });
 
   it('renders scroll trigger when docIndex is 0', function () {

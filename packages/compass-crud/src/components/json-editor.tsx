@@ -15,7 +15,9 @@ import {
   useDarkMode,
 } from '@mongodb-js/compass-components';
 import type { Document } from '@mongodb-js/hadron-document';
-import HadronDocument from '@mongodb-js/hadron-document';
+import HadronDocument, {
+  objectToIdiomaticEJSON,
+} from '@mongodb-js/hadron-document';
 import {
   CodemirrorMultilineEditor,
   useSafeIntegerLinter,
@@ -25,6 +27,7 @@ import { useTelemetry } from '@mongodb-js/compass-telemetry/provider';
 import type { CrudActions } from '../stores/crud-store';
 import { useDocumentAutocompleter } from '../hooks/use-document-autocompleter';
 import { getSafeIntegerViolationMessage } from '../utils';
+import { parseDocument, parseEditedEJSON } from '../utils/parse-edited-ejson';
 
 const editorStyles = css({
   minHeight: spacing[800] + spacing[400],
@@ -74,6 +77,26 @@ export type JSONEditorProps = {
   openInsertDocumentDialog?: CrudActions['openInsertDocumentDialog'];
 };
 
+function snapshot(doc: Document) {
+  const original = doc.generateObject();
+  return { original, text: objectToIdiomaticEJSON(original) };
+}
+
+// Virtualization can unmount an editor while the document still has a draft.
+const drafts = new WeakMap<
+  Document,
+  { initial: ReturnType<typeof snapshot>; error: Error | null }
+>();
+
+function validate(text: string): Error | null {
+  try {
+    parseDocument(text);
+    return null;
+  } catch (error) {
+    return error as Error;
+  }
+}
+
 const JSONEditor: React.FunctionComponent<JSONEditorProps> = ({
   namespace,
   doc,
@@ -87,15 +110,28 @@ const JSONEditor: React.FunctionComponent<JSONEditorProps> = ({
   const darkMode = useDarkMode();
   const editorRef = useRef<EditorRef>(null);
   const [expanded, setExpanded] = useState<boolean>(doc.expanded);
-  const [editing, setEditing] = useState<boolean>(doc.editing);
   const [deleting, setDeleting] = useState<boolean>(doc.markedForDeletion);
-  const [value, setValue] = useState<string>(
-    () => doc.modifiedEJSONString ?? doc.toEJSON()
+  const [initial, setInitial] = useState(() =>
+    doc.editing ? (drafts.get(doc)?.initial ?? snapshot(doc)) : null
   );
-  const [initialValue] = useState<string>(() => doc.toEJSON());
+  const editing = initial !== null;
+  const [value, setValue] = useState(
+    () => doc.modifiedEJSONString ?? initial?.text ?? doc.toEJSON()
+  );
   const [docValidationError, setDocValidationError] = useState<Error | null>(
-    null
+    () =>
+      drafts.get(doc)?.error ??
+      (doc.modifiedEJSONString === null ? null : validate(value))
   );
+
+  useEffect(() => {
+    if (!initial || !doc.editing) return;
+    if (!drafts.has(doc)) {
+      doc.once(HadronDocument.Events.EditingFinished, () => drafts.delete(doc));
+    }
+    drafts.set(doc, { initial, error: docValidationError });
+  }, [doc, initial, docValidationError]);
+
   const handleCopy = useCallback(() => {
     copyToClipboard?.(doc, 'ejson');
   }, [copyToClipboard, doc]);
@@ -109,15 +145,10 @@ const JSONEditor: React.FunctionComponent<JSONEditorProps> = ({
 
   const onChange = useCallback(
     (value: string) => {
-      try {
-        HadronDocument.FromEJSON(value);
-        setDocValidationError(null);
-      } catch (error) {
-        setDocValidationError(error as Error);
-      } finally {
-        setValue(value);
-        doc.setModifiedEJSONString(value);
-      }
+      if (!doc.editing) return;
+      setDocValidationError(validate(value));
+      setValue(value);
+      doc.setModifiedEJSONString(value);
     },
     [doc]
   );
@@ -128,7 +159,6 @@ const JSONEditor: React.FunctionComponent<JSONEditorProps> = ({
     } else if (deleting) {
       doc.finishDeletion();
     }
-    setValue(doc.toEJSON());
   }, [doc, editing, deleting]);
 
   const onEdit = useCallback(() => {
@@ -136,19 +166,30 @@ const JSONEditor: React.FunctionComponent<JSONEditorProps> = ({
   }, [doc]);
 
   const onEditingStarted = useCallback(() => {
-    setEditing(true);
-  }, []);
+    const initial = snapshot(doc);
+    setInitial(initial);
+    setValue(initial.text);
+  }, [doc]);
 
   const onUpdate = useCallback(() => {
-    const newDoc = HadronDocument.FromEJSON(value || '');
-    newDoc.preserveTypes(doc);
-    doc.apply(newDoc);
+    if (!initial) return;
+    let replacement: Record<string, unknown>;
+    try {
+      replacement = parseEditedEJSON(initial, value);
+    } catch (error) {
+      setDocValidationError(error as Error);
+      return;
+    }
+
+    doc.apply(replacement, { rollbackOnError: true });
     void replaceDocument?.(doc);
-  }, [doc, replaceDocument, value]);
+  }, [doc, initial, replaceDocument, value]);
 
   const onEditingFinished = useCallback(() => {
-    setEditing(false);
-  }, []);
+    setInitial(null);
+    setDocValidationError(null);
+    setValue(doc.toEJSON());
+  }, [doc]);
 
   const onMarkForDeletion = useCallback(() => {
     doc.markForDeletion();
@@ -327,7 +368,7 @@ const JSONEditor: React.FunctionComponent<JSONEditorProps> = ({
         alwaysForceUpdate
         editing={!!editing}
         deleting={!!deleting}
-        modified={value !== initialValue}
+        modified={editing && value !== initial.text}
         validationError={
           docValidationError ??
           (safeIntegerViolations.length > 0
@@ -342,7 +383,7 @@ const JSONEditor: React.FunctionComponent<JSONEditorProps> = ({
         renderStatusMessage={(message) => {
           return (
             <div className={bannerContentStyles}>
-              <span>{message}</span>
+              <span>{docValidationError?.message ?? message}</span>
               {!docValidationError && safeIntegerViolations.length > 0 && (
                 <Link
                   as="button"

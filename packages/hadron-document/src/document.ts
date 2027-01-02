@@ -49,6 +49,7 @@ export class Document extends EventEmitter<
   // This is used to store the changed EJSON string when the document is modified
   // via the JSONEditor.
   modifiedEJSONString: string | null = null;
+  private restoreElements?: () => ElementList;
 
   /**
    * Send cancel event.
@@ -79,7 +80,17 @@ export class Document extends EventEmitter<
     this.elements = this._generateElements();
   }
 
-  apply(doc: BSONObject | Document): void {
+  apply(
+    doc: BSONObject | Document,
+    { rollbackOnError = false }: { rollbackOnError?: boolean } = {}
+  ): void {
+    if (rollbackOnError && !this.restoreElements) {
+      // A clean document can be rebuilt lazily on failure. Keep any edits
+      // from another view intact, including their original query keys.
+      const edited = this.isModified() ? this.elements : null;
+      if (edited) this.elements = this._generateElements();
+      this.restoreElements = () => edited ?? this._generateElements();
+    }
     if (typeof doc?.generateObject === 'function') {
       doc = doc.generateObject();
     }
@@ -527,6 +538,7 @@ export class Document extends EventEmitter<
   }
 
   finishEditing() {
+    this.restoreElements = undefined;
     if (this.editing) {
       this.editing = false;
       this.setModifiedEJSONString(null);
@@ -548,6 +560,10 @@ export class Document extends EventEmitter<
   }
 
   onUpdateError(error: Error) {
+    if (this.restoreElements) {
+      this.elements = this.restoreElements();
+      this.restoreElements = undefined;
+    }
     this.emit(
       DocumentEvents.UpdateError,
       error,
