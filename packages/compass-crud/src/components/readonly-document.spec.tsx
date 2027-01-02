@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, userEvent } from '@mongodb-js/testing-library-compass';
-import HadronDocument from '@mongodb-js/hadron-document';
+import HadronDocument, { DocumentEvents } from '@mongodb-js/hadron-document';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -45,6 +45,30 @@ describe('<ReadonlyDocument />', function () {
         .to.exist;
       expect(screen.getByRole('button', { name: 'Clone document' })).to.exist;
       expect(screen.queryByRole('button', { name: 'Expand all' })).to.not.exist;
+    });
+  });
+
+  describe('document events', function () {
+    function expectListeners(doc: HadronDocument, count: number) {
+      expect(doc.listenerCount(DocumentEvents.Expanded)).to.equal(count);
+      expect(doc.listenerCount(DocumentEvents.Collapsed)).to.equal(count);
+    }
+
+    it('removes its listeners on unmount', function () {
+      const doc = new HadronDocument({ a: 1 });
+      const { unmount } = render(<ReadonlyDocument doc={doc} />);
+      expectListeners(doc, 1);
+      unmount();
+      expectListeners(doc, 0);
+    });
+
+    it('moves its listeners when the document changes', function () {
+      const doc = new HadronDocument({ a: 1 });
+      const nextDoc = new HadronDocument({ a: 2 });
+      const { rerender } = render(<ReadonlyDocument doc={doc} />);
+      rerender(<ReadonlyDocument doc={nextDoc} />);
+      expectListeners(doc, 0);
+      expectListeners(nextDoc, 1);
     });
   });
 });
