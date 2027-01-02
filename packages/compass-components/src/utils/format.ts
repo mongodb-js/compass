@@ -26,6 +26,10 @@ export function compactBytes(bytes: number, si = true, decimals = 2): string {
   return `${isNegative ? '-' : ''}${num.toFixed(decimals)} ${units[i]}`;
 }
 
+const compactNumberFormatter = new Intl.NumberFormat('en', {
+  notation: 'compact',
+});
+
 /**
  * Format a number into a compact notation with appropriate suffix.
  *
@@ -33,11 +37,5 @@ export function compactBytes(bytes: number, si = true, decimals = 2): string {
  * @returns Formatted string with compact notation (e.g., "1.5K", "2M")
  */
 export function compactNumber(number: number): string {
-  return new Intl.NumberFormat('en', {
-    notation: 'compact',
-  })
-    .formatToParts(number)
-    .reduce((acc, part) => {
-      return `${acc}${part.value}`;
-    }, '');
+  return compactNumberFormatter.format(number);
 }

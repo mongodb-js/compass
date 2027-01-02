@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import sinon from 'sinon';
 import { formatDateWithTimezone } from './date-with-timezone-hint';
 
 function normalizeSpaces(str: string): string {
@@ -113,6 +114,19 @@ describe('date-with-timezone-hint', function () {
       expect(formatDateWithTimezone(date, 'UTC')).to.eq(
         formatDateWithTimezone(date, 'UTC', runtimeLocale)
       );
+    });
+
+    it('creates one formatter per timezone', function () {
+      formatDateWithTimezone(date, 'Asia/Kolkata', 'en-US');
+      const DateTimeFormat = sinon.spy(Intl, 'DateTimeFormat');
+      try {
+        formatDateWithTimezone(new Date(0), 'Asia/Kolkata', 'en-US');
+        expect(DateTimeFormat).to.not.have.been.called;
+        formatDateWithTimezone(date, 'Asia/Kathmandu', 'en-US');
+        expect(DateTimeFormat).to.have.been.called;
+      } finally {
+        DateTimeFormat.restore();
+      }
     });
   });
 });
