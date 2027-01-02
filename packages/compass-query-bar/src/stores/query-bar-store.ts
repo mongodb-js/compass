@@ -28,6 +28,7 @@ import type Collection from '@mongodb-js/mongodb-collection-model';
 import {
   formatQueryValueForEditor,
   getDefaultFormFields,
+  mapFormFieldsToQuery,
 } from '../utils/query';
 import { QUERY_PROPERTIES } from '../constants/query-properties';
 import { getQueryAttributes } from '../utils';
@@ -151,7 +152,19 @@ export function activatePlugin(
   const recentQueryStorage = recentQueryStorageAccess?.getStorage();
 
   const initialQuery = getQueryAttributes(query ?? {});
+  const { update, ...initialBaseQuery } = initialQuery;
   const fields = getDefaultFormFields();
+  // The dialog for a saved update opens before setQuery has validated the query
+  // and updates the documents that match the last applied query. The saved query
+  // has to be applied from the start, otherwise that would be every document.
+  const lastAppliedQuery = update
+    ? {
+        source: 'crud',
+        query: {
+          crud: { ...mapFormFieldsToQuery(fields), ...initialBaseQuery },
+        },
+      }
+    : INITIAL_QUERY_BAR_STATE.lastAppliedQuery;
   // If the query is set, we want to populate the form
   // fields, but we can not validate it at this point.
   // Immediately after the store is created, we dispatch
@@ -169,6 +182,7 @@ export function activatePlugin(
       host: dataService?.getConnectionString().hosts.join(','),
       serverVersion: serverVersion ?? '3.6.0',
       fields,
+      lastAppliedQuery,
       isReadonlyConnection: !instance.isWritable,
     },
     {
