@@ -190,7 +190,8 @@ function trackAndLogFailed({
 }
 
 export const runAIQuery = (
-  userInput: string
+  userInput: string,
+  tab?: 'documents' | 'schema'
 ): QueryBarThunkAction<
   Promise<void>,
   AIQueryStartedAction | AIQueryFailedAction | AIQuerySucceededAction
@@ -270,6 +271,7 @@ export const runAIQuery = (
         collectionName,
         databaseName,
         schema,
+        tab,
         currentQuery: getCurrentQueryContext(fields),
         // Provide sample documents when the user has opted in in their settings.
         ...(provideSampleDocuments

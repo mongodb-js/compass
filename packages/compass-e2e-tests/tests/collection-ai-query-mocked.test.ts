@@ -129,6 +129,7 @@ describe('Collection ai query (with mocked backend)', function () {
       expect(queryRequest.content.store).to.equal(false);
       expect(queryRequest.content.metadata).to.have.property('analytics_id');
       expect(queryRequest.content.metadata.sensitive_storage).to.equal('true');
+      expect(queryRequest.content.metadata.tab).to.equal('documents');
       expect(queryRequest.content.input).to.be.an('array').of.length(1);
 
       const message = queryRequest.content.input[0];
@@ -141,6 +142,35 @@ describe('Collection ai query (with mocked backend)', function () {
       await browser.runFind('Documents', true);
       const modifiedResult = await browser.getFirstListDocument();
       expect(modifiedResult.i).to.be.equal('51');
+    });
+  });
+
+  describe('when the prompt is sent from the schema tab', function () {
+    beforeEach(async function () {
+      await setup(browser, dbName, collName);
+      mockAssistantServer.setResponse({
+        status: 200,
+        body: '<filter>{i: {$gt: 50}}</filter>',
+      });
+      await browser.navigateToCollectionTab(
+        getDefaultConnectionNames(0),
+        dbName,
+        collName,
+        'Schema'
+      );
+    });
+
+    it('sends the tab as schema in the request metadata', async function () {
+      await browser.clickVisible(Selectors.GenAIEntryButton);
+      await browser.clickVisible(Selectors.GenAITextInput);
+      await browser.setValueVisible(Selectors.GenAITextInput, 'find i > 50');
+      await browser.clickVisible(Selectors.GenAIGenerateQueryButton);
+
+      await browser.waitUntil(() => {
+        return mockAssistantServer.getRequests().length === 1;
+      });
+      const [schemaRequest] = mockAssistantServer.getRequests();
+      expect(schemaRequest.content.metadata.tab).to.equal('schema');
     });
   });
 
@@ -190,6 +220,8 @@ describe('Collection ai query (with mocked backend)', function () {
       expect(aggregationRequest.req.headers['x-client-thread-id']).to.equal(
         threadId
       );
+      expect(queryBarRequest.content.metadata.tab).to.equal('documents');
+      expect(aggregationRequest.content.metadata.tab).to.equal('aggregation');
       expect(
         aggregationRequest.req.headers['x-client-request-id']
       ).to.not.equal(queryBarRequest.req.headers['x-client-request-id']);

@@ -898,6 +898,10 @@ describe('AtlasAiService', function () {
           const { analytics_id, ...restOfMetadata } = requestBody.metadata;
           expect(restOfMetadata).to.deep.equal({
             sensitive_storage: 'true',
+            tab:
+              functionName === 'getQueryFromUserInput'
+                ? 'documents'
+                : 'aggregation',
           });
           expect(analytics_id).to.be.a('string').that.is.not.empty;
           expect(requestBody.store, 'store is always false').to.be.false;
@@ -917,6 +921,32 @@ describe('AtlasAiService', function () {
             'includes schema information in the prompt'
           );
           expect(res).to.deep.eq(successResponse.response);
+        });
+
+        it('forwards the tab from the input to the request metadata', async function () {
+          if (functionName !== 'getQueryFromUserInput') {
+            // Only find queries can be sent from more than one tab.
+            return;
+          }
+          const fetchStub = sandbox
+            .stub()
+            .resolves(streamableFetchMock(successResponse.request));
+          global.fetch = fetchStub;
+
+          await atlasAiService.getQueryFromUserInput({
+            userInput: 'test',
+            signal: new AbortController().signal,
+            connectionId: 'connection-1',
+            collectionName: 'jam',
+            databaseName: 'peanut',
+            requestId: 'abc',
+            enableStorage: true,
+            tab: 'schema',
+          });
+
+          const { args } = fetchStub.firstCall;
+          const requestBody = JSON.parse(args[1].body as string);
+          expect(requestBody.metadata.tab).to.equal('schema');
         });
 
         describe('thread id', function () {

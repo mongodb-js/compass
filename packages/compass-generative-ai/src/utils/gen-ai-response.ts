@@ -8,7 +8,8 @@ export async function getAiQueryResponse(
   model: LanguageModel,
   message: AiQueryPrompt,
   abortSignal: AbortSignal,
-  threadId: string
+  threadId: string,
+  tab: 'documents' | 'schema' | 'aggregation'
 ): Promise<string> {
   const { instructions, requestId, analyticsId, sensitiveStorage } =
     message.metadata;
@@ -21,6 +22,7 @@ export async function getAiQueryResponse(
         metadata: {
           analytics_id: analyticsId,
           sensitive_storage: sensitiveStorage,
+          tab,
         },
         store: false,
       },
