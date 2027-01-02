@@ -554,7 +554,8 @@ functions:
           MACOS_NOTARY_KEY: ${macos_notary_key}
           MACOS_NOTARY_SECRET: ${macos_notary_secret}
           MACOS_NOTARY_CLIENT_URL: 'https://macos-notary-1628249594.s3.amazonaws.com/releases/client/latest/darwin_amd64.zip'
-          MACOS_NOTARY_API_URL: 'https://dev.macos-notary.build.10gen.cc/api'
+          # Evergreen project variable macos_notary_url when set, otherwise the default endpoint
+          MACOS_NOTARY_API_URL: ${macos_notary_url|https://dev.macos-notary.build.10gen.cc/api}
 
           # linux / windows signing secrets
           GARASIGN_USERNAME: ${garasign_username}
